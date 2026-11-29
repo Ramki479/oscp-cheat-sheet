@@ -1,0 +1,307 @@
+{
+  "page": {
+    "title": "PowerView — Windows credentialed enumeration",
+    "note": "Curated from the Notion notes below. PowerView is not installed on the build host and no live domain was queried, so every step here is Documented or Environment Dependent — never Syntax Checked or Lab Tested.",
+    "sources": [
+      {
+        "title": "Credentialed Enumeration - from Windows",
+        "url": "https://app.notion.com/p/4031e51238b58158aa97c5d3fadcdb66"
+      },
+      {
+        "title": "ACL Enumeration - PowerView & BloodHound",
+        "url": "https://app.notion.com/p/4081e51238b58114bfa6ddfdd5aa321a"
+      },
+      {
+        "title": "PowerView (Cheat Sheet Library)",
+        "url": "https://app.notion.com/p/3a11e51238b580108799f912481e0426"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "powerview-01",
+      "n": "P1",
+      "title": "Load PowerView",
+      "priority": "Core",
+      "status": "Documented",
+      "runOn": "windows",
+      "tools": ["PowerView"],
+      "commands": [
+        {
+          "lang": "powershell",
+          "code": "Import-Module .\\PowerView.ps1 -Force\nGet-Command Get-DomainUser | Select-Object Name, Source"
+        }
+      ],
+      "fields": {
+        "lookFor": "`Name` and `Source` for `Get-DomainUser` — a resolved function means the script loaded.",
+        "decision": "Loads → Step P2. Blocked by execution policy → `Set-ExecutionPolicy -Scope Process Bypass`, then retry. Blocked by AV → use SharpView or the ActiveDirectory module instead.",
+        "mistake": "importing from a path with a space and no quotes, or assuming a failed import still defined the functions.",
+        "evidence": "the command that loaded it and its path on disk."
+      },
+      "notes": "PowerView is a PowerShell script, not a compiled tool, so it leaves no service or scheduled task behind — but it does drop a file and it is signature-flagged on hardened hosts. The Notion entry warns: may trigger AV or EDR on hardened boxes. Clean up the script when you finish.",
+      "tables": []
+    },
+    {
+      "id": "powerview-02",
+      "n": "P2",
+      "title": "Confirm the domain, the DC and the domain SID",
+      "priority": "Core",
+      "status": "Documented",
+      "runOn": "windows",
+      "tools": ["PowerView"],
+      "commands": [
+        {
+          "lang": "powershell",
+          "code": "Get-Domain\nGet-DomainController | Select-Object Name, IPAddress, OperatingSystem, IsGlobalCatalog\nGet-DomainSID"
+        }
+      ],
+      "fields": {
+        "lookFor": "the domain DN (`DC=corp,DC=local`), the PDC name and address, and the SID prefix shared by every object in the domain.",
+        "decision": "SID in hand → Step P11 can resolve trustees. Wrong domain → pass `-Domain <DOMAIN>` explicitly on the next calls.",
+        "mistake": "enumerating the computer's own domain when the credential belongs to another one — check `Get-Domain` before trusting any result.",
+        "evidence": "domain DN, DC name and domain SID."
+      },
+      "notes": "",
+      "tables": []
+    },
+    {
+      "id": "powerview-03",
+      "n": "P3",
+      "title": "Domain users and the attributes that matter",
+      "priority": "Core",
+      "status": "Documented",
+      "runOn": "windows",
+      "tools": ["PowerView"],
+      "commands": [
+        {
+          "lang": "powershell",
+          "code": "Get-DomainUser -Identity <USERNAME> -Domain <DOMAIN> | Select-Object name,samaccountname,description,memberof,whencreated,pwdlastset,lastlogontimestamp,accountexpires,admincount,userprincipalname,serviceprincipalname,useraccountcontrol"
+        },
+        {
+          "lang": "powershell",
+          "code": "Get-DomainUser -UACFilter DONT_REQ_PREAUTH -Properties samaccountname,useraccountcontrol"
+        }
+      ],
+      "fields": {
+        "lookFor": "`DONT_REQ_PREAUTH` (AS-REP roastable), `admincount: 1` (AdminSDHolder-protected, usually privileged), an SPN on a user account, and passwords in `description`.",
+        "decision": "`DONT_REQ_PREAUTH` set → AS-REP roast without any credential. SPN set → Kerberoastable, see Step P10.",
+        "mistake": "reading a UAC value without decoding it — `NORMAL_ACCOUNT, DONT_EXPIRE_PASSWORD, DONT_REQ_PREAUTH` is the interesting part, not the number.",
+        "evidence": "the property dump for each account you rely on."
+      },
+      "notes": "",
+      "tables": []
+    },
+    {
+      "id": "powerview-04",
+      "n": "P4",
+      "title": "Groups, and the nesting that hides Domain Admin",
+      "priority": "Core",
+      "status": "Documented",
+      "runOn": "windows",
+      "tools": ["PowerView"],
+      "commands": [
+        {
+          "lang": "powershell",
+          "code": "Get-DomainGroup -Properties samaccountname,description | Select-Object samaccountname,description\nGet-DomainGroupMember -Identity \"Domain Admins\" -Recurse"
+        },
+        {
+          "lang": "powershell",
+          "code": "Get-DomainGroup -MemberIdentity <USERNAME>"
+        }
+      ],
+      "fields": {
+        "lookFor": "nested groups inside Domain Admins — `Secadmins` inside `Domain Admins` makes every Secadmins member a DA.",
+        "decision": "your user appears via nesting → you already hold more than the credential suggests. Walk up from there.",
+        "mistake": "calling `Get-DomainGroupMember` without `-Recurse` and concluding a user is unprivileged.",
+        "evidence": "the recursive membership output showing the nesting path."
+      },
+      "notes": "",
+      "tables": []
+    },
+    {
+      "id": "powerview-05",
+      "n": "P5",
+      "title": "Computers, OUs and GPOs",
+      "priority": "Core",
+      "status": "Documented",
+      "runOn": "windows",
+      "tools": ["PowerView"],
+      "commands": [
+        {
+          "lang": "powershell",
+          "code": "Get-DomainComputer -Properties dnshostname,operatingsystem,lastlogontimestamp,useraccountcontrol | Select-Object dnshostname,operatingsystem,lastlogontimestamp"
+        },
+        {
+          "lang": "powershell",
+          "code": "Get-DomainOU | Select-Object name,distinguishedname\nGet-DomainGPO | Select-Object displayname,gplink"
+        }
+      ],
+      "fields": {
+        "lookFor": "stale operating systems, machines with no recent logon, and GPOs linked to OUs you can influence.",
+        "decision": "a host with an old OS and a live session → worth a local-admin test in Step P8. A writable GPO link → escalation path, out of scope here.",
+        "mistake": "enumerating every computer in a large forest — filter by OU or `-OperatingSystem` before you drown.",
+        "evidence": "host list with OS and last logon; GPO names and their links."
+      },
+      "notes": "",
+      "tables": []
+    },
+    {
+      "id": "powerview-06",
+      "n": "P6",
+      "title": "Domain password policy before you touch a password",
+      "priority": "Core",
+      "status": "Documented",
+      "runOn": "windows",
+      "tools": ["PowerView"],
+      "commands": [
+        {
+          "lang": "powershell",
+          "code": "Get-DomainPolicy\n(Get-DomainPolicy).\"system access\""
+        }
+      ],
+      "fields": {
+        "lookFor": "`LockoutThreshold`, `LockoutDuration`, `LockoutObservationWindow`, `MinimumPasswordLength`, `PasswordHistorySize`.",
+        "decision": "threshold 0 → no lockout, spraying is unlimited (still abuse, not enumeration). Threshold 3–5 → count your attempts per account and stop.",
+        "mistake": "reading the policy after spraying. Read the lockout count first, always.",
+        "evidence": "the policy block, captured before any authentication attempts."
+      },
+      "notes": "",
+      "tables": []
+    },
+    {
+      "id": "powerview-07",
+      "n": "P7",
+      "title": "Trusts, inside and outside the forest",
+      "priority": "Conditional",
+      "status": "Documented",
+      "runOn": "windows",
+      "tools": ["PowerView"],
+      "commands": [
+        {
+          "lang": "powershell",
+          "code": "Get-DomainTrust\nGet-DomainTrustMapping"
+        },
+        {
+          "lang": "powershell",
+          "code": "Get-DomainForeignUser\nGet-DomainForeignGroupMember -Domain <DOMAIN>"
+        }
+      ],
+      "fields": {
+        "lookFor": "trust direction and transitivity, plus users who sit in a group outside their own domain.",
+        "decision": "bidirectional forest trust with SID filtering off → the second forest is in scope. One-way inbound → look for groups in your domain that hold principals from the trusted domain.",
+        "mistake": "stopping at `Get-DomainTrust` — `Get-DomainTrustMapping` walks the whole trust graph, including trusts the first call hides.",
+        "evidence": "the trust table with direction and attributes; foreign member output."
+      },
+      "notes": "",
+      "tables": []
+    },
+    {
+      "id": "powerview-08",
+      "n": "P8",
+      "title": "Sessions and local admin rights",
+      "priority": "Core",
+      "status": "Documented",
+      "runOn": "windows",
+      "tools": ["PowerView"],
+      "commands": [
+        {
+          "lang": "powershell",
+          "code": "Find-LocalAdminAccess"
+        },
+        {
+          "lang": "powershell",
+          "code": "Test-AdminAccess -ComputerName <TARGET_HOST>\nGet-NetSession -ComputerName <TARGET_HOST>"
+        },
+        {
+          "lang": "powershell",
+          "code": "Find-DomainUserLocation -UserGroupIdentity \"Domain Admins\""
+        }
+      ],
+      "fields": {
+        "lookFor": "hosts where your user is already local admin, and machines where a privileged account holds a session.",
+        "decision": "`IsAdmin: True` → you can move laterally with this credential alone. A DA session on a member server → that host is the next target.",
+        "mistake": "trusting `Get-NetSession` on a host where you lack rights — it silently returns nothing rather than an error.",
+        "evidence": "the IsAdmin result per host, and the session table with user and source IP."
+      },
+      "notes": "`Find-LocalAdminAccess` and `Find-DomainUserLocation` are loud: they touch many hosts. In a time-boxed exam, run them after you have a host list from Step P5, not before.",
+      "tables": []
+    },
+    {
+      "id": "powerview-09",
+      "n": "P9",
+      "title": "Shares, sessions and readable files",
+      "priority": "Conditional",
+      "status": "Documented",
+      "runOn": "windows",
+      "tools": ["PowerView"],
+      "commands": [
+        {
+          "lang": "powershell",
+          "code": "Get-NetShare -ComputerName <TARGET_HOST>\nFind-DomainShare -CheckShareAccess"
+        },
+        {
+          "lang": "powershell",
+          "code": "Find-InterestingDomainShareFile -Include *.txt,*.xml,*.config,*.ps1,*.kdbx"
+        }
+      ],
+      "fields": {
+        "lookFor": "shares your user can read but should not, and files named like credentials, scripts or backups.",
+        "decision": "a readable share with scripts → grep it for passwords before you consider cracking anything.",
+        "mistake": "recursing the whole domain at once — scope to the shares returned by `Find-DomainShare`.",
+        "evidence": "share list with access flags, and the full path of any interesting file."
+      },
+      "notes": "`Get-DomainFileServer` is the cheap first pass: it lists hosts that advertise shares, so you crawl three servers instead of three hundred.",
+      "tables": []
+    },
+    {
+      "id": "powerview-10",
+      "n": "P10",
+      "title": "SPN-bearing accounts (Kerberoast candidates)",
+      "priority": "Core",
+      "status": "Documented",
+      "runOn": "windows",
+      "tools": ["PowerView"],
+      "commands": [
+        {
+          "lang": "powershell",
+          "code": "Get-DomainUser -SPN -Properties samaccountname,serviceprincipalname\nGet-DomainComputer -SPN -Properties dnshostname,serviceprincipalname"
+        }
+      ],
+      "fields": {
+        "lookFor": "service accounts with a real SPN — `MSSQLSvc/...`, `http/...`, `sts/...` — and the machine accounts that hold them.",
+        "decision": "user account with an SPN → Kerberoastable with any valid credential. Computer account → only interesting if it is not a normal workstation.",
+        "mistake": "roasting `krbtgt` or machine accounts first — the hash is useless or unbreakable, and the request is logged.",
+        "evidence": "SPN and samaccountname pairs for every candidate you roast."
+      },
+      "notes": "This step lists candidates only. `Get-DomainSPNTicket` requests the ticket and is the attack, so it stays in the main sheet.",
+      "tables": []
+    },
+    {
+      "id": "powerview-11",
+      "n": "P11",
+      "title": "ACLs: what does this user control?",
+      "priority": "Advanced",
+      "status": "Documented",
+      "runOn": "windows",
+      "tools": ["PowerView"],
+      "commands": [
+        {
+          "lang": "powershell",
+          "code": "$sid = Convert-NameToSid <USERNAME>\nGet-DomainObjectACL -ResolveGUIDs -Identity * | ? {$_.SecurityIdentifier -eq $sid}"
+        },
+        {
+          "lang": "powershell",
+          "code": "Find-InterestingDomainAcl"
+        }
+      ],
+      "fields": {
+        "lookFor": "`ObjectAceType` resolved to a right such as User-Force-Change-Password, GenericAll, GenericWrite or WriteDacl, on an object worth having.",
+        "decision": "a right over a user → password reset or targeted Kerberoast. A right over a group → membership. A right over the domain root → DCSync. Exploiting any of them is in the main sheet.",
+        "mistake": "running bare `Find-InterestingDomainAcl` first. It dumps the whole domain, takes minutes, and the output is unreadable under time pressure — start from the SID you control.",
+        "evidence": "the ACE output for your SID, including the trustee and the resolved right."
+      },
+      "notes": "Targeted enumeration takes 1–2 minutes in a lab and far longer in production; it is not hung. Without `-ResolveGUIDs` the right appears as a raw GUID and tells you nothing in the moment. To decode a GUID by hand you need the ActiveDirectory module: `Get-ADObject -SearchBase \"CN=Extended-Rights,$((Get-ADRootDSE).ConfigurationNamingContext)\" -Filter {ObjectClass -like 'ControlAccessRight'} -Properties * | Select Name,rightsGuid | ?{$_.rightsGuid -eq $guid}` — run it in a new PowerShell session, because it errors when PowerView is already imported. Some PowerView forks expose the SID helper as `ConvertTo-SID`.",
+      "tables": []
+    }
+  ]
+}

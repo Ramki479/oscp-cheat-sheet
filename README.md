@@ -5,7 +5,7 @@ export. Pick a service, fill the target values once, and copy commands that are 
 rendered for your host. No Notion links are kept in the generated site.
 
 - **No backend, no database, no auth, no runtime CDN.**
-- **24 handbook pages + 1 generated tool reference · 321 steps · 321 command blocks · 59 variables.**
+- **24 handbook pages + 1 generated tool reference · 398 steps · 420 command blocks · 58 variables · 107 tools.**
 - Every command keeps an honest status label from a five-level vocabulary. **Nothing is marked `Lab Tested`.**
 - Values live in memory by default. Passwords and hashes are never written to storage.
 
@@ -22,14 +22,32 @@ npm run serve            # python3 -m http.server 8000
 Live data edits:
 
 ```bash
-npm run build            # re-parse content/raw -> data/*.json
+npm run build            # re-parse content/raw -> data/*.json, rebuild ad-enumeration.html, bundle build/
 npm run validate         # data contract checks
-npm test                 # 13 engine + 19 data + 14 regression + 19 browser acceptance tests
+npm test                 # engine, data, bundle, AD page, regression and browser suites
 ```
 
 `npm test` needs Node 20+, Python 3 (for a throwaway static server on port 8123) and
 Chromium at `/usr/bin/chromium`. Browser tests are skipped automatically when Chromium
 is absent.
+
+### The AD enumeration page
+
+`ad-enumeration.html` is a separate, single-file site covering **discovery only** — 37
+steps and 43 commands for scoping a domain, enumerating users/groups/policy/shares (from
+Linux or with PowerView on Windows), Kerberos account discovery, BloodHound collection and
+Cypher queries, delegation, ACLs and ADCS templates. It is generated from the same dataset (`npm run build:ad`), inlines its own
+CSS and JS, and makes no network calls, so it works straight from disk (`file://`), offline,
+or dropped on any host as-is. Exploitation, cracking, spraying, lateral movement and dumping
+are excluded by construction and asserted by `tests/ad-page.test.mjs`.
+
+### Pivoting and tunneling library
+
+The `tunneling` page is a 75-step reference covering the decision tree, network discovery,
+SSH, Chisel, Ligolo-ng, Windows native forwarding, socat/Netcat, Linux NAT, Metasploit,
+proxychains, optional advanced tools, six end-to-end scenarios, troubleshooting, rollback and
+a quick comparison table. Each step states its purpose, execution context, prerequisites,
+verification and cleanup. Nothing is marked as lab-tested without a recorded run.
 
 ### `file://` does not work
 
@@ -103,7 +121,7 @@ content/tool-registry.json    curated tool metadata (executable, package, privil
                              apply stable IDs, extended fields, drop Related pages,
                              Notion links and stale Quick nav lists
 data/commands.json            pages, sections, steps, commands, fields, tags, services
-data/variables.json           59-variable registry (label, example, aliases, sensitive)
+data/variables.json           58-variable registry (label, example, aliases, sensitive)
 data/tools.json               tool registry resolved against the commands (pages that use it)
 data/meta.json                counts, source checksums, normalization warnings
         │
@@ -116,6 +134,15 @@ sw.js · manifest.webmanifest  offline cache
 build/                        deployable site — the publish directory for static hosts
 vercel.json                   cache headers; no build step
 render.yaml                   Render blueprint: build + publish ./build
+```
+
+A second, standalone deliverable is generated from the same dataset:
+
+```
+data/commands.json
+        │
+        ▼  tools/build-ad-page.mjs   select AD enumeration steps by ID, inline CSS + JS
+ad-enumeration.html           single-file AD enumeration site (discovery only)
 ```
 
 Key behaviours encoded in `assets/engine.js`:
@@ -162,8 +189,8 @@ npm run build && npm run preview   # serves build/ on http://localhost:8000
 
 `--help` alone is never treated as `Lab Tested`, and no label is upgraded without a recorded run.
 
-Current dataset: **241 `Syntax Checked` · 72 `Documented` · 8 `Environment Dependent` · 0 `Simulated` · 0 `Lab Tested`**.
-19 steps are guidance/checklist steps with no command. The UI footer says this explicitly.
+Current dataset: **257 `Syntax Checked` · 130 `Documented` · 11 `Environment Dependent` · 0 `Simulated` · 0 `Lab Tested`**.
+18 steps are guidance/checklist steps with no command. The UI footer says this explicitly.
 `data/meta.json` lists the 3 remaining extraction warnings: two qualified priorities
 (`Core (read)`, `Core (AD labs)`) normalized to `Core`, and Machine Notes Step 01, which has
 no metadata line because it is an empty template step.
@@ -226,7 +253,7 @@ as provenance. It is **not** the site source.
 
 ```bash
 npm test
-# tests 65 · pass 65 · fail 0
+# tests 80 · pass 80 · fail 0
 ```
 
 Coverage:
@@ -317,7 +344,7 @@ Vercel serves the repository root as-is, so `build/` is not used there.
   target. Treat status labels literally.
 - **Source drift.** The handbook is frozen at export time; tools and flags change. Verify
   version-sensitive commands.
-- **19 guidance steps** have no command by design (checklists, reading steps, templates).
+- **18 guidance steps** have no command by design (checklists, reading steps, templates).
 - **Service tagging is primary-tag based.** A step that mentions another protocol in passing
   will not appear in that service view. This is deliberate to keep counts meaningful.
 - **Rare variables** (e.g. `RANDOM`, `BASELINE_SIZE`) are fillable in the drawer rather than
@@ -341,6 +368,7 @@ data/                       generated JSON (committed for static hosting)
 content/raw/                frozen source export + per-page metadata
 content/step-ids.json       stable step-ID registry keyed by page + step title
 tools/parse.mjs             export → JSON normalizer/parser
+tools/build-ad-page.mjs     generates the standalone AD enumeration page
 tools/bundle.mjs            copies the browser-facing files into build/
 tools/check-cache-version.mjs  fails when cached files change without a sw.js bump
 tools/validate.mjs          data contract checks

@@ -294,6 +294,30 @@ systeminfo | findstr /B /C:"OS Name" /C:"OS Version" /C:"System Type"
 - <code>type C:\Users\Administrator\Desktop\proof.txt</code> plus <code>ipconfig</code> in one screenshot.
 - Any service you modified — note whether you restored it.
 
+## Defender and AppLocker posture
+
+### Step 20 — Check Windows Defender status
+
+<b>Priority:</b> Core · <b>Run on:</b> Windows · <b>Status:</b> Documented
+
+```powershell
+Get-MpComputerStatus | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, AntispywareEnabled, IsTamperProtected
+```
+
+<b>Look for:</b> <code>True</code>/<code>False</code> for each protection flag on the target host.<br /><b>Decision:</b> real-time protection enabled → expect payloads and tools to be blocked; plan around it or use an approved bypass. Disabled → fewer obstacles, but still log your actions.<br /><b>Next:</b> read the effective AppLocker policy (Step 21) before executing anything.<br /><b>Common mistake:</b> assuming the host matches your lab image — query the actual state before choosing a technique.<br /><b>Evidence:</b> the cmdlet output showing the protection flags.
+
+### Step 21 — Read the effective AppLocker policy
+
+<b>Priority:</b> Core · <b>Run on:</b> Windows · <b>Status:</b> Documented
+
+<b>Prerequisites:</b> the <code>AppLocker</code> PowerShell module and appropriate permissions are needed to read the effective policy; this cmdlet-only query was not run against a live host for this note.
+
+```powershell
+Get-AppLockerPolicy -Effective | Select-Object -ExpandProperty RuleCollections
+```
+
+<b>Look for:</b> the rule collections and their enforcement mode (<code>Enforce</code> vs <code>AuditOnly</code>).<br /><b>Decision:</b> enforced rules block unsigned binaries from user-writable paths → use a signed binary or an allowed location. Audit-only → execution is logged but not blocked.<br /><b>Next:</b> pick an execution path that fits the policy, then verify with <code>whoami</code>.<br /><b>Common mistake:</b> reading the local GPO instead of the effective policy — merged domain rules can differ.<br /><b>Evidence:</b> the <code>-Effective</code> output and the enforcement mode you relied on.
+
 ## O. Related pages
 
 - [Linux Privilege Escalation — Complete Command Reference](https://app.notion.com/p/4011e51238b58177854fcfe83c31ef5d)

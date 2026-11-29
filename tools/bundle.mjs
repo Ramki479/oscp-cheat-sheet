@@ -15,13 +15,14 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const OUT = path.join(ROOT, "build");
 
-const FILES = ["index.html", "manifest.webmanifest", "sw.js"];
+const FILES = ["index.html", "manifest.webmanifest", "sw.js", "ad-enumeration.html"];
 const DIRS = ["assets", "icons", "data"];
 
 const REQUIRED = [
   "index.html",
   "manifest.webmanifest",
   "sw.js",
+  "ad-enumeration.html",
   "assets/app.css",
   "assets/app.js",
   "assets/engine.js",

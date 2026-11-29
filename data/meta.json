@@ -1,13 +1,13 @@
 {
- "generatedAt": "2026-10-30T06:17:03.371Z",
+ "generatedAt": "2026-11-29T16:37:29.808Z",
  "pageCount": 25,
  "source": {
   "pages": 24,
-  "steps": 321,
-  "commands": 321,
-  "rawBytes": 411271,
+  "steps": 398,
+  "commands": 420,
+  "rawBytes": 509170,
   "checksums": {
-   "active-directory.html": "7d8ee17023cdbcf2",
+   "active-directory.html": "49ede3bb088db36d",
    "attack-workflow.html": "bd2c7e63cf9bf827",
    "bleeding-edge.html": "c145a7c74f45b3ae",
    "bloodhound.html": "69c019b145cabbb4",
@@ -21,16 +21,16 @@
    "http.html": "13edea1d22a87aae",
    "linux-privesc.html": "40b1469a2d7bd3a0",
    "machine-notes.html": "a824b9b69db3bcc2",
-   "nmap.html": "2e0c316e65614bde",
+   "nmap.html": "caf664deab041491",
    "other-services.html": "a0b202b0e89cd2d1",
-   "passwords.html": "265edc8a9964ef9a",
+   "passwords.html": "2d82a11bae0c6a6b",
    "post-exploitation.html": "6b59ccafd5c6dac4",
    "shells.html": "e27f88621ec1374a",
-   "smb.html": "db86b029572ca8f1",
+   "smb.html": "3f145c2e409258b1",
    "ssh.html": "50effbf7b6f40d1d",
    "troubleshooting.html": "0383d0017451184e",
-   "tunneling.html": "91118aa21f8c2f42",
-   "windows-privesc.html": "afe78e1ec5aa353e"
+   "tunneling.html": "ecf2e3e81816fc37",
+   "windows-privesc.html": "c3434bbce34340ed"
   }
  },
  "statuses": [

@@ -535,6 +535,72 @@ ipconfig
 - The exact command and output for each privilege boundary you crossed.
 - The DC hash dump, redacted, as proof of domain compromise.
 
+## Additional AD tools
+
+### Step 25 — Find SPNs with setspn
+
+<b>Priority:</b> Core · <b>Run on:</b> Windows · <b>Status:</b> Documented
+
+```cmd
+setspn -Q */*
+setspn -L <TARGET_USER>
+```
+
+<b>Look for:</b> service principal names registered to user accounts (rather than machine accounts).<br /><b>Decision:</b> an SPN on a user account → that account is a kerberoasting candidate (Step 09). No SPN → check AS-REP roastable accounts (Step 12).<br /><b>Next:</b> request the TGS with <code>impacket-GetUserSPNs</code> and crack offline.<br /><b>Common mistake:</b> roasting every SPN including machine accounts — those tickets are not useful and burn time.<br /><b>Evidence:</b> the <code>setspn -Q</code> output showing the account and its SPN.
+
+### Step 26 — Enumerate AD over LDAP with windapsearch
+
+<b>Priority:</b> Conditional · <b>Run on:</b> Kali · <b>Status:</b> Documented
+
+<b>Prerequisites:</b> <code>windapsearch.py</code> needs a source checkout (<code>git clone https://github.com/ropnop/windapsearch</code>) and its Python dependencies; it is not installed by default. No queries were run for this note.
+
+```bash
+python3 windapsearch.py -d <DOMAIN> --dc <DOMAIN_CONTROLLER_IP> -u '<USERNAME>' -p '<PASSWORD>' --users
+python3 windapsearch.py -d <DOMAIN> --dc <DOMAIN_CONTROLLER_IP> -u '<USERNAME>' -p '<PASSWORD>' --groups
+python3 windapsearch.py -d <DOMAIN> --dc <DOMAIN_CONTROLLER_IP> -u '<USERNAME>' -p '<PASSWORD>' --computers --admins
+```
+
+<b>Look for:</b> user lists, group membership and privileged computer objects returned over LDAP.<br /><b>Decision:</b> use windapsearch when you want quick LDAP-side enumeration before dropping a collector; switch to BloodHound when you need relationship paths.<br /><b>Next:</b> feed interesting users into kerberoasting or spraying (Steps 09 and 29).<br /><b>Common mistake:</b> pointing <code>--dc</code> at a hostname that does not resolve — set <code>/etc/hosts</code> first (Step 02).<br /><b>Evidence:</b> the query and its user/group output, saved to your notes.
+
+### Step 27 — LAPS rights and computers with PowerView
+
+<b>Priority:</b> Conditional · <b>Run on:</b> Windows · <b>Status:</b> Documented
+
+<b>Prerequisites:</b> <code>PowerView.ps1</code> (from PowerSploit) must be imported on a domain-joined Windows host; execution policy may need <code>powershell -ep bypass</code>. LAPS attributes are readable only by delegated principals. No domain was queried for this note.
+
+```powershell
+Import-Module .\PowerView.ps1
+Find-LAPSDelegatedGroups
+Find-AdmPwdExtendedRights -Identity <TARGET_HOST>
+Get-LAPSComputers
+```
+
+<b>Look for:</b> the groups delegated to read LAPS, the principals with extended rights on a computer, and the computer/LAPS password listing.<br /><b>Decision:</b> delegated group containing your account → read the LAPS password and authenticate as the local administrator; no rights → look for another path in BloodHound.<br /><b>Next:</b> validate the local admin credential with NetExec or Evil-WinRM.<br /><b>Common mistake:</b> assuming LAPS is deployed everywhere — <code>Get-LAPSComputers</code> returns nothing on domains using a different solution.<br /><b>Evidence:</b> the delegated-groups output and the computer name you targeted.
+
+### Step 28 — Domain password spray with DomainPasswordSpray
+
+<b>Priority:</b> Advanced · <b>Run on:</b> Windows · <b>Status:</b> Documented
+
+<b>Prerequisites:</b> <code>DomainPasswordSpray.ps1</code> (dafthack) and a user list are needed; read the lockout policy (Step 06) first. This is one password per user, not a brute force. No spray was run for this note.
+
+```powershell
+Import-Module .\DomainPasswordSpray.ps1
+Invoke-DomainPasswordSpray -UserList <USERLIST> -Password '<PASSWORD>' -Domain <DOMAIN>
+```
+
+<b>Look for:</b> successful authentications and any accounts locked out by the attempt.<br /><b>Decision:</b> a hit → validate and enumerate with that account; several lockouts → stop immediately and raise the threshold with the client.<br /><b>Next:</b> Step 29 for the Linux-side equivalent with NetExec.<br /><b>Common mistake:</b> using a password list instead of a single password — that is a brute force and will lock accounts.<br /><b>Evidence:</b> the user list, the single password used and the result output.
+
+### Step 29 — Generic domain password spray with NetExec
+
+<b>Priority:</b> Advanced · <b>Run on:</b> Kali · <b>Status:</b> Documented
+
+```bash
+nxc smb <TARGET_IP> -u <USERLIST> -p '<PASSWORD>' --continue-on-success
+crackmapexec smb <TARGET_IP> -u <USERLIST> -p '<PASSWORD>' --continue-on-success
+```
+
+<b>Look for:</b> lines marked <code>Pwn3d!</code> for the accounts where the single password worked.<br /><b>Decision:</b> use this when you have no Windows foothold for the PowerShell script; the second line is the deprecated CrackMapExec spelling with identical arguments.<br /><b>Next:</b> authenticate as the successful user and continue enumeration.<br /><b>Common mistake:</b> dropping <code>--continue-on-success</code> — NetExec then stops at the first valid credential and you lose the rest of the results.<br /><b>Evidence:</b> the spray output and the lockout policy you checked beforehand.
+
 ## 13. Related pages
 
 - <mention url="https://app.notion.com/p/4011e51238b581bbadcbe10d66d5ce31" /> — share and session enumeration

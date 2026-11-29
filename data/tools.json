@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-10-30T06:17:03.371Z",
+ "generatedAt": "2026-11-29T16:37:29.808Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -72,6 +72,7 @@
     "SSH — Complete Command Reference",
     "Other Services — Complete Command Reference",
     "Active Directory — Complete Command Reference",
+    "Tunneling & Pivoting — Complete Command Reference",
     "Troubleshooting — Complete Command Reference"
    ],
    "steps": [
@@ -107,6 +108,9 @@
     "ssh-10",
     "other-services-11",
     "active-directory-01",
+    "tunneling-34",
+    "tunneling-09",
+    "tunneling-72",
     "troubleshooting-08"
    ]
   },
@@ -297,7 +301,8 @@
     "smb-05",
     "smb-10",
     "smb-11",
-    "smb-12"
+    "smb-12",
+    "smb-23"
    ]
   },
   {
@@ -361,7 +366,8 @@
     "BloodHound — Collection and Path Analysis",
     "Post-Exploitation & Lateral Movement — NetExec and Impacket",
     "Passwords & Hashes — Complete Command Reference",
-    "Shells & File Transfer — Complete Command Reference"
+    "Shells & File Transfer — Complete Command Reference",
+    "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
     "smb-07",
@@ -377,6 +383,7 @@
     "active-directory-21",
     "active-directory-22",
     "active-directory-23",
+    "active-directory-29",
     "bleeding-edge-19",
     "bloodhound-02",
     "bloodhound-14",
@@ -394,7 +401,9 @@
     "post-exploitation-12",
     "passwords-11",
     "shells-12",
-    "shells-13"
+    "shells-13",
+    "tunneling-34",
+    "tunneling-72"
    ]
   },
   {
@@ -707,6 +716,7 @@
     "HTTP & HTTPS — Complete Command Reference",
     "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
     "Shells & File Transfer — Complete Command Reference",
+    "Tunneling & Pivoting — Complete Command Reference",
     "Troubleshooting — Complete Command Reference"
    ],
    "steps": [
@@ -722,6 +732,30 @@
     "directory-vhost-15",
     "directory-vhost-16",
     "shells-08",
+    "tunneling-01",
+    "tunneling-02",
+    "tunneling-03",
+    "tunneling-18",
+    "tunneling-10",
+    "tunneling-11",
+    "tunneling-06",
+    "tunneling-21",
+    "tunneling-22",
+    "tunneling-26",
+    "tunneling-33",
+    "tunneling-07",
+    "tunneling-41",
+    "tunneling-46",
+    "tunneling-49",
+    "tunneling-54",
+    "tunneling-64",
+    "tunneling-66",
+    "tunneling-67",
+    "tunneling-69",
+    "tunneling-70",
+    "tunneling-71",
+    "tunneling-73",
+    "tunneling-74",
     "troubleshooting-05"
    ]
   },
@@ -960,7 +994,12 @@
     "tunneling-01",
     "tunneling-02",
     "tunneling-03",
-    "tunneling-10"
+    "tunneling-18",
+    "tunneling-10",
+    "tunneling-19",
+    "tunneling-39",
+    "tunneling-71",
+    "tunneling-74"
    ]
   },
   {
@@ -1072,6 +1111,7 @@
     "FTP — Complete Command Reference",
     "Other Services — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
+    "Tunneling & Pivoting — Complete Command Reference",
     "Exploit Research & Payload Handling — Complete Command Reference",
     "Troubleshooting — Complete Command Reference"
    ],
@@ -1079,6 +1119,11 @@
     "ftp-03",
     "other-services-03",
     "shells-06",
+    "tunneling-42",
+    "tunneling-43",
+    "tunneling-44",
+    "tunneling-46",
+    "tunneling-70",
     "exploit-research-10",
     "exploit-research-12",
     "troubleshooting-03"
@@ -1100,7 +1145,8 @@
    ],
    "steps": [
     "shells-03",
-    "tunneling-07"
+    "tunneling-07",
+    "tunneling-41"
    ]
   },
   {
@@ -1118,7 +1164,13 @@
    ],
    "steps": [
     "tunneling-05",
-    "tunneling-06"
+    "tunneling-06",
+    "tunneling-21",
+    "tunneling-22",
+    "tunneling-23",
+    "tunneling-24",
+    "tunneling-69",
+    "tunneling-74"
    ]
   },
   {
@@ -1158,8 +1210,16 @@
    ],
    "steps": [
     "nmap-25",
-    "tunneling-04",
-    "tunneling-11",
+    "tunneling-57",
+    "tunneling-58",
+    "tunneling-60",
+    "tunneling-61",
+    "tunneling-62",
+    "tunneling-63",
+    "tunneling-64",
+    "tunneling-69",
+    "tunneling-71",
+    "tunneling-73",
     "troubleshooting-08"
    ]
   },
@@ -1174,12 +1234,15 @@
    "compat": "python3 -m http.server is the transfer server; the pty module gives a stable shell.",
    "category": "transfer",
    "usedBy": [
+    "Active Directory — Complete Command Reference",
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "BloodHound — Collection and Path Analysis",
     "Linux Privilege Escalation — Complete Command Reference",
-    "Shells & File Transfer — Complete Command Reference"
+    "Shells & File Transfer — Complete Command Reference",
+    "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "active-directory-26",
     "bleeding-edge-02",
     "bleeding-edge-03",
     "bleeding-edge-05",
@@ -1192,7 +1255,8 @@
     "linux-privesc-08",
     "linux-privesc-20",
     "shells-01",
-    "shells-04"
+    "shells-04",
+    "tunneling-67"
    ]
   },
   {
@@ -1229,10 +1293,13 @@
    "category": "transfer",
    "usedBy": [
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
+    "Tunneling & Pivoting — Complete Command Reference",
     "Exploit Research & Payload Handling — Complete Command Reference"
    ],
    "steps": [
     "bleeding-edge-10",
+    "tunneling-53",
+    "tunneling-73",
     "exploit-research-03",
     "exploit-research-11"
    ]
@@ -1431,10 +1498,12 @@
    "compat": "Almost always blocked by AV/Defender; lsadump::dcsync also needs DCSync rights or a DC.",
    "category": "windows",
    "usedBy": [
-    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam"
+    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
+    "Passwords & Hashes — Complete Command Reference"
    ],
    "steps": [
-    "bleeding-edge-23"
+    "bleeding-edge-23",
+    "passwords-15"
    ]
   },
   {
@@ -1608,7 +1677,11 @@
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
-    "tunneling-08"
+    "tunneling-08",
+    "tunneling-35",
+    "tunneling-36",
+    "tunneling-70",
+    "tunneling-75"
    ]
   },
   {
@@ -1882,6 +1955,443 @@
    ],
    "steps": [
     "exam-execution-06"
+   ]
+  },
+  {
+   "id": "fping",
+   "name": "fping",
+   "executable": "fping",
+   "package": "fping",
+   "install": "sudo apt install fping",
+   "os": "Kali / Linux",
+   "privileges": "user",
+   "compat": "ICMP is frequently filtered; a negative sweep is not proof a host is down. Verify with a TCP scan.",
+   "category": "enumeration",
+   "usedBy": [
+    "Nmap — Complete Command Reference"
+   ],
+   "steps": [
+    "nmap-26"
+   ]
+  },
+  {
+   "id": "responder",
+   "name": "Responder",
+   "executable": "responder",
+   "package": "responder",
+   "install": "sudo apt install responder",
+   "os": "Kali / Linux",
+   "privileges": "root for raw sockets and the rogue servers",
+   "compat": "Must listen on the same broadcast domain as the victims; LLMNR/NBT-NS poisoning is noisy and needs written scope.",
+   "category": "creds",
+   "usedBy": [
+    "Passwords & Hashes — Complete Command Reference"
+   ],
+   "steps": [
+    "passwords-13"
+   ]
+  },
+  {
+   "id": "inveigh",
+   "name": "Inveigh",
+   "executable": "Invoke-Inveigh",
+   "binaries": [
+    "Inveigh.ps1"
+   ],
+   "package": "GitHub: Kevin-Robertson/Inveigh",
+   "install": "download Inveigh.ps1 onto the Windows host and Import-Module it",
+   "os": "Windows (PowerShell)",
+   "privileges": "user; local admin for some capture modes",
+   "compat": "Execution policy and AMSI can block the script; Get-Inveigh reads the captured challenges. Not installed or run for this project.",
+   "category": "creds",
+   "usedBy": [
+    "Passwords & Hashes — Complete Command Reference"
+   ],
+   "steps": [
+    "passwords-14"
+   ]
+  },
+  {
+   "id": "windapsearch",
+   "name": "windapsearch",
+   "executable": "windapsearch.py",
+   "package": "GitHub: ropnop/windapsearch",
+   "install": "git clone https://github.com/ropnop/windapsearch && pip3 install -r requirements.txt",
+   "os": "Kali / Linux",
+   "privileges": "user with a domain account",
+   "compat": "Needs a source checkout, not a distro package; the DC must resolve before querying. Not installed or run for this project.",
+   "category": "ad",
+   "usedBy": [
+    "Active Directory — Complete Command Reference"
+   ],
+   "steps": [
+    "active-directory-26"
+   ]
+  },
+  {
+   "id": "setspn",
+   "name": "setspn",
+   "executable": "setspn",
+   "package": "Windows Server AD DS tools (RSAT)",
+   "install": "built in on domain controllers / RSAT workstations",
+   "os": "Windows",
+   "privileges": "domain user for queries; admin to register SPNs",
+   "compat": "Querying SPNs needs no elevation; modifying them does. Run from a domain-joined host.",
+   "category": "ad",
+   "usedBy": [
+    "Active Directory — Complete Command Reference"
+   ],
+   "steps": [
+    "active-directory-25"
+   ]
+  },
+  {
+   "id": "powerview",
+   "name": "PowerView",
+   "executable": "PowerView.ps1",
+   "binaries": [
+    "Find-LAPSDelegatedGroups",
+    "Find-AdmPwdExtendedRights",
+    "Get-LAPSComputers"
+   ],
+   "package": "GitHub: PowerShellMafia/PowerSploit (Recon)",
+   "install": "download PowerView.ps1 onto the Windows host and Import-Module it",
+   "os": "Windows (PowerShell)",
+   "privileges": "domain user",
+   "compat": "Execution policy and AMSI can block import; LAPS functions require delegated read rights. Not run for this project.",
+   "category": "ad",
+   "usedBy": [
+    "Active Directory — Complete Command Reference"
+   ],
+   "steps": [
+    "active-directory-27"
+   ]
+  },
+  {
+   "id": "domain-password-spray",
+   "name": "DomainPasswordSpray",
+   "executable": "Invoke-DomainPasswordSpray",
+   "binaries": [
+    "DomainPasswordSpray.ps1"
+   ],
+   "package": "GitHub: dafthack/DomainPasswordSpray",
+   "install": "download DomainPasswordSpray.ps1 onto the Windows host and Import-Module it",
+   "os": "Windows (PowerShell)",
+   "privileges": "domain user",
+   "compat": "Uses one password per user; read the lockout policy first. Not installed or run for this project.",
+   "category": "creds",
+   "usedBy": [
+    "Active Directory — Complete Command Reference"
+   ],
+   "steps": [
+    "active-directory-28"
+   ]
+  },
+  {
+   "id": "snaffler",
+   "name": "Snaffler",
+   "executable": "Snaffler.exe",
+   "package": "GitHub: shad0wf0x/Snaffler",
+   "install": "download Snaffler.exe onto the Windows host",
+   "os": "Windows",
+   "privileges": "user with read access to the shares",
+   "compat": "Frequently flagged by AV/EDR; hits need manual triage. Not installed or run for this project.",
+   "category": "smb",
+   "usedBy": [
+    "SMB — Complete Command Reference"
+   ],
+   "steps": [
+    "smb-22"
+   ]
+  },
+  {
+   "id": "ligolo-ng",
+   "name": "Ligolo-ng",
+   "executable": "proxy",
+   "binaries": [
+    "agent",
+    "ligolo-proxy",
+    "ligolo-agent"
+   ],
+   "package": "GitHub: nicocha30/ligolo-ng releases",
+   "install": "download proxy and agent, then chmod +x both binaries",
+   "os": "Kali / Linux proxy; cross-platform agent",
+   "privileges": "root or CAP_NET_ADMIN on the proxy for TUN/routes; user on the agent",
+   "compat": "v0.6+ console uses interface_create, route_add and tunnel_start; older releases differ. Not installed or run for this project.",
+   "category": "transfer",
+   "usedBy": [
+    "Tunneling & Pivoting — Complete Command Reference"
+   ],
+   "steps": [
+    "tunneling-27",
+    "tunneling-28",
+    "tunneling-72"
+   ]
+  },
+  {
+   "id": "plink",
+   "name": "Plink",
+   "executable": "plink.exe",
+   "binaries": [
+    "plink"
+   ],
+   "package": "PuTTY (plink.exe)",
+   "install": "download plink.exe from the PuTTY project site",
+   "os": "Windows",
+   "privileges": "user",
+   "compat": "First use asks for host-key confirmation; -batch -hostkey avoids the prompt. Not run for this project.",
+   "category": "transfer",
+   "usedBy": [
+    "Tunneling & Pivoting — Complete Command Reference"
+   ],
+   "steps": [
+    "tunneling-20",
+    "tunneling-39"
+   ]
+  },
+  {
+   "id": "gost",
+   "name": "gost",
+   "executable": "gost",
+   "package": "GitHub: go-gost/gost",
+   "install": "download the release binary for your architecture",
+   "os": "Kali / Linux",
+   "privileges": "user for unprivileged ports",
+   "compat": "v3 flags are shown; v2 uses a different command syntax. Not installed or run for this project.",
+   "category": "transfer",
+   "usedBy": [
+    "Tunneling & Pivoting — Complete Command Reference"
+   ],
+   "steps": [
+    "tunneling-65"
+   ]
+  },
+  {
+   "id": "frp",
+   "name": "FRP",
+   "executable": "frps",
+   "binaries": [
+    "frpc"
+   ],
+   "package": "GitHub: fatedier/frp releases",
+   "install": "download matching frps and frpc binaries for both hosts",
+   "os": "Kali / Linux server; cross-platform client",
+   "privileges": "user",
+   "compat": "v2 TOML config is shown; v1 used INI. Both ends must run the same major version. Not run for this project.",
+   "category": "transfer",
+   "usedBy": [
+    "Tunneling & Pivoting — Complete Command Reference"
+   ],
+   "steps": [
+    "tunneling-66"
+   ]
+  },
+  {
+   "id": "rpivot",
+   "name": "rpivot",
+   "executable": "server.py",
+   "binaries": [
+    "client.py"
+   ],
+   "package": "GitHub: klsecservices/rpivot",
+   "install": "clone the repository and check your fork's Python version",
+   "os": "Kali / Linux",
+   "privileges": "user",
+   "compat": "Creates SOCKS4 on 127.0.0.1; flags vary by fork and some still need Python 2. Not installed or run for this project.",
+   "category": "transfer",
+   "usedBy": [
+    "Tunneling & Pivoting — Complete Command Reference"
+   ],
+   "steps": [
+    "tunneling-67"
+   ]
+  },
+  {
+   "id": "ncat",
+   "name": "Ncat",
+   "executable": "ncat",
+   "package": "nmap (ncat)",
+   "install": "sudo apt install nmap",
+   "os": "Kali / Linux; cross-platform",
+   "privileges": "user",
+   "compat": "Not the same as OpenBSD nc; --proxy and --exec are Ncat options. Not run for this project.",
+   "category": "transfer",
+   "usedBy": [
+    "Tunneling & Pivoting — Complete Command Reference"
+   ],
+   "steps": [
+    "tunneling-42",
+    "tunneling-43",
+    "tunneling-45",
+    "tunneling-68"
+   ]
+  },
+  {
+   "id": "iptables",
+   "name": "iptables",
+   "executable": "iptables",
+   "package": "iptables",
+   "install": "sudo apt install iptables",
+   "os": "Kali / Linux",
+   "privileges": "root",
+   "compat": "nft-based hosts may use nft instead; rules shown are runtime-only. Not applied to a live host for this project.",
+   "category": "transfer",
+   "usedBy": [
+    "Tunneling & Pivoting — Complete Command Reference"
+   ],
+   "steps": [
+    "tunneling-48",
+    "tunneling-49",
+    "tunneling-50",
+    "tunneling-51",
+    "tunneling-75"
+   ]
+  },
+  {
+   "id": "ip",
+   "name": "ip",
+   "executable": "ip",
+   "package": "iproute2",
+   "install": "sudo apt install iproute2",
+   "os": "Kali / Linux",
+   "privileges": "user for show; root for link and route changes",
+   "compat": "Flags checked against the build host; prefer ip over ifconfig/route on Linux.",
+   "category": "transfer",
+   "usedBy": [
+    "Nmap — Complete Command Reference",
+    "Tunneling & Pivoting — Complete Command Reference",
+    "Exploit Research & Payload Handling — Complete Command Reference",
+    "Exam Execution & Reporting — Proof, Timeline and Submission",
+    "Troubleshooting — Complete Command Reference"
+   ],
+   "steps": [
+    "nmap-01",
+    "tunneling-12",
+    "tunneling-13",
+    "tunneling-14",
+    "tunneling-16",
+    "tunneling-10",
+    "tunneling-30",
+    "tunneling-31",
+    "tunneling-32",
+    "tunneling-34",
+    "tunneling-51",
+    "tunneling-52",
+    "tunneling-69",
+    "tunneling-72",
+    "tunneling-75",
+    "exploit-research-12",
+    "exam-execution-03",
+    "troubleshooting-01"
+   ]
+  },
+  {
+   "id": "ss",
+   "name": "ss",
+   "executable": "ss",
+   "package": "iproute2",
+   "install": "sudo apt install iproute2",
+   "os": "Kali / Linux",
+   "privileges": "user",
+   "compat": "Flags checked against the build host; -p needs privileges to see every process.",
+   "category": "transfer",
+   "usedBy": [
+    "Linux Privilege Escalation — Complete Command Reference",
+    "Tunneling & Pivoting — Complete Command Reference",
+    "Troubleshooting — Complete Command Reference"
+   ],
+   "steps": [
+    "linux-privesc-17",
+    "tunneling-15",
+    "tunneling-01",
+    "tunneling-03",
+    "tunneling-18",
+    "tunneling-19",
+    "tunneling-11",
+    "tunneling-05",
+    "tunneling-06",
+    "tunneling-23",
+    "tunneling-24",
+    "tunneling-25",
+    "tunneling-26",
+    "tunneling-27",
+    "tunneling-45",
+    "tunneling-46",
+    "tunneling-64",
+    "tunneling-65",
+    "tunneling-67",
+    "tunneling-69",
+    "tunneling-71",
+    "tunneling-74",
+    "troubleshooting-04"
+   ]
+  },
+  {
+   "id": "sysctl",
+   "name": "sysctl",
+   "executable": "sysctl",
+   "package": "procps",
+   "install": "sudo apt install procps",
+   "os": "Kali / Linux",
+   "privileges": "user to read; root to write",
+   "compat": "Values shown are runtime-only and are not persisted to /etc/sysctl.conf.",
+   "category": "transfer",
+   "usedBy": [
+    "Tunneling & Pivoting — Complete Command Reference"
+   ],
+   "steps": [
+    "tunneling-17",
+    "tunneling-47",
+    "tunneling-51",
+    "tunneling-75"
+   ]
+  },
+  {
+   "id": "fuser",
+   "name": "fuser",
+   "executable": "fuser",
+   "package": "psmisc",
+   "install": "sudo apt install psmisc",
+   "os": "Kali / Linux",
+   "privileges": "user for own processes; root for other users' processes",
+   "compat": "Kills by port; identify the PID before killing on a shared machine.",
+   "category": "transfer",
+   "usedBy": [
+    "Tunneling & Pivoting — Complete Command Reference"
+   ],
+   "steps": [
+    "tunneling-03",
+    "tunneling-10",
+    "tunneling-19",
+    "tunneling-11",
+    "tunneling-26",
+    "tunneling-07",
+    "tunneling-41",
+    "tunneling-44",
+    "tunneling-46",
+    "tunneling-71",
+    "tunneling-75"
+   ]
+  },
+  {
+   "id": "netstat",
+   "name": "netstat",
+   "executable": "netstat",
+   "package": "net-tools (Linux); built in on Windows",
+   "install": "sudo apt install net-tools",
+   "os": "Kali / Linux and Windows",
+   "privileges": "user for basic listing; root/System for owning PIDs",
+   "compat": "Legacy tool; ss and Get-NetTCPConnection are preferred where available.",
+   "category": "transfer",
+   "usedBy": [
+    "Windows Privilege Escalation — Complete Command Reference",
+    "Tunneling & Pivoting — Complete Command Reference"
+   ],
+   "steps": [
+    "windows-privesc-16",
+    "tunneling-15",
+    "tunneling-20",
+    "tunneling-39"
    ]
   }
  ]

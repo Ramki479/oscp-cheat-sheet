@@ -742,6 +742,8 @@ const VAR_META = {
   DOMAIN_CONTROLLER_IP: { label: "Domain controller IP", group: "network", example: "10.10.10.5" },
   INTERFACE: { label: "Interface", group: "network", example: "tun0" },
   INTERNAL_IP: { label: "Internal target IP", group: "network", example: "172.16.1.20" },
+  INTERNAL_SUBNET: { label: "Internal subnet (CIDR)", group: "network", example: "172.16.1.0/24" },
+  SOCKS_PORT: { label: "Local SOCKS port", group: "network", example: "1080" },
   PIVOT_IP: { label: "Pivot IP", group: "network", example: "10.10.10.50", aliases: ["PIVOT_HOST"] },
   PIVOT1_IP: { label: "First pivot IP", group: "network", example: "10.10.10.50" },
   PIVOT2_IP: { label: "Second pivot IP", group: "network", example: "172.16.1.10" },

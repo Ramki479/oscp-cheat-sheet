@@ -349,6 +349,21 @@ proxychains4 nmap -sT -Pn -n -p <TARGET_PORT> <TARGET_IP>
 - Any hostname, domain, share or username revealed by NSE — these are credentials-adjacent.
 - A screenshot of the port table if the report requires visual proof.
 
+## Alternative ping sweep
+
+### Step 26 — Confirm live hosts with fping
+
+<b>Priority:</b> Conditional · <b>Run on:</b> Kali · <b>Status:</b> Documented
+
+<b>Prerequisites:</b> <code>fping</code> is not part of a default Kali install (<code>sudo apt install fping</code>). ICMP is often filtered, so a negative result is not proof that a host is down. No sweep was run for this note.
+
+```bash
+fping -a -g <TARGET_IP>/24 2>/dev/null
+fping -c 2 -t 500 <TARGET_IP> <DOMAIN_CONTROLLER_IP>
+```
+
+<b>Look for:</b> one line per responding address from <code>-a</code>, and packet loss / RTT from <code>-c</code>.<br /><b>Decision:</b> ICMP blocked → fall back to the TCP/UDP sweeps in Step 03 and Step 10 rather than concluding the host is offline.<br /><b>Next:</b> feed the live list into the targeted version scan (Step 06).<br /><b>Common mistake:</b> trusting a CIDR sweep on a network that rate-limits or drops ICMP; verify with a TCP scan.<br /><b>Evidence:</b> the fping output with the address range and timestamp.
+
 ## 15. Related pages
 
 - [SMB — Complete Command Reference](https://app.notion.com/p/4011e51238b581bbadcbe10d66d5ce31) — shares, signing, authenticated enumeration

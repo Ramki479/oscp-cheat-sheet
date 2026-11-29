@@ -11,6 +11,7 @@ const REQUIRED = [
   "index.html",
   "manifest.webmanifest",
   "sw.js",
+  "ad-enumeration.html",
   "assets/app.css",
   "assets/app.js",
   "assets/engine.js",
@@ -24,6 +25,8 @@ const REQUIRED = [
 const NOT_SERVED = ["content", "tools", "tests", "audit", "backups", "node_modules"];
 
 test("bundle step produces the publish directory hosts expect", () => {
+  // The bundle requires the generated AD page; build it the way `npm run build` does.
+  execFileSync(process.execPath, [path.join(ROOT, "tools", "build-ad-page.mjs")], { cwd: ROOT, stdio: "pipe" });
   execFileSync(process.execPath, [path.join(ROOT, "tools", "bundle.mjs")], { cwd: ROOT, stdio: "pipe" });
 
   const missing = REQUIRED.filter(rel => !fs.existsSync(path.join(BUILD, rel)));

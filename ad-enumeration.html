@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0f14">
+<meta name="description" content="Active Directory enumeration only: 43 commands for scoping the domain, enumerating objects, collecting and querying BloodHound, delegation, ACLs and ADCS.">
+<title>AD Enumeration — Tools &amp; Commands</title>
+<style>
+:root{
+  --bg:#0b0f14; --bg-soft:#0f151c; --panel:#121a23; --panel-2:#172230;
+  --line:#22303f; --line-2:#2d3f52; --text:#e7eef6; --muted:#93a6ba; --dim:#6f849a;
+  --amber:#ffb454; --green:#5ddb9a; --blue:#6cb6ff; --red:#ff7a7a; --purple:#c792ea;
+  --radius:10px;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:radial-gradient(1200px 600px at 80% -10%,#16222d 0%,var(--bg) 55%) fixed;
+  color:var(--text); font:15px/1.55 var(--sans); -webkit-font-smoothing:antialiased;
+}
+a{color:var(--blue)}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;z-index:99;background:var(--panel);padding:8px 12px;border-radius:8px}
+code{font-family:var(--mono);font-size:.92em;background:#0d141b;border:1px solid var(--line);border-radius:5px;padding:.05em .35em;color:#d9e6f2}
+h1,h2,h3{line-height:1.25;margin:0}
+
+header.top{border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(18,26,35,.92),rgba(11,15,20,.72));backdrop-filter:blur(6px);position:sticky;top:0;z-index:20}
+.top-in{max-width:1200px;margin:0 auto;padding:16px 20px 14px}
+.kicker{font:600 11px/1 var(--mono);letter-spacing:.16em;color:var(--amber);text-transform:uppercase}
+h1{font-size:clamp(20px,3vw,27px);margin:8px 0 6px;letter-spacing:-.01em}
+h1 small{display:block;font:400 12px/1.4 var(--sans);color:var(--muted);letter-spacing:0;margin-top:5px}
+.stats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.stat{font:500 11.5px/1 var(--mono);color:var(--muted);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 9px}
+.stat b{color:var(--text)}
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px;margin-top:12px}
+.v{display:flex;flex-direction:column;gap:4px}
+.v span{font:600 10px/1 var(--mono);letter-spacing:.1em;color:var(--dim);text-transform:uppercase}
+.v input{
+  background:#0d141b;border:1px solid var(--line-2);border-radius:7px;color:var(--text);
+  font:13px var(--mono);padding:7px 9px;min-width:0;
+}
+.v input:focus{outline:2px solid rgba(108,182,255,.45);outline-offset:1px;border-color:var(--blue)}
+.v input::placeholder{color:#4d5f72}
+.note-inline{color:var(--dim);font-size:11.5px;margin:8px 0 0}
+
+.layout{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:232px minmax(0,1fr);gap:26px;padding:22px 20px 60px}
+nav.toc{position:sticky;top:238px;align-self:start;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 270px);overflow-y:auto}
+nav.toc a{
+  display:flex;justify-content:space-between;gap:8px;text-decoration:none;color:var(--muted);
+  font-size:13px;padding:7px 10px;border-radius:7px;border-left:2px solid transparent;
+}
+nav.toc a:hover{background:var(--panel);color:var(--text)}
+nav.toc a b{font:600 11px var(--mono);color:var(--dim)}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+#q{
+  flex:1 1 220px;background:#0d141b;border:1px solid var(--line-2);border-radius:8px;
+  color:var(--text);font:14px var(--sans);padding:9px 11px;
+}
+#q:focus{outline:2px solid rgba(108,182,255,.4);outline-offset:1px;border-color:var(--blue)}
+.chip{
+  background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:999px;
+  font:500 11.5px var(--mono);padding:5px 10px;cursor:pointer;
+}
+.chip:hover{border-color:var(--line-2);color:var(--text)}
+.chip.on{background:rgba(255,180,84,.14);border-color:#5a4423;color:var(--amber)}
+#count{font:500 11.5px var(--mono);color:var(--dim);margin-left:auto}
+
+section.cat{margin:0 0 30px;scroll-margin-top:230px}
+.cat-head{border-left:3px solid var(--amber-dim);padding-left:12px;margin-bottom:14px}
+.cat-head h2{font-size:16.5px;letter-spacing:-.01em}
+.cat-head p{margin:3px 0 0;color:var(--muted);font-size:12.5px}
+
+article.step{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;overflow:hidden}
+article.step.hide{display:none}
+.step-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;padding:12px 14px 0}
+.num{font:600 11px/1 var(--mono);color:var(--dim);border:1px solid var(--line-2);border-radius:5px;padding:3px 6px}
+.step-head h3{font-size:14.5px;flex:1 1 160px}
+.badge{font:600 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:4px 7px;border:1px solid}
+.b-core{color:var(--amber);border-color:#5a4423;background:rgba(255,180,84,.1)}
+.b-conditional{color:var(--blue);border-color:#2b4a68;background:rgba(108,182,255,.1)}
+.b-advanced{color:var(--purple);border-color:#4d3a63;background:rgba(199,146,234,.1)}
+.b-ok{color:var(--green);border-color:#2a5743;background:rgba(93,219,154,.09)}
+.b-doc{color:var(--muted);border-color:var(--line-2)}
+.b-env{color:var(--red);border-color:#5d3232;background:rgba(255,122,122,.09)}
+.b-run{color:var(--dim);border-color:var(--line)}
+.b-src{color:var(--blue);border-color:#2b4a68;background:rgba(108,182,255,.08);text-decoration:none}
+.b-src:hover{background:rgba(108,182,255,.16)}
+.body{padding:10px 14px 14px}
+.cmd{position:relative;margin:0 0 10px;border:1px solid var(--line);border-radius:8px;background:#0a1116}
+.cmd pre{margin:0;padding:11px 62px 11px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.6 var(--mono);color:#dbe8f4;tab-size:2}
+.cmd pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.copy{
+  position:absolute;top:6px;right:6px;background:var(--panel-2);border:1px solid var(--line-2);
+  color:var(--muted);border-radius:6px;font:500 10.5px var(--mono);padding:4px 7px;cursor:pointer;
+}
+.copy:hover{color:var(--text);border-color:var(--blue)}
+.copy.done{color:var(--green);border-color:#2a5743}
+.look{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.look b{color:var(--text);font-weight:600}
+details.more{border-top:1px solid var(--line);padding-top:8px}
+details.more summary{cursor:pointer;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+details.more summary:hover{color:var(--muted)}
+dl.rows{display:grid;gap:8px;margin:10px 0 0}
+dl.rows .row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px}
+dl.rows dt{font:600 10.5px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+dl.rows dd{margin:0;font-size:13px;color:var(--muted)}
+.notes{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.notes ol,.notes ul{margin:6px 0;padding-left:20px}
+.notes li{margin:3px 0}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+td{color:var(--muted)}
+tr:last-child td{border-bottom:0}
+
+.empty{display:none;border:1px dashed var(--line-2);border-radius:10px;padding:22px;text-align:center;color:var(--muted)}
+.empty.show{display:block}
+
+footer{border-top:1px solid var(--line);background:var(--bg-soft)}
+.foot-in{max-width:1200px;margin:0 auto;padding:22px 20px 34px;display:grid;gap:14px}
+.foot-in h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-family:var(--mono)}
+.foot-in p{margin:0;font-size:12.5px;color:var(--muted);max-width:78ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:0;list-style:none;font-size:12px;color:var(--muted)}
+.legend strong{color:var(--text);font-family:var(--mono)}
+.warn{border-left:3px solid #5d3232;padding:8px 0 8px 12px;color:#e6c0c0;font-size:12.5px;background:rgba(255,122,122,.05)}
+
+#toast{
+  position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);opacity:0;pointer-events:none;
+  background:var(--panel-2);border:1px solid var(--line-2);border-radius:8px;padding:9px 14px;
+  font:500 12.5px var(--mono);color:var(--text);transition:opacity .18s,transform .18s;z-index:60;
+}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:900px){
+  header.top{position:static}
+  .layout{grid-template-columns:minmax(0,1fr);padding:18px 14px 48px}
+  nav.toc{position:static;flex-direction:row;overflow-x:auto;padding-bottom:6px;gap:6px}
+  nav.toc a{white-space:nowrap;border:1px solid var(--line);border-left-width:1px;border-radius:999px;font-size:12px}
+  section.cat{scroll-margin-top:16px}
+}
+@media (max-width:560px){
+  dl.rows .row{grid-template-columns:1fr;gap:2px}
+  .step-head{padding:12px 12px 0}
+  .body{padding:9px 12px 12px}
+}
+@media print{
+  body{background:#fff;color:#111}
+  header.top,nav.toc,.toolbar,.copy,#toast{display:none}
+  .layout{display:block;padding:0}
+  article.step{border-color:#bbb;break-inside:avoid}
+  .cmd{background:#f6f8fa}
+  .cmd pre{color:#111}
+  code{background:#f1f3f5;border-color:#ddd;color:#111}
+  .step-head h3,.look b{color:#111}
+  td,.look,.notes,dl.rows dd{color:#333}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#steps">Skip to commands</a>
+
+<header class="top">
+  <div class="top-in">
+    <p class="kicker">AD Enumeration · Cheat Sheet</p>
+    <h1>Active Directory enumeration
+      <small>Discovery only — the 43 commands that map a domain before you touch it.</small>
+    </h1>
+    <div class="stats">
+      <span class="stat"><b>37</b> steps</span>
+      <span class="stat"><b>43</b> commands</span>
+      <span class="stat"><b>17</b> tools</span>
+      <span class="stat">9 categories</span>
+      <span class="stat">built 2026-11-29</span>
+    </div>
+    <div class="vals" id="vals"><label class="v"><span>DC IP</span><input data-var="DOMAIN_CONTROLLER_IP" placeholder="10.10.10.10" spellcheck="false" autocomplete="off"></label><label class="v"><span>Domain</span><input data-var="DOMAIN" placeholder="corp.local" spellcheck="false" autocomplete="off"></label><label class="v"><span>DC host</span><input data-var="DC_HOSTNAME" placeholder="dc01" spellcheck="false" autocomplete="off"></label><label class="v"><span>Username</span><input data-var="USERNAME" placeholder="alice" spellcheck="false" autocomplete="off"></label><label class="v"><span>Password</span><input data-var="PASSWORD" placeholder="Password123" spellcheck="false" autocomplete="off" type="text" data-sensitive="1"></label><label class="v"><span>Target host</span><input data-var="TARGET_IP" placeholder="10.10.10.11" spellcheck="false" autocomplete="off"></label><label class="v"><span>Computer name</span><input data-var="TARGET_HOST" placeholder="DC01.corp.local" spellcheck="false" autocomplete="off"></label><label class="v"><span>User list</span><input data-var="USERLIST" placeholder="users.txt" spellcheck="false" autocomplete="off"></label><label class="v"><span>Output file</span><input data-var="OUTPUT_FILE" placeholder="loot.txt" spellcheck="false" autocomplete="off"></label></div>
+    <p class="note-inline">Filled values are substituted into every command below and copied verbatim. Nothing is stored on disk or sent anywhere except the password, which is never saved.</p>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc" aria-label="Categories">
+    <a href="#scope"><span>Scope the domain</span><b>3</b></a>
+    <a href="#access"><span>Validate the credential</span><b>1</b></a>
+    <a href="#objects"><span>Users, groups, policy, shares</span><b>6</b></a>
+    <a href="#powerview"><span>PowerView (Windows)</span><b>11</b></a>
+    <a href="#kerberos"><span>Kerberos account discovery</span><b>3</b></a>
+    <a href="#collect"><span>BloodHound collection</span><b>6</b></a>
+    <a href="#query"><span>BloodHound queries</span><b>4</b></a>
+    <a href="#edges"><span>Delegation & ACLs</span><b>2</b></a>
+    <a href="#adcs"><span>ADCS discovery</span><b>1</b></a>
+  </nav>
+
+  <main id="steps">
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="Search commands, tools, techniques…" aria-label="Search commands" autocomplete="off">
+      <span id="count"></span>
+    </div>
+    <div class="toolbar" id="chips" role="group" aria-label="Filter by tool"><button class="chip on" type="button" data-tool="all">All tools</button><button class="chip" type="button" data-tool="BloodHound (Cypher)">BloodHound (Cypher)</button><button class="chip" type="button" data-tool="BloodHound UI">BloodHound UI</button><button class="chip" type="button" data-tool="PowerView">PowerView</button><button class="chip" type="button" data-tool="SharpHound">SharpHound</button><button class="chip" type="button" data-tool="bloodhound-python">bloodhound-python</button><button class="chip" type="button" data-tool="bloodyAD">bloodyAD</button><button class="chip" type="button" data-tool="certipy">certipy</button><button class="chip" type="button" data-tool="dig">dig</button><button class="chip" type="button" data-tool="enum4linux-ng">enum4linux-ng</button><button class="chip" type="button" data-tool="impacket">impacket</button><button class="chip" type="button" data-tool="kerbrute">kerbrute</button><button class="chip" type="button" data-tool="ldapsearch">ldapsearch</button><button class="chip" type="button" data-tool="net rpc">net rpc</button><button class="chip" type="button" data-tool="nmap">nmap</button><button class="chip" type="button" data-tool="nxc">nxc</button><button class="chip" type="button" data-tool="python3">python3</button><button class="chip" type="button" data-tool="shell (/etc/hosts)">shell (/etc/hosts)</button></div>
+    <p class="empty" id="empty">Nothing matches that search.</p>
+    <!--STEPS-->
+  </main>
+</div>
+
+<footer>
+  <div class="foot-in">
+    <div>
+      <h2>Provenance</h2>
+      <p>Generated 2026-11-29 from the frozen Notion export in <code>content/raw</code> through
+      <code>data/commands.json</code> — the same dataset behind the full cheat sheet. Steps are selected by
+      ID, so this page cannot pick up an exploitation step by accident.</p>
+      <p>PowerView steps are curated from <a href="https://app.notion.com/p/4031e51238b58158aa97c5d3fadcdb66" target="_blank" rel="noopener noreferrer">Credentialed Enumeration - from Windows</a>, <a href="https://app.notion.com/p/4081e51238b58114bfa6ddfdd5aa321a" target="_blank" rel="noopener noreferrer">ACL Enumeration - PowerView &amp; BloodHound</a>, <a href="https://app.notion.com/p/3a11e51238b580108799f912481e0426" target="_blank" rel="noopener noreferrer">PowerView (Cheat Sheet Library)</a> and stored in <code>content/powerview.json</code>. Curated from the Notion notes below. PowerView is not installed on the build host and no live domain was queried, so every step here is Documented or Environment Dependent — never Syntax Checked or Lab Tested.</p>
+    </div>
+    <div>
+      <h2>Verification status</h2>
+      <ul class="legend"><li><strong>19</strong> Syntax Checked</li><li><strong>17</strong> Documented</li><li><strong>1</strong> Environment Dependent</li></ul>
+    </div>
+    <div class="warn">
+      <strong>Not lab-validated here.</strong> No command on this page was executed against a live domain.
+      <em>Syntax Checked</em> means flags and quoting were checked against the installed tool; it is not a
+      claim about your target. Read the status label before you trust a command.
+    </div>
+    <div>
+      <h2>Out of scope by design</h2>
+      <p>Exploitation (NoPac, PrintNightmare, PetitPotam), credential cracking, spraying, lateral movement,
+      DCSync and dumping live in the main sheet. This page stops at discovery.</p>
+    </div>
+  </div>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  "use strict";
+  var DATA = {"generatedAt":"2026-11-29","totals":{"steps":37,"commands":43,"tools":17},"tools":["BloodHound (Cypher)","BloodHound UI","PowerView","SharpHound","bloodhound-python","bloodyAD","certipy","dig","enum4linux-ng","impacket","kerbrute","ldapsearch","net rpc","nmap","nxc","python3","shell (/etc/hosts)"],"statuses":{"Syntax Checked":19,"Documented":17,"Environment Dependent":1},"priorities":{"Core":27,"Conditional":8,"Advanced":2},"sections":[{"id":"scope","label":"Scope the domain","blurb":"Find the DC, make its name resolve, then sweep it without credentials.","steps":[{"id":"active-directory-01","n":"01","title":"Identify the DC and the domain","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"Confirm the domain","page":"Active Directory — Complete Command Reference","tools":["nxc","nmap","dig"],"source":null,"commands":["nmap -sCV -p53,88,135,139,389,445,464,593,636,3268,3269,5985 \u003cDOMAIN_CONTROLLER_IP>\nnxc smb \u003cDOMAIN_CONTROLLER_IP>\ndig @\u003cDOMAIN_CONTROLLER_IP> _ldap._tcp.\u003cDOMAIN> SRV +short"],"lookFor":"hostname, domain (in the SMB banner and SRV answer), \u003ccode>signing: required\u003c/code> on a DC.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>domain name confirmed → Step 02. Kerberos (88) closed → some attacks are unavailable; stick to NTLM/LDAP.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>scanning the whole /24 before reading the credential sheet. In the AD set the DC is usually the first host you are pointed at.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the banner and the SRV answer.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"active-directory-02","n":"02","title":"Make names resolve","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"Confirm the domain","page":"Active Directory — Complete Command Reference","tools":["shell (/etc/hosts)"],"source":null,"commands":["echo \"\u003cDOMAIN_CONTROLLER_IP> \u003cDOMAIN> \u003cDC_HOSTNAME>.\u003cDOMAIN> \u003cDC_HOSTNAME>\" | sudo tee -a /etc/hosts\ngetent hosts \u003cDOMAIN>"],"lookFor":"\u003ccode>getent\u003c/code> returning the DC address.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>resolution works → Kerberos tools can use hostnames. Not resolving → every \u003ccode>getST\u003c/code>/\u003ccode>-k\u003c/code> command will fail with confusing errors.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>adding only the short name. Kerberos service tickets use the FQDN.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the \u003ccode>/etc/hosts\u003c/code> line.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"active-directory-02a","n":"02a","title":"Unauthenticated AD sweep (no credentials)","priority":"Conditional","status":"Documented","runOn":"kali","category":"Confirm the domain","page":"Active Directory — Complete Command Reference","tools":["enum4linux-ng"],"source":null,"commands":["enum4linux-ng -A \u003cDOMAIN_CONTROLLER_IP>"],"lookFor":"domain name, DC hostname, OS build, user and group lists, shares, and the password policy — all without a credential.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>a user list appears → Step 08 (AS-REP) or Step 12 (username enumeration). Policy shown → respect the lockout threshold in Step 11. Access denied → the DC blocks null sessions; continue with a credential at Step 03.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>treating the output as a complete user list. It is limited by null-session policy — cross-check with \u003ccode>kerbrute userenum\u003c/code> (Step 12).\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the domain, policy, and user list it returned.\u003c/dd>\u003c/div>","notes":"","tables":""}]},{"id":"access","label":"Validate the credential","blurb":"Confirm what the credential you were given can actually reach before enumerating with it.","steps":[{"id":"post-exploitation-02","n":"02","title":"Validate the credential over SMB","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"NetExec: validate and enumerate","page":"Post-Exploitation & Lateral Movement — NetExec and Impacket","tools":["nxc"],"source":null,"commands":["nxc smb \u003cTARGET_IP> -u \u003cUSERNAME> -p \u003cPASSWORD> -d \u003cDOMAIN>"],"lookFor":"\u003ccode>[+] &lt;DOMAIN&gt;&lt;USERNAME&gt;:&lt;PASSWORD&gt;\u003c/code> and \u003ccode>(Pwn3d!)\u003c/code> — Pwn3d means local admin, not just valid.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>Pwn3d → Step 07 or Impacket execution. Valid but not Pwn3d → Step 03 (shares), Step 04 (users), Step 10 (MSSQL). \u003ccode>STATUS_LOGON_FAILURE\u003c/code> → wrong credential or wrong domain; try \u003ccode>--local-auth\u003c/code>.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>treating a valid login as admin. Read the \u003ccode>(Pwn3d!)\u003c/code> marker; without it you cannot use \u003ccode>psexec\u003c/code>.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the nxc line with the credential and Pwn3d status.\u003c/dd>\u003c/div>","notes":"","tables":""}]},{"id":"objects","label":"Users, groups, policy, shares","blurb":"The objects you will attack: accounts, groups, sessions, file shares and the lockout policy.","steps":[{"id":"active-directory-03","n":"03","title":"One-pass domain sweep","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"Enumerate with the provided credential","page":"Active Directory — Complete Command Reference","tools":["nxc"],"source":null,"commands":["nxc smb \u003cDOMAIN_CONTROLLER_IP> -u \u003cUSERNAME> -p '\u003cPASSWORD>' -d \u003cDOMAIN> --users --groups --shares --loggedon-users --pass-pol"],"lookFor":"\u003ccode>[+]\u003c/code> auth success, the user list, group membership, active sessions, and \u003cstrong>lockout threshold\u003c/strong>.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>\u003ccode>(Pwn3d!)\u003c/code> → local admin, jump to Step 22. Valid but unprivileged → Step 04.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>running \u003ccode>--users\u003c/code> before reading \u003ccode>--pass-pol\u003c/code>. Know the lockout count before you touch a password.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the auth line (user@domain on host), user list, policy.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"active-directory-06","n":"06","title":"Raw LDAP query","priority":"Conditional","status":"Syntax Checked","runOn":"kali","category":"Enumerate with the provided credential","page":"Active Directory — Complete Command Reference","tools":["nxc","ldapsearch"],"source":null,"commands":["ldapsearch -x -H ldap://\u003cDOMAIN_CONTROLLER_IP> -D '\u003cUSERNAME>@\u003cDOMAIN>' -w '\u003cPASSWORD>' -b 'DC=\u003cDOMAIN_PART1>,DC=\u003cDOMAIN_PART2>' '(objectClass=user)' sAMAccountName description\n\n# same query through NetExec (compact output)\nnxc ldap \u003cDOMAIN_CONTROLLER_IP> -u \u003cUSERNAME> -p \u003cPASSWORD> --query \"(objectClass=user)\" \"sAMAccountName,description,memberOf\""],"lookFor":"accounts with \u003ccode>description\u003c/code> fields holding passwords (a classic lab shortcut), and service-looking names.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>a password in a description → validate it immediately (Step 11 constraints apply).\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>forgetting to convert \u003ccode>corp.local\u003c/code> into \u003ccode>DC=corp,DC=local\u003c/code> in the base DN.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the entry containing the credential.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"active-directory-07","n":"07","title":"Read the password policy","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"Enumerate with the provided credential","page":"Active Directory — Complete Command Reference","tools":["nxc"],"source":null,"commands":["nxc smb \u003cDOMAIN_CONTROLLER_IP> -u \u003cUSERNAME> -p '\u003cPASSWORD>' -d \u003cDOMAIN> --pass-pol"],"lookFor":"\u003ccode>Lockout threshold\u003c/code>, \u003ccode>Lockout duration\u003c/code>, \u003ccode>Minimum password length\u003c/code>, \u003ccode>Password history\u003c/code>.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>threshold 0 = no lockout (spray freely but quietly). Threshold 3-5 → spray at most one password across all users, then stop.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>interpreting a lockout duration of 30 minutes as &quot;safe to retry&quot;. It is not — the counter resets on success only if configured that way.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the policy table, quoted in the report if you spray.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"post-exploitation-03","n":"03","title":"Shares and file access","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"NetExec: validate and enumerate","page":"Post-Exploitation & Lateral Movement — NetExec and Impacket","tools":["nxc"],"source":null,"commands":["nxc smb \u003cTARGET_IP> -u \u003cUSERNAME> -p \u003cPASSWORD> -d \u003cDOMAIN> --shares\nnxc smb \u003cTARGET_IP> -u \u003cUSERNAME> -p \u003cPASSWORD> -d \u003cDOMAIN> -M spider_plus"],"lookFor":"\u003ccode>READ\u003c/code>/\u003ccode>WRITE\u003c/code> on non-standard shares, SYSVOL/NETLOGON (domain policy, scripts, \u003ccode>Groups.xml\u003c/code> with \u003ccode>cpassword\u003c/code>).","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>WRITE on a share that a privileged process reads → plant a file (see SMB page). READ on SYSVOL → hunt GPP passwords.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>ignoring SYSVOL because it is &quot;just policies&quot;. GPP \u003ccode>cpassword\u003c/code> is a classic domain credential.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the share list with permissions.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"post-exploitation-04","n":"04","title":"Users, groups, sessions, policy","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"NetExec: validate and enumerate","page":"Post-Exploitation & Lateral Movement — NetExec and Impacket","tools":["nxc"],"source":null,"commands":["nxc smb \u003cTARGET_IP> -u \u003cUSERNAME> -p \u003cPASSWORD> -d \u003cDOMAIN> --loggedon-users\nnxc smb \u003cTARGET_IP> -u \u003cUSERNAME> -p \u003cPASSWORD> -d \u003cDOMAIN> --users --groups --pass-pol"],"lookFor":"a Domain Admin logged on to a member server (lateral target), lockout threshold, password length, users with \u003ccode>Description\u003c/code> set.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>DA session found → target that host. \u003ccode>--pass-pol\u003c/code> shows the lockout threshold — respect it during spraying.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>spraying before reading \u003ccode>--pass-pol\u003c/code>. One attempt per account is safe; ten is a lockout.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the logged-on user list and the policy block.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"post-exploitation-09","n":"09","title":"LDAP","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"NetExec: validate and enumerate","page":"Post-Exploitation & Lateral Movement — NetExec and Impacket","tools":["nxc"],"source":null,"commands":["nxc ldap \u003cDOMAIN_CONTROLLER_IP> -u \u003cUSERNAME> -p \u003cPASSWORD> -d \u003cDOMAIN> --users --groups"],"lookFor":"account descriptions containing passwords, \u003ccode>userAccountControl\u003c/code> flags (no preauth → AS-REP roastable), \u003ccode>servicePrincipalName\u003c/code> (Kerberoastable).","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>SPN found → Kerberoast (AD page). No preauth → AS-REP roast. Both → BloodHound for the path.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>querying a member server instead of the DC. LDAP lives on the DC (389/636).\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the user/group listing.\u003c/dd>\u003c/div>","notes":"","tables":""}]},{"id":"powerview","label":"PowerView (Windows)","blurb":"The same questions from a Windows foothold, where the ActiveDirectory module and PowerView replace nxc and ldapsearch.","steps":[{"id":"powerview-01","n":"P1","title":"Load PowerView","priority":"Core","status":"Documented","runOn":"windows","category":"PowerView","page":"PowerView — Windows credentialed enumeration","tools":["PowerView"],"source":{"title":"PowerView — Windows credentialed enumeration","url":"https://app.notion.com/p/4031e51238b58158aa97c5d3fadcdb66"},"commands":["Import-Module .\\PowerView.ps1 -Force\nGet-Command Get-DomainUser | Select-Object Name, Source"],"lookFor":"\u003ccode>Name\u003c/code> and \u003ccode>Source\u003c/code> for \u003ccode>Get-DomainUser\u003c/code> — a resolved function means the script loaded.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>Loads → Step P2. Blocked by execution policy → \u003ccode>Set-ExecutionPolicy -Scope Process Bypass\u003c/code>, then retry. Blocked by AV → use SharpView or the ActiveDirectory module instead.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>importing from a path with a space and no quotes, or assuming a failed import still defined the functions.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the command that loaded it and its path on disk.\u003c/dd>\u003c/div>","notes":"\u003cp>PowerView is a PowerShell script, not a compiled tool, so it leaves no service or scheduled task behind — but it does drop a file and it is signature-flagged on hardened hosts. The Notion entry warns: may trigger AV or EDR on hardened boxes. Clean up the script when you finish.\u003c/p>","tables":""},{"id":"powerview-02","n":"P2","title":"Confirm the domain, the DC and the domain SID","priority":"Core","status":"Documented","runOn":"windows","category":"PowerView","page":"PowerView — Windows credentialed enumeration","tools":["PowerView"],"source":{"title":"PowerView — Windows credentialed enumeration","url":"https://app.notion.com/p/4031e51238b58158aa97c5d3fadcdb66"},"commands":["Get-Domain\nGet-DomainController | Select-Object Name, IPAddress, OperatingSystem, IsGlobalCatalog\nGet-DomainSID"],"lookFor":"the domain DN (\u003ccode>DC=corp,DC=local\u003c/code>), the PDC name and address, and the SID prefix shared by every object in the domain.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>SID in hand → Step P11 can resolve trustees. Wrong domain → pass \u003ccode>-Domain &lt;DOMAIN&gt;\u003c/code> explicitly on the next calls.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>enumerating the computer's own domain when the credential belongs to another one — check \u003ccode>Get-Domain\u003c/code> before trusting any result.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>domain DN, DC name and domain SID.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"powerview-03","n":"P3","title":"Domain users and the attributes that matter","priority":"Core","status":"Documented","runOn":"windows","category":"PowerView","page":"PowerView — Windows credentialed enumeration","tools":["PowerView"],"source":{"title":"PowerView — Windows credentialed enumeration","url":"https://app.notion.com/p/4031e51238b58158aa97c5d3fadcdb66"},"commands":["Get-DomainUser -Identity \u003cUSERNAME> -Domain \u003cDOMAIN> | Select-Object name,samaccountname,description,memberof,whencreated,pwdlastset,lastlogontimestamp,accountexpires,admincount,userprincipalname,serviceprincipalname,useraccountcontrol","Get-DomainUser -UACFilter DONT_REQ_PREAUTH -Properties samaccountname,useraccountcontrol"],"lookFor":"\u003ccode>DONT_REQ_PREAUTH\u003c/code> (AS-REP roastable), \u003ccode>admincount: 1\u003c/code> (AdminSDHolder-protected, usually privileged), an SPN on a user account, and passwords in \u003ccode>description\u003c/code>.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>\u003ccode>DONT_REQ_PREAUTH\u003c/code> set → AS-REP roast without any credential. SPN set → Kerberoastable, see Step P10.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>reading a UAC value without decoding it — \u003ccode>NORMAL_ACCOUNT, DONT_EXPIRE_PASSWORD, DONT_REQ_PREAUTH\u003c/code> is the interesting part, not the number.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the property dump for each account you rely on.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"powerview-04","n":"P4","title":"Groups, and the nesting that hides Domain Admin","priority":"Core","status":"Documented","runOn":"windows","category":"PowerView","page":"PowerView — Windows credentialed enumeration","tools":["PowerView"],"source":{"title":"PowerView — Windows credentialed enumeration","url":"https://app.notion.com/p/4031e51238b58158aa97c5d3fadcdb66"},"commands":["Get-DomainGroup -Properties samaccountname,description | Select-Object samaccountname,description\nGet-DomainGroupMember -Identity \"Domain Admins\" -Recurse","Get-DomainGroup -MemberIdentity \u003cUSERNAME>"],"lookFor":"nested groups inside Domain Admins — \u003ccode>Secadmins\u003c/code> inside \u003ccode>Domain Admins\u003c/code> makes every Secadmins member a DA.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>your user appears via nesting → you already hold more than the credential suggests. Walk up from there.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>calling \u003ccode>Get-DomainGroupMember\u003c/code> without \u003ccode>-Recurse\u003c/code> and concluding a user is unprivileged.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the recursive membership output showing the nesting path.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"powerview-05","n":"P5","title":"Computers, OUs and GPOs","priority":"Core","status":"Documented","runOn":"windows","category":"PowerView","page":"PowerView — Windows credentialed enumeration","tools":["PowerView"],"source":{"title":"PowerView — Windows credentialed enumeration","url":"https://app.notion.com/p/4031e51238b58158aa97c5d3fadcdb66"},"commands":["Get-DomainComputer -Properties dnshostname,operatingsystem,lastlogontimestamp,useraccountcontrol | Select-Object dnshostname,operatingsystem,lastlogontimestamp","Get-DomainOU | Select-Object name,distinguishedname\nGet-DomainGPO | Select-Object displayname,gplink"],"lookFor":"stale operating systems, machines with no recent logon, and GPOs linked to OUs you can influence.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>a host with an old OS and a live session → worth a local-admin test in Step P8. A writable GPO link → escalation path, out of scope here.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>enumerating every computer in a large forest — filter by OU or \u003ccode>-OperatingSystem\u003c/code> before you drown.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>host list with OS and last logon; GPO names and their links.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"powerview-06","n":"P6","title":"Domain password policy before you touch a password","priority":"Core","status":"Documented","runOn":"windows","category":"PowerView","page":"PowerView — Windows credentialed enumeration","tools":["PowerView"],"source":{"title":"PowerView — Windows credentialed enumeration","url":"https://app.notion.com/p/4031e51238b58158aa97c5d3fadcdb66"},"commands":["Get-DomainPolicy\n(Get-DomainPolicy).\"system access\""],"lookFor":"\u003ccode>LockoutThreshold\u003c/code>, \u003ccode>LockoutDuration\u003c/code>, \u003ccode>LockoutObservationWindow\u003c/code>, \u003ccode>MinimumPasswordLength\u003c/code>, \u003ccode>PasswordHistorySize\u003c/code>.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>threshold 0 → no lockout, spraying is unlimited (still abuse, not enumeration). Threshold 3–5 → count your attempts per account and stop.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>reading the policy after spraying. Read the lockout count first, always.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the policy block, captured before any authentication attempts.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"powerview-07","n":"P7","title":"Trusts, inside and outside the forest","priority":"Conditional","status":"Documented","runOn":"windows","category":"PowerView","page":"PowerView — Windows credentialed enumeration","tools":["PowerView"],"source":{"title":"PowerView — Windows credentialed enumeration","url":"https://app.notion.com/p/4031e51238b58158aa97c5d3fadcdb66"},"commands":["Get-DomainTrust\nGet-DomainTrustMapping","Get-DomainForeignUser\nGet-DomainForeignGroupMember -Domain \u003cDOMAIN>"],"lookFor":"trust direction and transitivity, plus users who sit in a group outside their own domain.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>bidirectional forest trust with SID filtering off → the second forest is in scope. One-way inbound → look for groups in your domain that hold principals from the trusted domain.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>stopping at \u003ccode>Get-DomainTrust\u003c/code> — \u003ccode>Get-DomainTrustMapping\u003c/code> walks the whole trust graph, including trusts the first call hides.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the trust table with direction and attributes; foreign member output.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"powerview-08","n":"P8","title":"Sessions and local admin rights","priority":"Core","status":"Documented","runOn":"windows","category":"PowerView","page":"PowerView — Windows credentialed enumeration","tools":["PowerView"],"source":{"title":"PowerView — Windows credentialed enumeration","url":"https://app.notion.com/p/4031e51238b58158aa97c5d3fadcdb66"},"commands":["Find-LocalAdminAccess","Test-AdminAccess -ComputerName \u003cTARGET_HOST>\nGet-NetSession -ComputerName \u003cTARGET_HOST>","Find-DomainUserLocation -UserGroupIdentity \"Domain Admins\""],"lookFor":"hosts where your user is already local admin, and machines where a privileged account holds a session.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>\u003ccode>IsAdmin: True\u003c/code> → you can move laterally with this credential alone. A DA session on a member server → that host is the next target.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>trusting \u003ccode>Get-NetSession\u003c/code> on a host where you lack rights — it silently returns nothing rather than an error.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the IsAdmin result per host, and the session table with user and source IP.\u003c/dd>\u003c/div>","notes":"\u003cp>\u003ccode>Find-LocalAdminAccess\u003c/code> and \u003ccode>Find-DomainUserLocation\u003c/code> are loud: they touch many hosts. In a time-boxed exam, run them after you have a host list from Step P5, not before.\u003c/p>","tables":""},{"id":"powerview-09","n":"P9","title":"Shares, sessions and readable files","priority":"Conditional","status":"Documented","runOn":"windows","category":"PowerView","page":"PowerView — Windows credentialed enumeration","tools":["PowerView"],"source":{"title":"PowerView — Windows credentialed enumeration","url":"https://app.notion.com/p/4031e51238b58158aa97c5d3fadcdb66"},"commands":["Get-NetShare -ComputerName \u003cTARGET_HOST>\nFind-DomainShare -CheckShareAccess","Find-InterestingDomainShareFile -Include *.txt,*.xml,*.config,*.ps1,*.kdbx"],"lookFor":"shares your user can read but should not, and files named like credentials, scripts or backups.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>a readable share with scripts → grep it for passwords before you consider cracking anything.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>recursing the whole domain at once — scope to the shares returned by \u003ccode>Find-DomainShare\u003c/code>.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>share list with access flags, and the full path of any interesting file.\u003c/dd>\u003c/div>","notes":"\u003cp>\u003ccode>Get-DomainFileServer\u003c/code> is the cheap first pass: it lists hosts that advertise shares, so you crawl three servers instead of three hundred.\u003c/p>","tables":""},{"id":"powerview-10","n":"P10","title":"SPN-bearing accounts (Kerberoast candidates)","priority":"Core","status":"Documented","runOn":"windows","category":"PowerView","page":"PowerView — Windows credentialed enumeration","tools":["PowerView"],"source":{"title":"PowerView — Windows credentialed enumeration","url":"https://app.notion.com/p/4031e51238b58158aa97c5d3fadcdb66"},"commands":["Get-DomainUser -SPN -Properties samaccountname,serviceprincipalname\nGet-DomainComputer -SPN -Properties dnshostname,serviceprincipalname"],"lookFor":"service accounts with a real SPN — \u003ccode>MSSQLSvc/...\u003c/code>, \u003ccode>http/...\u003c/code>, \u003ccode>sts/...\u003c/code> — and the machine accounts that hold them.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>user account with an SPN → Kerberoastable with any valid credential. Computer account → only interesting if it is not a normal workstation.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>roasting \u003ccode>krbtgt\u003c/code> or machine accounts first — the hash is useless or unbreakable, and the request is logged.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>SPN and samaccountname pairs for every candidate you roast.\u003c/dd>\u003c/div>","notes":"\u003cp>This step lists candidates only. \u003ccode>Get-DomainSPNTicket\u003c/code> requests the ticket and is the attack, so it stays in the main sheet.\u003c/p>","tables":""},{"id":"powerview-11","n":"P11","title":"ACLs: what does this user control?","priority":"Advanced","status":"Documented","runOn":"windows","category":"PowerView","page":"PowerView — Windows credentialed enumeration","tools":["PowerView"],"source":{"title":"PowerView — Windows credentialed enumeration","url":"https://app.notion.com/p/4031e51238b58158aa97c5d3fadcdb66"},"commands":["$sid = Convert-NameToSid \u003cUSERNAME>\nGet-DomainObjectACL -ResolveGUIDs -Identity * | ? {$_.SecurityIdentifier -eq $sid}","Find-InterestingDomainAcl"],"lookFor":"\u003ccode>ObjectAceType\u003c/code> resolved to a right such as User-Force-Change-Password, GenericAll, GenericWrite or WriteDacl, on an object worth having.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>a right over a user → password reset or targeted Kerberoast. A right over a group → membership. A right over the domain root → DCSync. Exploiting any of them is in the main sheet.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>running bare \u003ccode>Find-InterestingDomainAcl\u003c/code> first. It dumps the whole domain, takes minutes, and the output is unreadable under time pressure — start from the SID you control.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the ACE output for your SID, including the trustee and the resolved right.\u003c/dd>\u003c/div>","notes":"\u003cp>Targeted enumeration takes 1–2 minutes in a lab and far longer in production; it is not hung. Without \u003ccode>-ResolveGUIDs\u003c/code> the right appears as a raw GUID and tells you nothing in the moment. To decode a GUID by hand you need the ActiveDirectory module: \u003ccode>Get-ADObject -SearchBase &quot;CN=Extended-Rights,$((Get-ADRootDSE).ConfigurationNamingContext)&quot; -Filter {ObjectClass -like 'ControlAccessRight'} -Properties * | Select Name,rightsGuid | ?{$_.rightsGuid -eq $guid}\u003c/code> — run it in a new PowerShell session, because it errors when PowerView is already imported. Some PowerView forks expose the SID helper as \u003ccode>ConvertTo-SID\u003c/code>.\u003c/p>","tables":""}]},{"id":"kerberos","label":"Kerberos account discovery","blurb":"Which accounts exist, which are SPN-bearing, and which skip pre-authentication.","steps":[{"id":"active-directory-08","n":"08","title":"AS-REP roasting","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"Credential attacks","page":"Active Directory — Complete Command Reference","tools":["impacket"],"source":null,"commands":["# with a credential\nimpacket-GetNPUsers \u003cDOMAIN>/\u003cUSERNAME>:'\u003cPASSWORD>' -dc-ip \u003cDOMAIN_CONTROLLER_IP> -request -outputfile \u003cOUTPUT_FILE>\n# without any credential\nimpacket-GetNPUsers \u003cDOMAIN>/ -dc-ip \u003cDOMAIN_CONTROLLER_IP> -usersfile \u003cUSERLIST> -no-pass -format hashcat -outputfile \u003cOUTPUT_FILE>"],"lookFor":"\u003ccode>$krb5asrep$23$...\u003c/code> hashes written to the file.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>hashes found → Step 10. Empty → no account has pre-authentication disabled; normal.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>using \u003ccode>-request\u003c/code> with \u003ccode>-no-pass\u003c/code> and no user list — the tool has nobody to ask about.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the hash file (redact the hash in the report, keep the account name).\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"active-directory-09","n":"09","title":"Kerberoasting","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"Credential attacks","page":"Active Directory — Complete Command Reference","tools":["impacket"],"source":null,"commands":["impacket-GetUserSPNs \u003cDOMAIN>/\u003cUSERNAME>:'\u003cPASSWORD>' -dc-ip \u003cDOMAIN_CONTROLLER_IP> -request -outputfile \u003cOUTPUT_FILE>"],"lookFor":"service accounts with SPNs and \u003ccode>$krb5tgs$23$...\u003c/code> hashes.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>a service account with an SPN and a weak password is the classic path. Hash obtained → Step 10.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>roasting an account that is already Domain Admin, cracking it, and then not checking whether its password works elsewhere.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the SPN list and the hash file.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"active-directory-12","n":"12","title":"Username enumeration without credentials","priority":"Conditional","status":"Documented","runOn":"kali","category":"Credential attacks","page":"Active Directory — Complete Command Reference","tools":["kerbrute"],"source":null,"commands":["kerbrute userenum -d \u003cDOMAIN> --dc \u003cDOMAIN_CONTROLLER_IP> \u003cUSERLIST>"],"lookFor":"\u003ccode>VALID USERNAME\u003c/code> lines.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>valid names → Step 08 (\u003ccode>-no-pass\u003c/code>) and Step 11.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>a huge wordlist against Kerberos triggers alerts and takes hours; use a targeted list built from the domain naming convention.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the valid-name list.\u003c/dd>\u003c/div>","notes":"","tables":""}]},{"id":"collect","label":"BloodHound collection","blurb":"Collect the graph from Linux or Windows, then prove the zip is complete before importing.","steps":[{"id":"active-directory-04","n":"04","title":"Collect BloodHound data","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"Enumerate with the provided credential","page":"Active Directory — Complete Command Reference","tools":["nxc"],"source":null,"commands":["nxc ldap \u003cDOMAIN_CONTROLLER_IP> -u \u003cUSERNAME> -p '\u003cPASSWORD>' -d \u003cDOMAIN> --bloodhound -c All --dns-server \u003cDOMAIN_CONTROLLER_IP>"],"lookFor":"a \u003ccode>.zip written to the current directory, one per collection.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>collection succeeds → Step 13. LDAP denied → try \u003ccode>bloodhound-python\u003c/code> (Step 05).\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>leaving \u003ccode>--dns-server\u003c/code> off an internal domain — collection resolves nothing and produces a thin graph.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the zip file and the time it was collected.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"active-directory-05","n":"05","title":"BloodHound from Python (fallback)","priority":"Conditional","status":"Syntax Checked","runOn":"kali","category":"Enumerate with the provided credential","page":"Active Directory — Complete Command Reference","tools":["bloodhound-python"],"source":null,"commands":["bloodhound-python -u \u003cUSERNAME> -p '\u003cPASSWORD>' -d \u003cDOMAIN> -ns \u003cDOMAIN_CONTROLLER_IP> -c All"],"lookFor":"\u003ccode>Compressing output into...zip\u003c/code>.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>zip produced → Step 13. Errors about DNS → check Step 02.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>running it without \u003ccode>-ns\u003c/code>, which sends queries to your resolver instead of the DC.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the zip.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"bloodhound-01","n":"01","title":"Collect with bloodhound-python","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"Collection","page":"BloodHound — Collection and Path Analysis","tools":["bloodhound-python"],"source":null,"commands":["bloodhound-python -u \u003cUSERNAME> -p \u003cPASSWORD> -d \u003cDOMAIN> -ns \u003cDOMAIN_CONTROLLER_IP> -c All"],"lookFor":"\u003ccode>INFO: Found AD domain\u003c/code>, \u003ccode>INFO: Done in 00M 42S\u003c/code>, and a set of \u003ccode>.json files in the current directory.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>collection completes → Step 04. DNS errors → add \u003ccode>-dc &lt;DOMAIN_CONTROLLER_IP&gt;\u003c/code> or point \u003ccode>-ns\u003c/code> at the DC. Access denied on sessions → Step 02 or \u003ccode>-c DCOnly\u003c/code>.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>running with \u003ccode>-c All\u003c/code> from a host that cannot reach every member server — session collection fails and you waste minutes. Use \u003ccode>-c DCOnly\u003c/code> for a fast, reliable baseline, then add \u003ccode>Session\u003c/code> later.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the JSON file list and the collector's log.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"bloodhound-02","n":"02","title":"Collect with NetExec","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"Collection","page":"BloodHound — Collection and Path Analysis","tools":["nxc"],"source":null,"commands":["nxc ldap \u003cDOMAIN_CONTROLLER_IP> -u \u003cUSERNAME> -p \u003cPASSWORD> --bloodhound -c All"],"lookFor":"\u003ccode>BloodHound\u003c/code> in the nxc output and JSON files written to the working directory.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>works → Step 04. \u003ccode>LDAP signing\u003c/code> or \u003ccode>channel binding\u003c/code> errors → use LDAPS or fall back to Step 01.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>forgetting \u003ccode>-c All\u003c/code> — without it you may get only a partial collection.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the nxc output and the resulting files.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"bloodhound-03","n":"03","title":"Collect with SharpHound (Windows)","priority":"Conditional","status":"Documented","runOn":"windows","category":"Collection","page":"BloodHound — Collection and Path Analysis","tools":["SharpHound"],"source":null,"commands":["SharpHound.exe -c All --zipfilename loot.zip\nSharpHound.exe -c DCOnly --zipfilename dc.zip"],"lookFor":"\u003ccode>loot.zip\u003c/code> in the current directory.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>AV removes SharpHound → use \u003ccode>bloodhound-python\u003c/code> from Kali instead of fighting the AV.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>running \u003ccode>-c All\u003c/code> from a workstation with no privileges — session collection is noisy and may be blocked by the domain. \u003ccode>DCOnly\u003c/code> is safer for a first pass.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the ZIP filename and collection log.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"bloodhound-04","n":"04","title":"Verify and import","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"Collection","page":"BloodHound — Collection and Path Analysis","tools":["python3"],"source":null,"commands":["ls -la *.json *.zip 2>/dev/null\npython3 -c \"import json,glob; [print(f, len(json.load(open(f))['data'])) for f in glob.glob('*_users.json')]\"\nsudo neo4j start\nbloodhound --no-sandbox"],"lookFor":"a non-trivial user/computer count, then a successful import in the BloodHound GUI (Database Info shows the domain).","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>counts look sane → Step 05. Empty or tiny counts → re-collect (Step 01) with the DC as \u003ccode>-dc\u003c/code>.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>importing a ZIP that contains only \u003ccode>computers.json\u003c/code>. Check that users, groups and \u003ccode>gpos\u003c/code> are present before trusting the graph.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the file list and the database info panel.\u003c/dd>\u003c/div>","notes":"","tables":""}]},{"id":"query","label":"BloodHound queries","blurb":"Ask the graph the questions the built-in queries answer, and the few they do not.","steps":[{"id":"active-directory-13","n":"13","title":"Load and query","priority":"Core","status":"Documented","runOn":"kali","category":"Read BloodHound","page":"Active Directory — Complete Command Reference","tools":["BloodHound UI"],"source":null,"commands":[],"lookFor":"a path of 2-4 edges ending at a group or a machine you can reach. The shortest path is usually the intended one.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>edge is an ACL → Step 14. Delegation → Step 16-18. ADCS → Step 19.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>staring at the graph instead of the query list. The prebuilt queries answer most exam questions in one click.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>a screenshot of the path, with the edge labels visible.\u003c/dd>\u003c/div>","notes":"\u003col>\u003cli>\u003ccode>sudo neo4j start\u003c/code>, then open BloodHound and log in.\u003c/li>\u003cli>Upload the zip from Step 04/05 (drag into the UI).\u003c/li>\u003cli>Mark your owned users/computers as \u003cstrong>Owned\u003c/strong>.\u003c/li>\u003cli>Run the built-in queries, in this order:\u003c/li>\u003c/ol>\u003cul>\u003cli>\u003cstrong>Shortest Paths to Domain Admins from Owned Principals\u003c/strong>\u003c/li>\u003cli>\u003cstrong>Find Principals with DCSync Rights\u003c/strong>\u003c/li>\u003cli>\u003cstrong>List all Kerberoastable Accounts\u003c/strong>\u003c/li>\u003cli>\u003cstrong>Find AS-REP Roastable Users\u003c/strong>\u003c/li>\u003cli>\u003cstrong>Find Computers with Unconstrained Delegation\u003c/strong>\u003c/li>\u003cli>\u003cstrong>Shortest Paths to Unconstrained Delegation Systems\u003c/strong>\u003c/li>\u003c/ul>","tables":""},{"id":"bloodhound-05","n":"05","title":"Shortest path to Domain Admin","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"Querying","page":"BloodHound — Collection and Path Analysis","tools":["BloodHound (Cypher)"],"source":null,"commands":["MATCH p=shortestPath((u:User {name:\"\u003cUSERNAME>@\u003cDOMAIN>\"})-[*1..]->(g:Group {name:\"DOMAIN ADMINS@\u003cDOMAIN>\"}))\nRETURN p"],"lookFor":"a path of 2-6 hops; the edges are the exploitation steps.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>a path exists → read the \u003cstrong>first\u003c/strong> edge from your user and go to Section C. No path → check \u003ccode>Domain Users\u003c/code> → \u003ccode>Domain Admins\u003c/code> via nested groups, and re-collect.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>reading the whole path and trying to exploit the last hop. You must walk it in order, starting from the only principal you control.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>a screenshot of the path with the edge labels.\u003c/dd>\u003c/div>","notes":"","tables":""},{"id":"bloodhound-06","n":"06","title":"Mark what you own","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"Querying","page":"BloodHound — Collection and Path Analysis","tools":["BloodHound (Cypher)"],"source":null,"commands":["MATCH p=shortestPath((o {owned:true})-[*1..]->(g:Group {name:\"DOMAIN ADMINS@\u003cDOMAIN>\"}))\nRETURN p"],"lookFor":"every credential you have collected marked owned — users, computers, and groups.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>multiple owned principals → query the shortest path from \u003cstrong>any\u003c/strong> owned node:\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>marking only the first user. The account you got from a share may be the better starting point.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the owned-node list.\u003c/dd>\u003c/div>","notes":"\u003cp>Right-click the principal you control → \u003cstrong>Mark as Owned\u003c/strong>. Then re-run Step 05; owned nodes get a skull and shortcut the analysis.\u003c/p>","tables":""},{"id":"bloodhound-07","n":"07","title":"High-value queries","priority":"Core","status":"Syntax Checked","runOn":"kali","category":"Querying","page":"BloodHound — Collection and Path Analysis","tools":["BloodHound (Cypher)"],"source":null,"commands":["MATCH (u:User {hasspn:true}) RETURN u.name\nMATCH (u:User {dontreqpreauth:true}) RETURN u.name\nMATCH (c {unconstraineddelegation:true}) RETURN c.name\nMATCH (u:User)-[:HasSession]->(c:Computer) WHERE u.admincount=true RETURN u.name, c.name\nMATCH p=(a)-[:GenericAll|GenericWrite|WriteOwner|WriteDacl|ForceChangePassword]->(b) RETURN p"],"lookFor":"Kerberoastable service accounts, AS-REP roastable users, unconstrained delegation hosts, and DA sessions on member servers.","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>an ACL edge from an owned principal → Section C. A DA session → target that computer with the credential you hold.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>chasing a Kerberoastable account with no path to DA. Check the path first, then crack.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the query results.\u003c/dd>\u003c/div>","notes":"","tables":""}]},{"id":"edges","label":"Delegation & ACLs","blurb":"Discovery of delegation rights and of the edges that grant control over another object.","steps":[{"id":"active-directory-14","n":"14","title":"Match the edge to the tool","priority":"Core","status":"Documented","runOn":"","category":"ACL abuse","page":"Active Directory — Complete Command Reference","tools":["net rpc","bloodyAD"],"source":null,"commands":[],"lookFor":"","details":"","notes":"","tables":"\u003ctable>\u003cthead>\u003ctr>\u003cth>BloodHound edge\u003c/th>\u003cth>What it lets you do\u003c/th>\u003cth>Tool\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody>\u003ctr>\u003ctd>\u003ccode>ForceChangePassword\u003c/code>\u003c/td>\u003ctd>Set the target's password without knowing it\u003c/td>\u003ctd>\u003ccode>net rpc password\u003c/code>\u003c/td>\u003c/tr>\u003ctr>\u003ctd>\u003ccode>GenericAll\u003c/code> on a user\u003c/td>\u003ctd>Reset password, or targeted Kerberoast\u003c/td>\u003ctd>\u003ccode>net rpc password\u003c/code> / \u003ccode>bloodyAD\u003c/code>\u003c/td>\u003c/tr>\u003ctr>\u003ctd>\u003ccode>GenericWrite\u003c/code> on a user\u003c/td>\u003ctd>Write \u003ccode>servicePrincipalName\u003c/code> → targeted Kerberoast\u003c/td>\u003ctd>\u003ccode>bloodyAD\u003c/code>\u003c/td>\u003c/tr>\u003ctr>\u003ctd>\u003ccode>AddMember\u003c/code>\u003c/td>\u003ctd>Add yourself to a privileged group\u003c/td>\u003ctd>\u003ccode>net rpc group addmem\u003c/code>\u003c/td>\u003c/tr>\u003ctr>\u003ctd>\u003ccode>WriteDACL\u003c/code>\u003c/td>\u003ctd>Grant yourself FullControl, then abuse it\u003c/td>\u003ctd>\u003ccode>impacket-dacledit\u003c/code>\u003c/td>\u003c/tr>\u003ctr>\u003ctd>\u003ccode>WriteOwner\u003c/code>\u003c/td>\u003ctd>Take ownership, then change the DACL\u003c/td>\u003ctd>\u003ccode>impacket-owneredit\u003c/code>\u003c/td>\u003c/tr>\u003ctr>\u003ctd>\u003ccode>GenericAll\u003c/code> on a computer\u003c/td>\u003ctd>RBCD\u003c/td>\u003ctd>Step 18\u003c/td>\u003c/tr>\u003c/tbody>\u003c/table>"},{"id":"active-directory-16","n":"16","title":"Unconstrained delegation","priority":"Advanced","status":"Documented","runOn":"kali","category":"Delegation","page":"Active Directory — Complete Command Reference","tools":["nxc"],"source":null,"commands":["nxc ldap \u003cDOMAIN_CONTROLLER_IP> -u \u003cUSERNAME> -p '\u003cPASSWORD>' -d \u003cDOMAIN> --query \"(userAccountControl:1.2.840.113556.1.4.803:=524288)\" \"sAMAccountName\""],"lookFor":"computer accounts trusted for delegation (often the DC itself — that is expected).","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>a \u003cstrong>non-DC\u003c/strong> host with unconstrained delegation → coerce an admin to authenticate to it (PrinterBug / PetitPotam / Coercer), capture the ticket, then pass-the-ticket.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>coercing the DC into itself — the resulting ticket is useless for escalation.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the delegation flag, the coercion command, and the captured ticket.\u003c/dd>\u003c/div>","notes":"","tables":""}]},{"id":"adcs","label":"ADCS discovery","blurb":"Which certificate templates exist, and which of them are misconfigured.","steps":[{"id":"active-directory-19","n":"19","title":"Find vulnerable templates","priority":"Conditional","status":"Environment Dependent","runOn":"kali","category":"ADCS","page":"Active Directory — Complete Command Reference","tools":["certipy"],"source":null,"commands":["certipy find -u '\u003cUSERNAME>@\u003cDOMAIN>' -p '\u003cPASSWORD>' -dc-ip \u003cDOMAIN_CONTROLLER_IP> -vulnerable -stdout"],"lookFor":"ESC1 (enrollee supplies subject), ESC8 (HTTP enrollment + relay), ESC4 (writable template).","details":"\u003cdiv class=\"row\">\u003cdt>Decide\u003c/dt>\u003cdd>a vulnerable template you can enrol in → Step 20. ESC8 → relay to the CA (Advanced, needs coercion).\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Common mistake\u003c/dt>\u003cdd>\u003ccode>certipy\u003c/code> is \u003cstrong>not installed\u003c/strong> on this machine — \u003ccode>pipx install certipy-ad\u003c/code> first, and expect version-dependent flags.\u003c/dd>\u003c/div>\u003cdiv class=\"row\">\u003cdt>Evidence to keep\u003c/dt>\u003cdd>the vulnerable template name and the ESC number.\u003c/dd>\u003c/div>","notes":"","tables":""}]}]};
+  var STORE_KEY = "ad-enum-values";
+  var SENSITIVE = { PASSWORD: 1 };
+  var values = {};
+
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function derived(){
+    var out = {};
+    var d = values.DOMAIN || "";
+    var dot = d.indexOf(".");
+    out.DOMAIN_PART1 = dot > 0 ? d.slice(0, dot) : d;
+    out.DOMAIN_PART2 = dot > 0 ? d.slice(dot + 1) : "";
+    if (values.DC_HOSTNAME && d) out.DC_HOSTNAME = values.DC_HOSTNAME;
+    return out;
+  }
+
+  // Exact token match only: <PASSWORD> must not consume <NEW_PASSWORD>.
+  function substitute(code){
+    var all = derived();
+    for (var k in all) if (!values[k] && all[k]) values[k] = all[k];
+    return code.replace(/<([A-Z0-9_]+)>/g, function(m, token){
+      var v = values[token];
+      return v ? v : m;
+    });
+  }
+
+  // writeText needs a secure origin plus permission; file:// and locked-down profiles reject it.
+  function legacyCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function toast(msg){
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("on");
+    clearTimeout(el._t);
+    el._t = setTimeout(function(){ el.classList.remove("on"); }, 1400);
+  }
+
+  var cardHtml = DATA.sections.map(function(sec){
+    var cards = sec.steps.map(function(st){
+      var badges =
+        '<span class="badge b-' + st.priority.toLowerCase() + '">' + esc(st.priority) + "</span>" +
+        '<span class="badge ' + statusClass(st.status) + '">' + esc(st.status) + "</span>" +
+        (st.runOn ? '<span class="badge b-run">runs on ' + esc(st.runOn) + "</span>" : "") +
+        (st.source ? '<a class="badge b-src" href="' + esc(st.source.url) + '" target="_blank" rel="noopener noreferrer" title="Source note">notion ↗</a>' : "");
+      var cmds = st.commands.map(function(code, i){
+        return '<div class="cmd"><button class="copy" type="button" data-copy="' + st.id + "-" + i + '" aria-label="Copy command">Copy</button>' +
+               '<pre><code data-cmd="' + st.id + "-" + i + '">' + esc(code) + "</code></pre></div>";
+      }).join("");
+      var look = st.lookFor ? '<p class="look"><b>Look for:</b> ' + st.lookFor + "</p>" : "";
+      var more = (st.details || st.notes || st.tables)
+        ? '<details class="more"' + (st.commands.length ? "" : " open") + "><summary>" + (st.commands.length ? "Decide · mistakes · notes" : "Reference table · notes") + "</summary>" +
+          (st.details ? '<dl class="rows">' + st.details + "</dl>" : "") +
+          (st.notes ? '<div class="notes">' + st.notes + "</div>" : "") +
+          (st.tables || "") +
+          "</details>"
+        : "";
+      return '<article class="step" id="' + st.id + '" data-tools="|' + esc(st.tools.join("|").toLowerCase()) + '|" data-text="' +
+        esc([st.n, st.title, st.category, st.page, st.priority, st.status, st.tools.join(" "),
+             st.commands.join(" "), st.lookFor, st.notes].join(" ").toLowerCase().replace(/<[^>]*>/g, " ")) + '">' +
+        '<div class="step-head"><span class="num">' + esc(st.n) + "</span><h3>" + esc(st.title) + "</h3>" + badges + "</div>" +
+        '<div class="body">' + cmds + look + more + "</div></article>";
+    }).join("");
+    return '<section class="cat" id="' + sec.id + '"><div class="cat-head"><h2>' + esc(sec.label) +
+      "</h2><p>" + esc(sec.blurb) + "</p></div>" + cards + "</section>";
+  }).join("");
+
+  var codes = {};
+  DATA.sections.forEach(function(sec){
+    sec.steps.forEach(function(st){
+      st.commands.forEach(function(c, i){ codes[st.id + "-" + i] = c; });
+    });
+  });
+
+  function statusClass(s){
+    if (s === "Syntax Checked") return "b-ok";
+    if (s === "Environment Dependent") return "b-env";
+    return "b-doc";
+  }
+
+  document.getElementById("steps").insertAdjacentHTML("beforeend", cardHtml);
+
+  // ---- values -------------------------------------------------------------
+  var inputs = Array.prototype.slice.call(document.querySelectorAll("[data-var]"));
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+    for (var key in saved) if (!SENSITIVE[key]) values[key] = saved[key];
+  } catch (e) { /* corrupt or unavailable storage is not fatal */ }
+
+  function persist(){
+    try {
+      var keep = {};
+      for (var k in values) if (!SENSITIVE[k] && k.indexOf("DOMAIN_PART") !== 0) keep[k] = values[k];
+      localStorage.setItem(STORE_KEY, JSON.stringify(keep));
+    } catch (e) { /* private mode */ }
+  }
+
+  function repaint(){
+    for (var id in codes){
+      var el = document.querySelector('[data-cmd="' + id + '"]');
+      if (el) el.textContent = substitute(codes[id]);
+    }
+  }
+
+  inputs.forEach(function(input){
+    var token = input.getAttribute("data-var");
+    if (values[token]) input.value = values[token];
+    input.addEventListener("input", function(){
+      values[token] = input.value.trim();
+      if (!SENSITIVE[token]) persist();
+      repaint();
+    });
+  });
+
+  // ---- copy ---------------------------------------------------------------
+  document.addEventListener("click", function(ev){
+    var btn = ev.target.closest(".copy");
+    if (!btn) return;
+    var id = btn.getAttribute("data-copy");
+    var text = substitute(codes[id]);
+    function done(ok){
+      btn.textContent = ok ? "Copied" : "Copy failed";
+      btn.classList.toggle("done", ok);
+      setTimeout(function(){ btn.textContent = "Copy"; btn.classList.remove("done"); }, 1200);
+      if (!ok) toast("Select the command and press Ctrl+C");
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(legacyCopy(text)); });
+    } else {
+      done(legacyCopy(text));
+    }
+  });
+
+  // ---- filter -------------------------------------------------------------
+  var q = document.getElementById("q");
+  var countEl = document.getElementById("count");
+  var emptyEl = document.getElementById("empty");
+  var activeTool = "all";
+
+  function apply(){
+    var words = q.value.toLowerCase().split(/s+/).filter(Boolean);
+    var shown = 0;
+    DATA.sections.forEach(function(sec){
+      var visibleInSection = 0;
+      sec.steps.forEach(function(st){
+        var card = document.getElementById(st.id);
+        var hay = card.getAttribute("data-text");
+        var tools = card.getAttribute("data-tools");
+        var okTool = activeTool === "all" || tools.indexOf("|" + activeTool.toLowerCase() + "|") !== -1;
+        var okText = words.every(function(w){ return hay.indexOf(w) !== -1; });
+        var show = okTool && okText;
+        card.classList.toggle("hide", !show);
+        if (show) { visibleInSection++; shown++; }
+      });
+      var sect = document.getElementById(sec.id);
+      sect.style.display = visibleInSection ? "" : "none";
+    });
+    countEl.textContent = shown === DATA.totals.steps
+      ? shown + " steps, " + DATA.totals.commands + " commands"
+      : shown + " of " + DATA.totals.steps + " steps";
+    emptyEl.classList.toggle("show", shown === 0);
+  }
+
+  q.addEventListener("input", apply);
+  document.getElementById("chips").addEventListener("click", function(ev){
+    var chip = ev.target.closest(".chip");
+    if (!chip) return;
+    activeTool = chip.getAttribute("data-tool");
+    Array.prototype.forEach.call(this.querySelectorAll(".chip"), function(c){
+      c.classList.toggle("on", c === chip);
+    });
+    apply();
+  });
+
+  repaint();
+  apply();
+})();
+</script>
+</body>
+</html>

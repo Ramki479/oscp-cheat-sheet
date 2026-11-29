@@ -294,6 +294,33 @@ nmap -p445 --script smb-vuln-ms17-010 <TARGET_IP>
 - File paths (not just contents) of anything containing credentials.
 - The exact command used to retrieve each file, so the path is reproducible.
 
+## Secret discovery on shares
+
+### Step 22 — Snaffler for credential-shaped files
+
+<b>Priority:</b> Conditional · <b>Run on:</b> Windows · <b>Status:</b> Documented
+
+<b>Prerequisites:</b> <code>Snaffler.exe</code> is not installed here; it runs from a Windows host with read access to the shares. No share was scanned for this note.
+
+```powershell
+.\Snaffler.exe -s -d <DOMAIN> -o <OUTPUT_FILE>
+```
+
+<b>Look for:</b> files flagged as containing passwords, keys, tokens or configuration snippets.<br /><b>Decision:</b> a hit in a script or config → capture the account and try it on SMB/AD; a hit in a share you already own → check whether it is reused elsewhere.<br /><b>Next:</b> retrieve the file with <code>smbclient</code> (Step 12) and validate the credential.<br /><b>Common mistake:</b> treating every hit as a credential — Snaffler also flags benign words; read the context before using it.<br /><b>Evidence:</b> the Snaffler log with the file path and the match reason.
+
+### Step 23 — Interactive recursive download with smbclient
+
+<b>Priority:</b> Core · <b>Run on:</b> Kali · <b>Status:</b> Documented
+
+```bash
+smbclient -U '<DOMAIN>/<USERNAME>%<PASSWORD>' //<TARGET_IP>/<SHARE_NAME>
+smb: \> recurse ON
+smb: \> prompt OFF
+smb: \> mget *
+```
+
+<b>Look for:</b> the <code>smb: \&gt;</code> prompt followed by each file being retrieved without a confirmation question.<br /><b>Decision:</b> need the whole tree → the interactive form above; need a single command for a script → use the <code>-c 'recurse ON; prompt OFF; mget *'</code> form from Step 11.<br /><b>Next:</b> triage what you pulled (Step 13).<br /><b>Common mistake:</b> running <code>mget *</code> before setting <code>prompt OFF</code> — smbclient asks about every file and the transfer stalls.<br /><b>Evidence:</b> the session transcript and the downloaded directory listing.
+
 ## L. Related pages
 
 - [Nmap — Complete Command Reference](https://app.notion.com/p/4011e51238b581669e09d615530aa92a) — port discovery and NSE basics

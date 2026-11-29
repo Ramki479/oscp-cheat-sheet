@@ -28,7 +28,8 @@
       "Turn XML into an HTML appendix": "nmap-22",
       "Tune a slow or lossy scan": "nmap-23",
       "Why aggressive timing lies": "nmap-24",
-      "Scan an internal host through SOCKS": "nmap-25"
+      "Scan an internal host through SOCKS": "nmap-25",
+      "Confirm live hosts with fping": "nmap-26"
     },
     "smb": {
       "Confirm SMB and grab the version": "smb-01",
@@ -51,7 +52,9 @@
       "Follow files and backups": "smb-18",
       "Follow configuration and scripts": "smb-19",
       "Build a relay candidate list": "smb-20",
-      "SMBv1 / MS17-010 check": "smb-21"
+      "SMBv1 / MS17-010 check": "smb-21",
+      "Snaffler for credential-shaped files": "smb-22",
+      "Interactive recursive download with smbclient": "smb-23"
     },
     "ftp": {
       "Confirm the service and version": "ftp-01",
@@ -149,7 +152,12 @@
       "Reach the next machine": "active-directory-21",
       "Pass-the-hash": "active-directory-22",
       "DCSync": "active-directory-23",
-      "Prove each machine": "active-directory-24"
+      "Prove each machine": "active-directory-24",
+      "Find SPNs with setspn": "active-directory-25",
+      "Enumerate AD over LDAP with windapsearch": "active-directory-26",
+      "LAPS rights and computers with PowerView": "active-directory-27",
+      "Domain password spray with DomainPasswordSpray": "active-directory-28",
+      "Generic domain password spray with NetExec": "active-directory-29"
     },
     "bloodhound": {
       "Collect with bloodhound-python": "bloodhound-01",
@@ -201,7 +209,10 @@
       "John the Ripper": "passwords-09",
       "Show and reuse what you cracked": "passwords-10",
       "Password spraying with NetExec": "passwords-11",
-      "Hydra SMB brute force": "passwords-12"
+      "Hydra SMB brute force": "passwords-12",
+      "Capture NetNTLMv2 with Responder": "passwords-13",
+      "Capture NetNTLMv2 with Inveigh on Windows": "passwords-14",
+      "Review logon credentials and tickets with mimikatz": "passwords-15"
     },
     "linux-privesc": {
       "Who am I and what can I run?": "linux-privesc-01",
@@ -245,7 +256,9 @@
       "Local-only services": "windows-privesc-16",
       "winPEAS": "windows-privesc-17",
       "PrivescCheck": "windows-privesc-18",
-      "Match build to advisory": "windows-privesc-19"
+      "Match build to advisory": "windows-privesc-19",
+      "Check Windows Defender status": "windows-privesc-20",
+      "Read the effective AppLocker policy": "windows-privesc-21"
     },
     "directory-vhost": {
       "Pick a wordlist": "directory-vhost-01",
@@ -284,17 +297,81 @@
       "Confirm the transfer": "shells-15"
     },
     "tunneling": {
+      "Identify interfaces and addresses": "tunneling-12",
+      "Inspect the routing table": "tunneling-13",
+      "ARP and neighbour discovery": "tunneling-14",
+      "Listening ports and established connections": "tunneling-15",
+      "Find the internal subnet and test reachability": "tunneling-16",
+      "Check whether IP forwarding is enabled": "tunneling-17",
       "Local port forward (ssh -L)": "tunneling-01",
       "Remote port forward (ssh -R)": "tunneling-02",
       "Dynamic SOCKS (ssh -D)": "tunneling-03",
-      "Proxychains": "tunneling-04",
+      "Reverse SSH tunnel from a pivot that cannot accept inbound": "tunneling-18",
+      "SSH through an intermediate host": "tunneling-10",
+      "Background and resilient SSH tunnels": "tunneling-19",
+      "Verify and clean up SSH tunnels": "tunneling-11",
+      "Plink from a Windows host": "tunneling-20",
       "Start the chisel server": "tunneling-05",
       "chisel client (reverse SOCKS)": "tunneling-06",
-      "socat relay": "tunneling-07",
-      "Windows portproxy": "tunneling-08",
-      "sshuttle": "tunneling-09",
-      "Double pivot": "tunneling-10",
-      "Prove the tunnel works": "tunneling-11"
+      "Local port forwarding with chisel": "tunneling-21",
+      "Remote port forwarding with chisel": "tunneling-22",
+      "Multiple ports in one chisel tunnel": "tunneling-23",
+      "Authenticated chisel tunnel": "tunneling-24",
+      "Background chisel execution": "tunneling-25",
+      "Chisel troubleshooting and cleanup": "tunneling-26",
+      "Start the Ligolo-ng proxy on Kali": "tunneling-27",
+      "Linux agent connects back to Kali": "tunneling-28",
+      "Windows agent connects back to Kali": "tunneling-29",
+      "Create and activate the TUN interface": "tunneling-30",
+      "Add internal subnet routes": "tunneling-31",
+      "Multiple internal subnets through one agent": "tunneling-32",
+      "Start a Ligolo-ng listener for one port": "tunneling-33",
+      "Verify and clean up Ligolo-ng routing": "tunneling-34",
+      "netsh interface portproxy": "tunneling-08",
+      "View and remove portproxy rules": "tunneling-35",
+      "Windows firewall rule for the forwarded port": "tunneling-36",
+      "Enable and inspect Windows IP forwarding": "tunneling-37",
+      "PowerShell network discovery on a Windows pivot": "tunneling-38",
+      "Plink reverse forward from Windows": "tunneling-39",
+      "Windows routing table inspection and cleanup": "tunneling-40",
+      "Socat TCP port forward": "tunneling-07",
+      "Socat reverse relay to Kali": "tunneling-41",
+      "Netcat listener and connectivity check": "tunneling-42",
+      "Reverse connection with Netcat implementations": "tunneling-43",
+      "Netcat port relay": "tunneling-44",
+      "Background listeners with Ncat": "tunneling-45",
+      "Verify and clean up relays": "tunneling-46",
+      "Enable IPv4 forwarding": "tunneling-47",
+      "iptables FORWARD rules": "tunneling-48",
+      "DNAT an external port to an internal service": "tunneling-49",
+      "SNAT / MASQUERADE for return traffic": "tunneling-50",
+      "Verify NAT and forwarding state": "tunneling-51",
+      "Add and remove a Linux route": "tunneling-52",
+      "Start a Meterpreter handler": "tunneling-53",
+      "Meterpreter local portfwd": "tunneling-54",
+      "Meterpreter reverse portfwd where supported": "tunneling-55",
+      "Autoroute a subnet": "tunneling-56",
+      "SOCKS proxy module and proxychains": "tunneling-57",
+      "Scan the internal network through Meterpreter": "tunneling-58",
+      "Meterpreter session management and cleanup": "tunneling-59",
+      "Install and configure proxychains4": "tunneling-04",
+      "Chain modes and proxy_dns": "tunneling-60",
+      "Nmap through SOCKS": "tunneling-61",
+      "NetExec and other TCP tools through SOCKS": "tunneling-62",
+      "Browser through the SOCKS proxy": "tunneling-63",
+      "Proxychains troubleshooting": "tunneling-64",
+      "sshuttle for transparent subnet routing": "tunneling-09",
+      "gost SOCKS and port forwarding": "tunneling-65",
+      "FRP reverse proxy": "tunneling-66",
+      "Rpivot reverse SOCKS": "tunneling-67",
+      "Ncat --proxy chain and cleanup": "tunneling-68",
+      "Scenario 1: Linux pivot to internal Windows machine": "tunneling-69",
+      "Scenario 2: Windows pivot to internal network": "tunneling-70",
+      "Scenario 3: SOCKS pivoting and internal enumeration": "tunneling-71",
+      "Scenario 4: Full subnet pivoting with Ligolo-ng": "tunneling-72",
+      "Scenario 5: Meterpreter pivoting": "tunneling-73",
+      "Scenario 6: Reverse port forwarding from a restricted pivot": "tunneling-74",
+      "Consolidated tunnel and route cleanup": "tunneling-75"
     },
     "exploit-research": {
       "Search the local ExploitDB": "exploit-research-01",
@@ -359,8 +436,8 @@
       "Prove admin access with the recovered hash": "bleeding-edge-19",
       "Alternative: recover the DC's NT hash over U2U": "bleeding-edge-20",
       "Alternative: DCSync with the recovered NT hash": "bleeding-edge-21",
-      "Alternative: Windows path — request and import the TGT with Rubeus": "bleeding-edge-22",
-      "Alternative: Windows path — DCSync krbtgt with Mimikatz": "bleeding-edge-23"
+      "Alternative: Windows path \u2014 request and import the TGT with Rubeus": "bleeding-edge-22",
+      "Alternative: Windows path \u2014 DCSync krbtgt with Mimikatz": "bleeding-edge-23"
     }
   }
 }

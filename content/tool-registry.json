@@ -1,12 +1,33 @@
 {
   "categories": [
-    { "id": "enumeration", "label": "Enumeration & Network" },
-    { "id": "smb", "label": "SMB & Remote Execution" },
-    { "id": "ad", "label": "Active Directory & Kerberos" },
-    { "id": "web", "label": "Web & TLS" },
-    { "id": "creds", "label": "Credentials & Cracking" },
-    { "id": "transfer", "label": "Shells, Transfer & Pivoting" },
-    { "id": "windows", "label": "Windows Host Tools" }
+    {
+      "id": "enumeration",
+      "label": "Enumeration & Network"
+    },
+    {
+      "id": "smb",
+      "label": "SMB & Remote Execution"
+    },
+    {
+      "id": "ad",
+      "label": "Active Directory & Kerberos"
+    },
+    {
+      "id": "web",
+      "label": "Web & TLS"
+    },
+    {
+      "id": "creds",
+      "label": "Credentials & Cracking"
+    },
+    {
+      "id": "transfer",
+      "label": "Shells, Transfer & Pivoting"
+    },
+    {
+      "id": "windows",
+      "label": "Windows Host Tools"
+    }
   ],
   "tools": [
     {
@@ -90,7 +111,9 @@
       "id": "enum4linux-ng",
       "name": "enum4linux-ng",
       "executable": "enum4linux-ng",
-      "legacy": ["enum4linux"],
+      "legacy": [
+        "enum4linux"
+      ],
       "package": "enum4linux-ng (pipx or apt)",
       "install": "sudo apt install enum4linux-ng",
       "os": "Kali / Linux",
@@ -157,8 +180,12 @@
       "id": "netexec",
       "name": "NetExec",
       "executable": "nxc",
-      "legacy": ["crackmapexec"],
-      "binaries": ["netexec"],
+      "legacy": [
+        "crackmapexec"
+      ],
+      "binaries": [
+        "netexec"
+      ],
       "package": "netexec (pipx install netexec)",
       "install": "pipx install netexec",
       "os": "Kali / Linux",
@@ -171,17 +198,44 @@
       "name": "Impacket",
       "executable": "impacket-<module>",
       "binaries": [
-        "impacket-secretsdump", "impacket-psexec", "impacket-wmiexec", "impacket-smbexec",
-        "impacket-atexec", "impacket-smbserver", "impacket-rpcdump", "impacket-ntlmrelayx",
-        "impacket-changepasswd", "impacket-owneredit", "impacket-dacledit", "impacket-rbcd",
-        "impacket-addcomputer", "impacket-GetNPUsers", "impacket-GetUserSPNs",
-        "impacket-getTGT", "impacket-getST", "impacket-mssqlclient"
+        "impacket-secretsdump",
+        "impacket-psexec",
+        "impacket-wmiexec",
+        "impacket-smbexec",
+        "impacket-atexec",
+        "impacket-smbserver",
+        "impacket-rpcdump",
+        "impacket-ntlmrelayx",
+        "impacket-changepasswd",
+        "impacket-owneredit",
+        "impacket-dacledit",
+        "impacket-rbcd",
+        "impacket-addcomputer",
+        "impacket-GetNPUsers",
+        "impacket-GetUserSPNs",
+        "impacket-getTGT",
+        "impacket-getST",
+        "impacket-mssqlclient"
       ],
       "legacy": [
-        "secretsdump.py", "psexec.py", "wmiexec.py", "smbexec.py", "atexec.py",
-        "smbserver.py", "rpcdump.py", "ntlmrelayx.py", "changepasswd.py",
-        "owneredit.py", "dacledit.py", "rbcd.py", "addcomputer.py",
-        "GetNPUsers.py", "GetUserSPNs.py", "getTGT.py", "getST.py", "mssqlclient.py"
+        "secretsdump.py",
+        "psexec.py",
+        "wmiexec.py",
+        "smbexec.py",
+        "atexec.py",
+        "smbserver.py",
+        "rpcdump.py",
+        "ntlmrelayx.py",
+        "changepasswd.py",
+        "owneredit.py",
+        "dacledit.py",
+        "rbcd.py",
+        "addcomputer.py",
+        "GetNPUsers.py",
+        "GetUserSPNs.py",
+        "getTGT.py",
+        "getST.py",
+        "mssqlclient.py"
       ],
       "package": "impacket (python3-impacket)",
       "install": "sudo apt install python3-impacket  # or: pipx install impacket",
@@ -194,7 +248,9 @@
       "id": "bloodhound-python",
       "name": "BloodHound.py (collector)",
       "executable": "bloodhound-python",
-      "legacy": ["BloodHound.py"],
+      "legacy": [
+        "BloodHound.py"
+      ],
       "package": "bloodhound (pipx install bloodhound)",
       "install": "pipx install bloodhound",
       "os": "Kali / Linux",
@@ -232,7 +288,7 @@
       "install": "pipx install certipy-ad",
       "os": "Kali / Linux",
       "privileges": "user with a domain credential",
-      "compat": "The package is certipy-ad but the executable is certipy. Flags and output paths changed between v4 and v5 — run certipy -h. Not installed on the audit host.",
+      "compat": "The package is certipy-ad but the executable is certipy. Flags and output paths changed between v4 and v5 \u2014 run certipy -h. Not installed on the audit host.",
       "category": "ad"
     },
     {
@@ -283,7 +339,9 @@
       "id": "ssh2john",
       "name": "ssh2john",
       "executable": "ssh2john",
-      "legacy": ["ssh2john.py"],
+      "legacy": [
+        "ssh2john.py"
+      ],
       "package": "john (jumbo build)",
       "install": "sudo apt install john",
       "os": "Kali / Linux",
@@ -504,7 +562,9 @@
       "id": "xfreerdp",
       "name": "FreeRDP",
       "executable": "xfreerdp",
-      "legacy": ["xfreerdp3"],
+      "legacy": [
+        "xfreerdp3"
+      ],
       "package": "freerdp3-x11 (freerdp2-x11 on older releases)",
       "install": "sudo apt install freerdp3-x11",
       "os": "Kali / Linux",
@@ -560,7 +620,9 @@
       "id": "proxychains4",
       "name": "ProxyChains",
       "executable": "proxychains4",
-      "legacy": ["proxychains"],
+      "legacy": [
+        "proxychains"
+      ],
       "package": "proxychains4",
       "install": "sudo apt install proxychains4",
       "os": "Kali / Linux",
@@ -598,7 +660,7 @@
       "install": "sudo apt install metasploit-framework",
       "os": "Kali / Linux",
       "privileges": "user",
-      "compat": "First start initialises the database and can take minutes. The exam rules restrict mass scanners and Metasploit modules — read them first.",
+      "compat": "First start initialises the database and can take minutes. The exam rules restrict mass scanners and Metasploit modules \u2014 read them first.",
       "category": "transfer"
     },
     {
@@ -693,7 +755,9 @@
       "id": "sharphound",
       "name": "SharpHound",
       "executable": "SharpHound.exe",
-      "binaries": ["SharpHound.ps1"],
+      "binaries": [
+        "SharpHound.ps1"
+      ],
       "package": "bundled with BloodHound (Collectors directory)",
       "install": "copy from the BloodHound installation or the SharpHound release page",
       "os": "Windows",
@@ -749,7 +813,10 @@
       "id": "winpeas",
       "name": "winPEAS",
       "executable": "winPEASx64.exe",
-      "binaries": ["winPEASany.exe", "winPEASx86.exe"],
+      "binaries": [
+        "winPEASany.exe",
+        "winPEASx86.exe"
+      ],
       "package": "GitHub: peass-ng/PEASS-ng releases",
       "install": "download the release binary onto the target",
       "os": "Windows",
@@ -794,7 +861,9 @@
       "id": "sc",
       "name": "sc.exe",
       "executable": "sc",
-      "binaries": ["sc.exe"],
+      "binaries": [
+        "sc.exe"
+      ],
       "package": "ships with Windows",
       "install": "built in",
       "os": "Windows",
@@ -806,7 +875,9 @@
       "id": "reg",
       "name": "reg.exe",
       "executable": "reg",
-      "binaries": ["reg.exe"],
+      "binaries": [
+        "reg.exe"
+      ],
       "package": "ships with Windows",
       "install": "built in",
       "os": "Windows",
@@ -855,7 +926,7 @@
       "install": "built in",
       "os": "Windows",
       "privileges": "owner or admin to change permissions",
-      "compat": "Grant syntax is /grant USER:(F) — the colon matters. Check with icacls <path> before and after.",
+      "compat": "Grant syntax is /grant USER:(F) \u2014 the colon matters. Check with icacls <path> before and after.",
       "category": "windows"
     },
     {
@@ -895,7 +966,9 @@
       "id": "powershell",
       "name": "PowerShell",
       "executable": "powershell",
-      "binaries": ["pwsh"],
+      "binaries": [
+        "pwsh"
+      ],
       "package": "ships with Windows (pwsh is PowerShell 7)",
       "install": "built in",
       "os": "Windows",
@@ -922,14 +995,16 @@
       "install": "built in",
       "os": "Windows (PowerShell)",
       "privileges": "user",
-      "compat": "PowerShell only — it is not a cmd.exe built-in. certutil -hashfile is the cmd.exe equivalent.",
+      "compat": "PowerShell only \u2014 it is not a cmd.exe built-in. certutil -hashfile is the cmd.exe equivalent.",
       "category": "windows"
     },
     {
       "id": "invoke-privesccheck",
       "name": "Invoke-PrivescCheck",
       "executable": "Invoke-PrivescCheck",
-      "binaries": ["Invoke-PrivescCheck.ps1"],
+      "binaries": [
+        "Invoke-PrivescCheck.ps1"
+      ],
       "package": "GitHub: itm4n/PrivescCheck",
       "install": "download PrivescCheck.ps1 onto the target and dot-source it",
       "os": "Windows (PowerShell)",
@@ -952,7 +1027,10 @@
       "id": "linpeas",
       "name": "linPEAS",
       "executable": "linpeas.sh",
-      "binaries": ["linpeas_linux_amd64", "linpeas_linux_arm64"],
+      "binaries": [
+        "linpeas_linux_amd64",
+        "linpeas_linux_arm64"
+      ],
       "package": "GitHub: peass-ng/PEASS-ng releases",
       "install": "download linpeas.sh onto the target and chmod +x it",
       "os": "Linux",
@@ -964,7 +1042,11 @@
       "id": "pspy",
       "name": "pspy",
       "executable": "pspy64",
-      "binaries": ["pspy32", "pspy64s", "pspy"],
+      "binaries": [
+        "pspy32",
+        "pspy64s",
+        "pspy"
+      ],
       "package": "GitHub: DominicBreuker/pspy releases",
       "install": "download pspy64 onto the target and chmod +x it",
       "os": "Linux",
@@ -992,6 +1074,251 @@
       "os": "Kali / Linux (X11 desktop)",
       "privileges": "user with a display",
       "compat": "Needs DISPLAY (or Xvfb in a headless session). Proof screenshots must include the target IP in the same image.",
+      "category": "transfer"
+    },
+    {
+      "id": "fping",
+      "name": "fping",
+      "executable": "fping",
+      "package": "fping",
+      "install": "sudo apt install fping",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "ICMP is frequently filtered; a negative sweep is not proof a host is down. Verify with a TCP scan.",
+      "category": "enumeration"
+    },
+    {
+      "id": "responder",
+      "name": "Responder",
+      "executable": "responder",
+      "package": "responder",
+      "install": "sudo apt install responder",
+      "os": "Kali / Linux",
+      "privileges": "root for raw sockets and the rogue servers",
+      "compat": "Must listen on the same broadcast domain as the victims; LLMNR/NBT-NS poisoning is noisy and needs written scope.",
+      "category": "creds"
+    },
+    {
+      "id": "inveigh",
+      "name": "Inveigh",
+      "executable": "Invoke-Inveigh",
+      "binaries": [
+        "Inveigh.ps1"
+      ],
+      "package": "GitHub: Kevin-Robertson/Inveigh",
+      "install": "download Inveigh.ps1 onto the Windows host and Import-Module it",
+      "os": "Windows (PowerShell)",
+      "privileges": "user; local admin for some capture modes",
+      "compat": "Execution policy and AMSI can block the script; Get-Inveigh reads the captured challenges. Not installed or run for this project.",
+      "category": "creds"
+    },
+    {
+      "id": "windapsearch",
+      "name": "windapsearch",
+      "executable": "windapsearch.py",
+      "package": "GitHub: ropnop/windapsearch",
+      "install": "git clone https://github.com/ropnop/windapsearch && pip3 install -r requirements.txt",
+      "os": "Kali / Linux",
+      "privileges": "user with a domain account",
+      "compat": "Needs a source checkout, not a distro package; the DC must resolve before querying. Not installed or run for this project.",
+      "category": "ad"
+    },
+    {
+      "id": "setspn",
+      "name": "setspn",
+      "executable": "setspn",
+      "package": "Windows Server AD DS tools (RSAT)",
+      "install": "built in on domain controllers / RSAT workstations",
+      "os": "Windows",
+      "privileges": "domain user for queries; admin to register SPNs",
+      "compat": "Querying SPNs needs no elevation; modifying them does. Run from a domain-joined host.",
+      "category": "ad"
+    },
+    {
+      "id": "powerview",
+      "name": "PowerView",
+      "executable": "PowerView.ps1",
+      "binaries": [
+        "Find-LAPSDelegatedGroups",
+        "Find-AdmPwdExtendedRights",
+        "Get-LAPSComputers"
+      ],
+      "package": "GitHub: PowerShellMafia/PowerSploit (Recon)",
+      "install": "download PowerView.ps1 onto the Windows host and Import-Module it",
+      "os": "Windows (PowerShell)",
+      "privileges": "domain user",
+      "compat": "Execution policy and AMSI can block import; LAPS functions require delegated read rights. Not run for this project.",
+      "category": "ad"
+    },
+    {
+      "id": "domain-password-spray",
+      "name": "DomainPasswordSpray",
+      "executable": "Invoke-DomainPasswordSpray",
+      "binaries": [
+        "DomainPasswordSpray.ps1"
+      ],
+      "package": "GitHub: dafthack/DomainPasswordSpray",
+      "install": "download DomainPasswordSpray.ps1 onto the Windows host and Import-Module it",
+      "os": "Windows (PowerShell)",
+      "privileges": "domain user",
+      "compat": "Uses one password per user; read the lockout policy first. Not installed or run for this project.",
+      "category": "creds"
+    },
+    {
+      "id": "snaffler",
+      "name": "Snaffler",
+      "executable": "Snaffler.exe",
+      "package": "GitHub: shad0wf0x/Snaffler",
+      "install": "download Snaffler.exe onto the Windows host",
+      "os": "Windows",
+      "privileges": "user with read access to the shares",
+      "compat": "Frequently flagged by AV/EDR; hits need manual triage. Not installed or run for this project.",
+      "category": "smb"
+    },
+    {
+      "id": "ligolo-ng",
+      "name": "Ligolo-ng",
+      "executable": "proxy",
+      "binaries": [
+        "agent",
+        "ligolo-proxy",
+        "ligolo-agent"
+      ],
+      "package": "GitHub: nicocha30/ligolo-ng releases",
+      "install": "download proxy and agent, then chmod +x both binaries",
+      "os": "Kali / Linux proxy; cross-platform agent",
+      "privileges": "root or CAP_NET_ADMIN on the proxy for TUN/routes; user on the agent",
+      "compat": "v0.6+ console uses interface_create, route_add and tunnel_start; older releases differ. Not installed or run for this project.",
+      "category": "transfer"
+    },
+    {
+      "id": "plink",
+      "name": "Plink",
+      "executable": "plink.exe",
+      "binaries": [
+        "plink"
+      ],
+      "package": "PuTTY (plink.exe)",
+      "install": "download plink.exe from the PuTTY project site",
+      "os": "Windows",
+      "privileges": "user",
+      "compat": "First use asks for host-key confirmation; -batch -hostkey avoids the prompt. Not run for this project.",
+      "category": "transfer"
+    },
+    {
+      "id": "gost",
+      "name": "gost",
+      "executable": "gost",
+      "package": "GitHub: go-gost/gost",
+      "install": "download the release binary for your architecture",
+      "os": "Kali / Linux",
+      "privileges": "user for unprivileged ports",
+      "compat": "v3 flags are shown; v2 uses a different command syntax. Not installed or run for this project.",
+      "category": "transfer"
+    },
+    {
+      "id": "frp",
+      "name": "FRP",
+      "executable": "frps",
+      "binaries": [
+        "frpc"
+      ],
+      "package": "GitHub: fatedier/frp releases",
+      "install": "download matching frps and frpc binaries for both hosts",
+      "os": "Kali / Linux server; cross-platform client",
+      "privileges": "user",
+      "compat": "v2 TOML config is shown; v1 used INI. Both ends must run the same major version. Not run for this project.",
+      "category": "transfer"
+    },
+    {
+      "id": "rpivot",
+      "name": "rpivot",
+      "executable": "server.py",
+      "binaries": [
+        "client.py"
+      ],
+      "package": "GitHub: klsecservices/rpivot",
+      "install": "clone the repository and check your fork's Python version",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "Creates SOCKS4 on 127.0.0.1; flags vary by fork and some still need Python 2. Not installed or run for this project.",
+      "category": "transfer"
+    },
+    {
+      "id": "ncat",
+      "name": "Ncat",
+      "executable": "ncat",
+      "package": "nmap (ncat)",
+      "install": "sudo apt install nmap",
+      "os": "Kali / Linux; cross-platform",
+      "privileges": "user",
+      "compat": "Not the same as OpenBSD nc; --proxy and --exec are Ncat options. Not run for this project.",
+      "category": "transfer"
+    },
+    {
+      "id": "iptables",
+      "name": "iptables",
+      "executable": "iptables",
+      "package": "iptables",
+      "install": "sudo apt install iptables",
+      "os": "Kali / Linux",
+      "privileges": "root",
+      "compat": "nft-based hosts may use nft instead; rules shown are runtime-only. Not applied to a live host for this project.",
+      "category": "transfer"
+    },
+    {
+      "id": "ip",
+      "name": "ip",
+      "executable": "ip",
+      "package": "iproute2",
+      "install": "sudo apt install iproute2",
+      "os": "Kali / Linux",
+      "privileges": "user for show; root for link and route changes",
+      "compat": "Flags checked against the build host; prefer ip over ifconfig/route on Linux.",
+      "category": "transfer"
+    },
+    {
+      "id": "ss",
+      "name": "ss",
+      "executable": "ss",
+      "package": "iproute2",
+      "install": "sudo apt install iproute2",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "Flags checked against the build host; -p needs privileges to see every process.",
+      "category": "transfer"
+    },
+    {
+      "id": "sysctl",
+      "name": "sysctl",
+      "executable": "sysctl",
+      "package": "procps",
+      "install": "sudo apt install procps",
+      "os": "Kali / Linux",
+      "privileges": "user to read; root to write",
+      "compat": "Values shown are runtime-only and are not persisted to /etc/sysctl.conf.",
+      "category": "transfer"
+    },
+    {
+      "id": "fuser",
+      "name": "fuser",
+      "executable": "fuser",
+      "package": "psmisc",
+      "install": "sudo apt install psmisc",
+      "os": "Kali / Linux",
+      "privileges": "user for own processes; root for other users' processes",
+      "compat": "Kills by port; identify the PID before killing on a shared machine.",
+      "category": "transfer"
+    },
+    {
+      "id": "netstat",
+      "name": "netstat",
+      "executable": "netstat",
+      "package": "net-tools (Linux); built in on Windows",
+      "install": "sudo apt install net-tools",
+      "os": "Kali / Linux and Windows",
+      "privileges": "user for basic listing; root/System for owning PIDs",
+      "compat": "Legacy tool; ss and Get-NetTCPConnection are preferred where available.",
       "category": "transfer"
     }
   ]

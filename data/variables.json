@@ -22,8 +22,8 @@
     "ATTACK_IP"
    ],
    "description": "",
-   "occurrences": 30,
-   "inCommands": 28
+   "occurrences": 58,
+   "inCommands": 52
   },
   {
    "token": "BASE64_BLOB",
@@ -121,8 +121,8 @@
    "sensitive": false,
    "aliases": [],
    "description": "",
-   "occurrences": 133,
-   "inCommands": 127
+   "occurrences": 139,
+   "inCommands": 133
   },
   {
    "token": "DOMAIN_CONTROLLER_IP",
@@ -132,8 +132,8 @@
    "sensitive": false,
    "aliases": [],
    "description": "",
-   "occurrences": 66,
-   "inCommands": 64
+   "occurrences": 70,
+   "inCommands": 68
   },
   {
    "token": "DOMAIN_PART1",
@@ -209,8 +209,8 @@
    "sensitive": false,
    "aliases": [],
    "description": "",
-   "occurrences": 1,
-   "inCommands": 1
+   "occurrences": 4,
+   "inCommands": 3
   },
   {
    "token": "INTERFACE",
@@ -220,8 +220,8 @@
    "sensitive": false,
    "aliases": [],
    "description": "",
-   "occurrences": 3,
-   "inCommands": 3
+   "occurrences": 38,
+   "inCommands": 32
   },
   {
    "token": "INTERNAL_IP",
@@ -231,8 +231,19 @@
    "sensitive": false,
    "aliases": [],
    "description": "",
-   "occurrences": 8,
-   "inCommands": 7
+   "occurrences": 91,
+   "inCommands": 76
+  },
+  {
+   "token": "INTERNAL_SUBNET",
+   "label": "Internal subnet (CIDR)",
+   "group": "network",
+   "example": "172.16.1.0/24",
+   "sensitive": false,
+   "aliases": [],
+   "description": "",
+   "occurrences": 24,
+   "inCommands": 20
   },
   {
    "token": "KEYWORD",
@@ -266,8 +277,8 @@
     "LPORT"
    ],
    "description": "",
-   "occurrences": 42,
-   "inCommands": 32
+   "occurrences": 139,
+   "inCommands": 122
   },
   {
    "token": "NEW_PASSWORD",
@@ -312,8 +323,8 @@
    "sensitive": false,
    "aliases": [],
    "description": "",
-   "occurrences": 34,
-   "inCommands": 30
+   "occurrences": 35,
+   "inCommands": 31
   },
   {
    "token": "PASSWORD",
@@ -323,36 +334,14 @@
    "sensitive": true,
    "aliases": [],
    "description": "",
-   "occurrences": 92,
-   "inCommands": 89
+   "occurrences": 110,
+   "inCommands": 106
   },
   {
    "token": "PATH",
    "label": "Path",
    "group": "paths",
    "example": "/var/www/html",
-   "sensitive": false,
-   "aliases": [],
-   "description": "",
-   "occurrences": 1,
-   "inCommands": 1
-  },
-  {
-   "token": "PIVOT1_IP",
-   "label": "First pivot IP",
-   "group": "network",
-   "example": "10.10.10.50",
-   "sensitive": false,
-   "aliases": [],
-   "description": "",
-   "occurrences": 1,
-   "inCommands": 1
-  },
-  {
-   "token": "PIVOT2_IP",
-   "label": "Second pivot IP",
-   "group": "network",
-   "example": "172.16.1.10",
    "sensitive": false,
    "aliases": [],
    "description": "",
@@ -369,8 +358,8 @@
     "PIVOT_HOST"
    ],
    "description": "",
-   "occurrences": 1,
-   "inCommands": 0
+   "occurrences": 37,
+   "inCommands": 29
   },
   {
    "token": "PRODUCT",
@@ -402,8 +391,8 @@
    "sensitive": false,
    "aliases": [],
    "description": "",
-   "occurrences": 12,
-   "inCommands": 5
+   "occurrences": 52,
+   "inCommands": 45
   },
   {
    "token": "RID",
@@ -439,17 +428,6 @@
    "inCommands": 4
   },
   {
-   "token": "SERVICE_PORT",
-   "label": "Service port",
-   "group": "network",
-   "example": "8080",
-   "sensitive": false,
-   "aliases": [],
-   "description": "",
-   "occurrences": 1,
-   "inCommands": 0
-  },
-  {
    "token": "SHARE_NAME",
    "label": "Share name",
    "group": "paths",
@@ -459,8 +437,19 @@
     "SHARE"
    ],
    "description": "",
-   "occurrences": 8,
-   "inCommands": 7
+   "occurrences": 9,
+   "inCommands": 8
+  },
+  {
+   "token": "SOCKS_PORT",
+   "label": "Local SOCKS port",
+   "group": "network",
+   "example": "1080",
+   "sensitive": false,
+   "aliases": [],
+   "description": "",
+   "occurrences": 44,
+   "inCommands": 36
   },
   {
    "token": "STEP",
@@ -525,8 +514,8 @@
    "sensitive": false,
    "aliases": [],
    "description": "",
-   "occurrences": 2,
-   "inCommands": 2
+   "occurrences": 3,
+   "inCommands": 3
   },
   {
    "token": "TARGET_IP",
@@ -536,8 +525,8 @@
    "sensitive": false,
    "aliases": [],
    "description": "",
-   "occurrences": 233,
-   "inCommands": 223
+   "occurrences": 224,
+   "inCommands": 217
   },
   {
    "token": "TARGET_PORT",
@@ -549,8 +538,8 @@
     "PORT"
    ],
    "description": "",
-   "occurrences": 22,
-   "inCommands": 21
+   "occurrences": 65,
+   "inCommands": 61
   },
   {
    "token": "TARGET_USER",
@@ -560,8 +549,8 @@
    "sensitive": false,
    "aliases": [],
    "description": "",
-   "occurrences": 7,
-   "inCommands": 5
+   "occurrences": 8,
+   "inCommands": 6
   },
   {
    "token": "TEMPLATE",
@@ -604,8 +593,8 @@
    "sensitive": false,
    "aliases": [],
    "description": "",
-   "occurrences": 5,
-   "inCommands": 5
+   "occurrences": 8,
+   "inCommands": 8
   },
   {
    "token": "USERNAME",
@@ -617,8 +606,8 @@
     "USER"
    ],
    "description": "",
-   "occurrences": 134,
-   "inCommands": 128
+   "occurrences": 153,
+   "inCommands": 148
   },
   {
    "token": "VENDOR",
