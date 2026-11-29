@@ -26,6 +26,13 @@ const external = [];
 const consoleErrors = [];
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
+async function typeQuery(t, value) {
+  await t.$eval("#search", (el, v) => {
+    el.value = v;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }, value);
+  await wait(220); // 140 ms debounce + render margin
+}
 
 before(async () => {
   if (!CHROME) return;
@@ -117,7 +124,7 @@ test("layout: split header, fixed sidebar and centered content container", { ski
   assert.ok(layout.chipRows > 1, "section chips did not wrap");
   assert.equal(Math.round(layout.serviceBar.width), Math.round(layout.panel.width));
   assert.ok(layout.serviceBar.top >= layout.topbar.bottom - 1, "service bar is not below the header");
-  assert.equal(layout.serviceBarPosition, "static");
+  assert.equal(layout.serviceBarPosition, "sticky");
 
   const leftGap = layout.content.left - layout.panel.left;
   const rightGap = layout.panel.right - layout.content.right;
@@ -518,4 +525,685 @@ test("mobile layout exposes the navigation toggle", { skip }, async () => {
   await mobile.click("#navToggle");
   assert.equal(await mobile.$eval("#sidebar", el => el.classList.contains("open")), true);
   await mobile.close();
+});
+
+test("command preview shows rendered text, risks and opt-in safe quoting", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.waitForSelector(".code-block .preview-btn");
+  await t.click("#openInputs");
+  await t.waitForSelector("#drawerBody .var-input input");
+  const found = await t.$$eval("#drawerBody .var-input input", els => {
+    const input = els.find(e => (e.getAttribute("aria-label") || "").includes("(PASSWORD)"));
+    if (!input) return false;
+    input.focus();
+    return true;
+  });
+  assert.equal(found, true, "PASSWORD input not found in the drawer");
+  await t.keyboard.type("p@ss 'word'");
+  await t.click("#closeInputs");
+
+  const opened = await t.evaluate(() => {
+    const block = [...document.querySelectorAll(".code-block")]
+      .find(b => b.querySelector("code[data-template]")?.dataset.template.includes("<PASSWORD>"));
+    if (!block) return false;
+    block.querySelector(".preview-btn").click();
+    return true;
+  });
+  assert.equal(opened, true, "no command block using PASSWORD");
+  await t.waitForSelector(".cmd-preview:not([hidden]) .preview-risk");
+  const before = await t.evaluate(() => {
+    const p = document.querySelector(".cmd-preview:not([hidden])");
+    return {
+      code: p.querySelector(".preview-code").textContent,
+      risk: p.querySelector(".preview-risk").textContent,
+      warned: !!p.querySelector(".preview-warn")
+    };
+  });
+  assert.match(before.code, /p@ss 'word'/);
+  assert.match(before.risk, /PASSWORD/);
+  assert.equal(before.warned, false, "default preview must stay verbatim");
+
+  await t.evaluate(() => document.querySelector(".cmd-preview:not([hidden]) .preview-toggle input").click());
+  const after = await t.evaluate(() => {
+    const p = document.querySelector(".cmd-preview:not([hidden])");
+    return {
+      code: p.querySelector(".preview-code").textContent,
+      warn: p.querySelector(".preview-warn")?.textContent || ""
+    };
+  });
+  assert.match(after.code, /'p@ss '\\''word'\\''/);
+  assert.match(after.warn, /<PASSWORD>/);
+
+  await t.evaluate(() => document.querySelector(".cmd-preview:not([hidden]) .btn.small").click());
+  await wait(250);
+  assert.equal(await t.evaluate(() => navigator.clipboard.readText()), after.code);
+  await t.close();
+});
+
+test("validated inputs announce normalization instead of changing values silently", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.waitForSelector("#pin-TARGET_IP");
+  await t.click("#pin-TARGET_IP");
+  await t.keyboard.type("10.10.10.10x");
+  await wait(80);
+  const normalized = await t.evaluate(() => ({
+    value: document.querySelector("#pin-TARGET_IP").value,
+    warning: document.querySelector("#pin-TARGET_IP ~ .pin-error")?.textContent || "",
+    shown: !document.querySelector("#pin-TARGET_IP ~ .pin-error")?.hidden,
+    warnClass: document.querySelector("#pin-TARGET_IP ~ .pin-error")?.classList.contains("warn")
+  }));
+  assert.equal(normalized.value, "10.10.10.10");
+  assert.equal(normalized.shown, true);
+  assert.equal(normalized.warnClass, true);
+  assert.match(normalized.warning, /Normalized to/);
+
+  await t.click("#pin-TARGET_IP");
+  await t.keyboard.down("Control");
+  await t.keyboard.press("KeyA");
+  await t.keyboard.up("Control");
+  await t.keyboard.press("Backspace");
+  await wait(80);
+  const cleared = await t.evaluate(() => {
+    const e = document.querySelector("#pin-TARGET_IP ~ .pin-error");
+    return { value: document.querySelector("#pin-TARGET_IP").value, hidden: e?.hidden };
+  });
+  assert.equal(cleared.value, "");
+  assert.equal(cleared.hidden, true);
+  await t.close();
+});
+
+test("advanced search facets compose and drive the query box", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await typeQuery(t, "tool:nmap");
+  assert.match(await t.$eval("h1", e => e.textContent), /Results for/);
+  assert.equal(await t.$eval("#facet-tool", e => e.value), "nmap");
+  assert.ok(await t.$$eval(".search-hit", els => els.length) > 0);
+  assert.ok(await t.$$eval(".search-hit .hit-reason", els => els.length) > 0);
+
+  await t.select("#facet-proto", "smb");
+  await wait(120);
+  assert.match(await t.$eval("#search", e => e.value), /proto:"smb"/);
+  assert.ok(await t.$$eval(".search-hit", els => els.length) > 0);
+  assert.equal(await t.$eval("#facet-proto", e => e.value), "smb");
+  await t.close();
+});
+
+test("exact command search navigates directly to the step", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await typeQuery(t, 'cmd:"nmap -sCV -p139,445 <TARGET_IP>"');
+  const hits = await t.$$eval(".search-hit", els => els.map(e => e.innerText));
+  assert.ok(hits.length >= 1);
+  assert.match(hits[0], /Confirm SMB and grab the version/);
+  await t.click(".search-hit");
+  await wait(350);
+  assert.equal(await t.evaluate(() => location.hash), "#/p/smb");
+  assert.equal(await t.evaluate(() => !!document.getElementById("smb-01")), true);
+  assert.equal(await t.$eval("#smb-01", e => e.classList.contains("flash")), true);
+  await t.close();
+});
+
+test("recent searches and frequent commands are sanitised before persistence", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => localStorage.clear());
+  await t.reload({ waitUntil: "networkidle0" });
+  await t.click("#openInputs");
+  await t.waitForSelector("#remember");
+  await t.click("#remember");
+  await t.click("#closeInputs");
+
+  await typeQuery(t, '"Summer2026!SuperSecret"');
+  await t.focus("#search");
+  await t.keyboard.press("Enter");
+  await typeQuery(t, "tool:nmap");
+  await t.focus("#search");
+  await t.keyboard.press("Enter");
+
+  await t.evaluate(() => { location.hash = "#/p/smb"; });
+  await wait(350);
+  await t.waitForSelector(".code-block .copy-btn");
+  await t.click(".code-block .copy-btn");
+  await wait(200);
+
+  await typeQuery(t, "");
+  await t.click("#search");
+  await wait(120);
+  const suggestions = await t.$eval("#searchSuggest", e => e.innerText);
+  assert.match(suggestions, /recent searches/i);
+  assert.match(suggestions, /tool:nmap/);
+  assert.match(suggestions, /frequent commands/i);
+  assert.match(suggestions, /nmap -sCV/);
+  assert.doesNotMatch(suggestions, /Summer2026/);
+
+  const stored = await t.evaluate(() => localStorage.getItem("oscp.search") || "");
+  assert.match(stored, /tool:nmap/);
+  assert.match(stored, /nmap -sCV/);
+  assert.doesNotMatch(stored, /Summer2026/);
+  await t.close();
+});
+
+test("quick access favorites and notes persist only with opt-in", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => localStorage.clear());
+  await t.reload({ waitUntil: "networkidle0" });
+  await t.evaluate(() => { location.hash = "#/p/smb"; });
+  await wait(350);
+  await t.waitForSelector(".step .step-fav");
+
+  await t.click(".step .step-fav");
+  assert.equal(await t.$eval(".step .step-fav", e => e.textContent), "★");
+  assert.equal(await t.evaluate(() => localStorage.getItem("oscp.manage")), null);
+
+  await t.click("#openInputs");
+  await t.waitForSelector("#remember");
+  await t.click("#remember");
+  await t.click("#closeInputs");
+  await wait(100);
+  let stored = await t.evaluate(() => localStorage.getItem("oscp.manage") || "");
+  assert.match(stored, /smb-01/);
+
+  await t.click(".step .step-note");
+  await t.waitForSelector("#noteEditor");
+  await t.$eval("#noteEditor", (e, v) => { e.value = v; }, "password=Summer2026! next");
+  await t.click("#saveNote");
+  await wait(120);
+  stored = await t.evaluate(() => localStorage.getItem("oscp.manage") || "");
+  assert.match(stored, /password=\[redacted\]/);
+  assert.doesNotMatch(stored, /Summer2026/);
+
+  await t.click("#closeQuick");
+  assert.equal(await t.$eval("#quickPanel", e => e.hidden), true);
+  await t.click("#openQuick");
+  await t.click('[data-tab="notes"]');
+  await wait(120);
+  assert.match(await t.$eval("#noteEditor", e => e.value), /password=\[redacted\]/);
+  await t.close();
+});
+
+test("custom commands are sanitised, copied and recorded in history", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => localStorage.clear());
+  await t.reload({ waitUntil: "networkidle0" });
+  await t.click("#openInputs");
+  await t.waitForSelector("#remember");
+  await t.click("#remember");
+  await t.click("#closeInputs");
+
+  await t.click("#openQuick");
+  await t.waitForSelector('[data-tab="custom"]');
+  await t.click('[data-tab="custom"]');
+  await t.waitForSelector("#customTitle");
+  await t.$eval("#customTitle", (e, v) => { e.value = v; }, "My check");
+  await t.$eval("#customCode", (e, v) => { e.value = v; }, "password=Summer2026! whoami");
+  await t.click("#addCustom");
+  await wait(120);
+  assert.match(await t.$eval("#quickBody", e => e.innerText), /My check/);
+  const stored = await t.evaluate(() => localStorage.getItem("oscp.manage") || "");
+  assert.match(stored, /My check/);
+  assert.doesNotMatch(stored, /Summer2026/);
+
+  await t.click(".quick-item .btn.small");
+  await wait(150);
+  await t.click('[data-tab="history"]');
+  await wait(120);
+  assert.match(await t.$eval("#quickBody", e => e.innerText), /password=/);
+  await t.close();
+});
+
+test("turning opt-in off clears quick-access metadata", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => localStorage.clear());
+  await t.reload({ waitUntil: "networkidle0" });
+  await t.evaluate(() => { location.hash = "#/p/smb"; });
+  await wait(350);
+  await t.waitForSelector(".step .step-fav");
+
+  await t.click("#openInputs");
+  await t.waitForSelector("#remember");
+  await t.click("#remember");
+  await t.click("#closeInputs");
+  await t.click(".step .step-fav");
+  await wait(100);
+  assert.ok(await t.evaluate(() => localStorage.getItem("oscp.manage")));
+
+  await t.click("#openInputs");
+  await t.waitForSelector("#remember");
+  await t.click("#remember");
+  await t.click("#closeInputs");
+  await wait(100);
+  assert.equal(await t.evaluate(() => localStorage.getItem("oscp.manage")), null);
+  assert.equal(await t.$eval(".step .step-fav", e => e.textContent), "☆");
+  await t.close();
+});
+
+test("machine workspace tracks step progress and survives reload with opt-in", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => localStorage.clear());
+  await t.reload({ waitUntil: "networkidle0" });
+  await t.evaluate(() => { location.hash = "#/p/smb"; });
+  await wait(350);
+  await t.waitForSelector("#openMachines");
+
+  await t.click("#openMachines");
+  await t.waitForSelector("#machineName");
+  await t.$eval("#machineName", (e, v) => { e.value = v; }, "DC01");
+  await t.$eval("#machineHost", (e, v) => { e.value = v; }, "10.10.10.10");
+  await t.$eval("#machineRole", (e, v) => { e.value = v; }, "AD DC");
+  await t.click("#addMachine");
+  await wait(120);
+  assert.match(await t.$eval("#machineChip", e => e.innerText), /DC01/);
+  assert.equal(await t.evaluate(() => localStorage.getItem("oscp.machine")), null);
+
+  await t.click("#closeQuick");
+  await t.click(".step .step-done");
+  await wait(120);
+  assert.equal(await t.$eval(".step .step-done", e => e.textContent), "✓");
+  assert.match(await t.$eval("#machineChip", e => e.innerText), /1/);
+
+  await t.click("#openInputs");
+  await t.waitForSelector("#remember");
+  await t.click("#remember");
+  await t.click("#closeInputs");
+  await wait(120);
+  const stored = await t.evaluate(() => localStorage.getItem("oscp.machine") || "");
+  assert.match(stored, /smb-01/);
+
+  await t.reload({ waitUntil: "networkidle0" });
+  await wait(350);
+  assert.match(await t.$eval("#machineChip", e => e.innerText), /DC01/);
+  assert.equal(await t.$eval(".step .step-done", e => e.textContent), "✓");
+  await t.close();
+});
+
+test("machine notes are sanitised and the host can prime TARGET_IP", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => localStorage.clear());
+  await t.reload({ waitUntil: "networkidle0" });
+  await t.evaluate(() => { location.hash = "#/p/smb"; });
+  await wait(350);
+  await t.click("#openInputs");
+  await t.waitForSelector("#remember");
+  await t.click("#remember");
+  await t.click("#closeInputs");
+
+  await t.click("#openMachines");
+  await t.waitForSelector("#machineName");
+  await t.$eval("#machineName", (e, v) => { e.value = v; }, "WS01");
+  await t.$eval("#machineHost", (e, v) => { e.value = v; }, "10.10.10.20");
+  await t.click("#addMachine");
+  await wait(120);
+  await t.$eval("#machineEditNotes", (e, v) => { e.value = v; }, "password=Summer2026! next");
+  await t.click("#saveMachine");
+  await wait(120);
+  const stored = await t.evaluate(() => localStorage.getItem("oscp.machine") || "");
+  assert.match(stored, /password=\[redacted\]/);
+  assert.doesNotMatch(stored, /Summer2026/);
+
+  await t.click("#useMachineHost");
+  await wait(150);
+  assert.equal(await t.$eval("#pin-TARGET_IP", e => e.value), "10.10.10.20");
+  assert.match(await t.$eval("#smb-01 code", e => e.textContent), /10\.10\.10\.20/);
+  await t.close();
+});
+
+test("turning opt-in off clears the machine workspace", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => localStorage.clear());
+  await t.reload({ waitUntil: "networkidle0" });
+  await t.evaluate(() => { location.hash = "#/p/smb"; });
+  await wait(350);
+  await t.click("#openInputs");
+  await t.waitForSelector("#remember");
+  await t.click("#remember");
+  await t.click("#closeInputs");
+  await t.click("#openMachines");
+  await t.waitForSelector("#machineName");
+  await t.$eval("#machineName", (e, v) => { e.value = v; }, "DC01");
+  await t.click("#addMachine");
+  await wait(100);
+  await t.click("#closeQuick");
+  assert.ok(await t.evaluate(() => localStorage.getItem("oscp.machine")));
+
+  await t.click("#openInputs");
+  await t.waitForSelector("#remember");
+  await t.click("#remember");
+  await t.click("#closeInputs");
+  await wait(120);
+  assert.equal(await t.evaluate(() => localStorage.getItem("oscp.machine")), null);
+  assert.match(await t.$eval("#machineChip", e => e.innerText), /No machine/);
+  assert.equal(await t.$eval(".step .step-done", e => e.textContent), "○");
+  await t.close();
+});
+
+test("guided mode walks the service one step at a time using handbook prompts", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.waitForSelector("#guideToggle");
+  await t.click("#guideToggle");
+  await t.waitForSelector("#guideNext");
+
+  assert.match(await t.$eval("h1", e => e.textContent), /step 1 of \d+/);
+  assert.equal(await t.evaluate(() => !!document.getElementById("guide-smb-01")), true);
+  const labels = await t.$$eval(".guide-fields dt", els => els.map(e => e.textContent));
+  assert.ok(labels.includes("Look for"));
+  assert.ok(labels.includes("Decision"));
+  assert.ok(labels.includes("Next"));
+  assert.match(await t.$eval(".guide-step .code-block code", e => e.textContent), /nmap/);
+
+  await t.click("#guideNext");
+  await wait(120);
+  assert.match(await t.$eval("h1", e => e.textContent), /step 2 of \d+/);
+  assert.equal(await t.evaluate(() => !!document.getElementById("guide-smb-02")), true);
+  await t.click("#guidePrev");
+  await wait(120);
+  assert.match(await t.$eval("h1", e => e.textContent), /step 1 of \d+/);
+
+  await t.keyboard.press("ArrowRight");
+  await wait(120);
+  assert.match(await t.$eval("h1", e => e.textContent), /step 2 of \d+/);
+  await t.keyboard.press("ArrowLeft");
+  await wait(120);
+  assert.match(await t.$eval("h1", e => e.textContent), /step 1 of \d+/);
+
+  await t.click("#guideExit");
+  await wait(120);
+  assert.equal(await t.evaluate(() => !!document.getElementById("guideNext")), false);
+  assert.equal(await t.evaluate(() => !!document.getElementById("pageTitle")), true);
+  await t.close();
+});
+
+test("guided mode uses machine progress and auto-advances on done", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => localStorage.clear());
+  await t.reload({ waitUntil: "networkidle0" });
+  await t.click("#openInputs");
+  await t.waitForSelector("#remember");
+  await t.click("#remember");
+  await t.click("#closeInputs");
+  await t.click("#openMachines");
+  await t.waitForSelector("#machineName");
+  await t.$eval("#machineName", (e, v) => { e.value = v; }, "DC01");
+  await t.click("#addMachine");
+  await wait(120);
+  await t.click("#closeQuick");
+
+  await t.click("#guideToggle");
+  await t.waitForSelector("#guideDone");
+  assert.match(await t.$eval("#machineChip", e => e.innerText), /0/);
+  await t.click("#guideDone");
+  await wait(150);
+  assert.match(await t.$eval("h1", e => e.textContent), /step 2 of \d+/);
+  assert.match(await t.$eval("#machineChip", e => e.innerText), /1/);
+
+  await t.click("#guidePrev");
+  await wait(120);
+  assert.match(await t.$eval("#guideDone", e => e.textContent), /Done — undo/);
+  await t.click("#guideDone");
+  await wait(120);
+  assert.match(await t.$eval("h1", e => e.textContent), /step 1 of \d+/);
+  assert.match(await t.$eval("#machineChip", e => e.innerText), /0/);
+  await t.close();
+});
+
+test("searching exits guided mode instead of mixing two views", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.waitForSelector("#guideToggle");
+  await t.click("#guideToggle");
+  await t.waitForSelector("#guideNext");
+  await typeQuery(t, "tool:nmap");
+  await wait(120);
+  assert.equal(await t.evaluate(() => !!document.getElementById("guideNext")), false);
+  assert.match(await t.$eval("h1", e => e.textContent), /Results for/);
+  await t.close();
+});
+
+test("evidence attaches to a machine, shows on its step and survives reload with opt-in", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => localStorage.clear());
+  await t.reload({ waitUntil: "networkidle0" });
+  await t.evaluate(() => { location.hash = "#/p/smb"; });
+  await wait(350);
+
+  await t.click("#openInputs");
+  await t.waitForSelector("#remember");
+  await t.click("#remember");
+  await t.click("#closeInputs");
+  await t.click("#openMachines");
+  await t.waitForSelector("#machineName");
+  await t.$eval("#machineName", (e, v) => { e.value = v; }, "DC01");
+  await t.click("#addMachine");
+  await wait(120);
+  await t.click("#closeQuick");
+
+  await t.click(".step .step-evidence");
+  await t.waitForSelector("#evidenceStep");
+  assert.equal(await t.$eval("#evidenceStep", e => e.value), "smb-01");
+  await t.$eval("#evidenceType", e => { e.value = "result"; });
+  await t.$eval("#evidenceDetail", (e, v) => { e.value = v; }, "Share list returned two entries");
+  await t.click("#addEvidence");
+  await wait(150);
+
+  assert.match(await t.$eval(".step .step-evidence", e => e.textContent), /▣1/);
+  const stored = await t.evaluate(() => localStorage.getItem("oscp.evidence") || "");
+  assert.match(stored, /Share list returned two entries/);
+  assert.match(stored, /DC01|m-[a-z0-9-]+/);
+  assert.equal(await t.evaluate(() => JSON.parse(localStorage.getItem("oscp.evidence") || "{}").records[0].stepId), "smb-01");
+
+  await t.click("#closeQuick");
+  await t.reload({ waitUntil: "networkidle0" });
+  await wait(350);
+  assert.match(await t.$eval("#machineChip", e => e.innerText), /DC01/);
+  assert.match(await t.$eval(".step .step-evidence", e => e.textContent), /▣1/);
+  await t.close();
+});
+
+test("evidence redacts secrets before storage and does not change step status", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => localStorage.clear());
+  await t.reload({ waitUntil: "networkidle0" });
+  await t.evaluate(() => { location.hash = "#/p/smb"; });
+  await wait(350);
+
+  const before = await t.$eval(".step .badge.b-run + .badge", e => e.textContent);
+  await t.click("#openInputs");
+  await t.waitForSelector("#remember");
+  await t.click("#remember");
+  await t.click("#closeInputs");
+  await t.click("#openMachines");
+  await t.waitForSelector("#machineName");
+  await t.$eval("#machineName", (e, v) => { e.value = v; }, "WS01");
+  await t.click("#addMachine");
+  await wait(120);
+  await t.click("#closeQuick");
+
+  await t.click(".step .step-evidence");
+  await t.waitForSelector("#evidenceDetail");
+  await t.$eval("#evidenceDetail", (e, v) => {
+    e.value = v;
+  }, "password=Summer2026! token=abcdef1234567890 hash=AABBCCDDEEFF00112233445566778899 Authorization: Bearer secretvalue");
+  await t.click("#addEvidence");
+  await wait(150);
+
+  const stored = await t.evaluate(() => localStorage.getItem("oscp.evidence") || "");
+  assert.doesNotMatch(stored, /Summer2026/);
+  assert.doesNotMatch(stored, /AABBCC/);
+  assert.doesNotMatch(stored, /Bearer secretvalue/i);
+  assert.match(stored, /\[redacted\]/);
+  assert.equal(await t.$eval(".step .badge.b-run + .badge", e => e.textContent), before);
+  await t.close();
+});
+
+test("evidence without a machine stays in session and opt-out clears stored records", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => localStorage.clear());
+  await t.reload({ waitUntil: "networkidle0" });
+  await t.evaluate(() => { location.hash = "#/p/smb"; });
+  await wait(350);
+
+  await t.click(".step .step-evidence");
+  await t.waitForSelector("#evidenceDetail");
+  await t.$eval("#evidenceDetail", (e, v) => { e.value = v; }, "Session note only");
+  await t.click("#addEvidence");
+  await wait(120);
+  assert.match(await t.$eval(".step .step-evidence", e => e.textContent), /▣1/);
+  assert.equal(await t.evaluate(() => localStorage.getItem("oscp.evidence")), null);
+
+  await t.click("#closeQuick");
+  await t.click("#openInputs");
+  await t.waitForSelector("#remember");
+  await t.click("#remember");
+  await t.click("#closeInputs");
+  await t.click("#openMachines");
+  await t.waitForSelector("#machineName");
+  await t.$eval("#machineName", (e, v) => { e.value = v; }, "DC01");
+  await t.click("#addMachine");
+  await wait(120);
+  await t.click("#closeQuick");
+  await t.click(".step .step-evidence");
+  await t.waitForSelector("#evidenceDetail");
+  await t.$eval("#evidenceDetail", (e, v) => { e.value = v; }, "Persisted note");
+  await t.click("#addEvidence");
+  await wait(120);
+  assert.ok(await t.evaluate(() => localStorage.getItem("oscp.evidence")));
+
+  await t.click("#closeQuick");
+  await t.click("#openInputs");
+  await t.waitForSelector("#remember");
+  await t.click("#remember");
+  await t.click("#closeInputs");
+  await wait(120);
+  assert.equal(await t.evaluate(() => localStorage.getItem("oscp.evidence")), null);
+  assert.equal(await t.$eval(".step .step-evidence", e => e.textContent), "▣");
+  await t.close();
+});
+
+test("keyboard shortcuts expose help and open panels outside fields", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => { document.activeElement?.blur?.(); });
+
+  await t.keyboard.type("?");
+  await t.waitForSelector("#shortcutsDialog[open]");
+  assert.match(await t.$eval("#shortcutsDialog", e => e.innerText), /Focus search/);
+  await t.keyboard.press("Escape");
+  await wait(100);
+  assert.equal(await t.evaluate(() => document.getElementById("shortcutsDialog").open), false);
+
+  await t.keyboard.press("m");
+  await wait(100);
+  assert.equal(await t.evaluate(() => !document.getElementById("quickPanel").hidden), true);
+  await t.waitForSelector("#machineName");
+  await t.keyboard.press("Escape");
+  await wait(100);
+  assert.equal(await t.evaluate(() => document.getElementById("quickPanel").hidden), true);
+
+  await t.keyboard.press("i");
+  await wait(100);
+  assert.equal(await t.evaluate(() => !document.getElementById("drawer").hidden), true);
+  await t.waitForSelector("#remember");
+  await t.keyboard.press("Escape");
+  await wait(100);
+  assert.equal(await t.evaluate(() => document.getElementById("drawer").hidden), true);
+  await t.close();
+});
+
+test("closing Quick access returns focus to the button that opened it", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => { location.hash = "#/p/smb"; });
+  await wait(350);
+  await t.click(".step .step-evidence");
+  await t.waitForSelector("#quickPanel:not([hidden])");
+  await t.keyboard.press("Escape");
+  await wait(100);
+  assert.match(await t.evaluate(() => document.activeElement.className), /step-evidence/);
+  await t.close();
+});
+
+test("search suggestions can be selected with ArrowDown and Enter", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem("oscp.remember", "1");
+    localStorage.setItem("oscp.search", JSON.stringify({ recent: ["tool:nmap"], frequent: {} }));
+  });
+  await t.reload({ waitUntil: "networkidle0" });
+  await t.focus("#search");
+  await t.waitForSelector(".suggest-item");
+  assert.match(await t.$eval(".suggest-item", e => e.textContent), /tool:nmap/);
+
+  await t.keyboard.press("ArrowDown");
+  await wait(80);
+  assert.equal(await t.$eval(".suggest-item.active", e => e.textContent), "tool:nmap");
+  await t.keyboard.press("Enter");
+  await wait(200);
+  assert.equal(await t.$eval("#search", e => e.value), "tool:nmap");
+  assert.match(await t.$eval("h1", e => e.textContent), /Results for/);
+  await t.close();
+});
+
+test("service shortcuts remain visible while reading a long page", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => { location.hash = "#/p/smb"; });
+  await wait(350);
+  assert.equal(await t.$eval("#serviceBar", e => getComputedStyle(e).position), "sticky");
+  await t.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await wait(180);
+  const state = await t.$eval("#serviceBar", e => ({
+    top: e.getBoundingClientRect().top,
+    bar: parseFloat(document.documentElement.style.getPropertyValue("--topbar-h") || "0")
+  }));
+  assert.ok(state.top >= 0 && state.top <= state.bar + 2, `service bar top ${state.top}, topbar ${state.bar}`);
+  await t.close();
+});
+
+test("pivoting page keeps 75 stable steps and exposes its reference sections", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.goto(`${BASE}#/p/tunneling`, { waitUntil: "networkidle0" });
+  await t.waitForSelector("#tunneling-01");
+
+  const ids = await t.$$eval(".step", els => els.map(e => e.id));
+  assert.equal(ids.length, 75);
+  assert.equal(ids[0], "tunneling-12");
+  assert.equal(ids[ids.length - 1], "tunneling-75");
+
+  const chips = await t.$$eval(".section-nav .section-chip", els => els.map(e => e.textContent.trim()));
+  for (const label of [
+    "1. Quick Pivoting Decision Tree", "13. Troubleshooting", "15. Quick Reference Table"
+  ]) assert.ok(chips.includes(label), `${label} missing from ${chips.join(" | ")}`);
+
+  const fieldMap = await t.$eval("#tunneling-01 .fields", dl => {
+    const out = {};
+    const nodes = [...dl.children];
+    for (let i = 0; i < nodes.length; i += 2) out[nodes[i].textContent] = nodes[i + 1].textContent;
+    return out;
+  });
+  assert.ok("Initiator" in fieldMap, Object.keys(fieldMap).join(" | "));
+  assert.match(fieldMap.Initiator, /PIVOT_IP/);
+  assert.doesNotMatch(fieldMap.Prerequisites, /Initiator/);
+
+  await t.click("#openInputs");
+  await t.waitForSelector("#drawerBody .drawer-group");
+  const used = await t.$eval("#drawerBody", e => e.innerText);
+  assert.match(used, /used on this view/i);
+  assert.match(used, /<SOCKS_PORT>/);
+  assert.match(used, /<INTERNAL_SUBNET>/);
+  await t.close();
 });

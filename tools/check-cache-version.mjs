@@ -32,6 +32,11 @@ const TRACKED = [
   "assets/app.css",
   "assets/app.js",
   "assets/engine.js",
+  "assets/search.js",
+  "assets/manage.js",
+  "assets/machines.js",
+  "assets/guide.js",
+  "assets/evidence.js",
   "manifest.webmanifest",
   "icons/icon.svg"
 ];

@@ -1,0 +1,31 @@
+OSCP Cheat Sheet — architecture upgrade baseline
+Date: 2026-11-29
+git HEAD: 7b8d169853fecdecd33094d13d133cfa99578b1d
+
+Baseline dataset:
+pages=25 steps=398 commands=420 variables=58 tools=107 warnings=3
+
+SHA256 of snapshotted files:
+c4e96deb51f7188c6f928f6fa2a03edceb86256989ffe7aabc785785596ca222  ./assets/app.css
+0635ed081930789dc245c026844105fb775be3b2b764b63b8745f565eec2a528  ./assets/app.js
+cf6cf23d7ecdd59da512fdd8ae49391658d41cc81e1ca487745af79654a2660d  ./assets/engine.js
+ecf2e3e81816fc375b086c1393863ae1b99674916826d5938588d905ce2b95a1  ./content/raw/tunneling.html
+063de3775e6494c288c6dc1ff2bbd1feb5642f5141f1685f7aeb9f56ef0f1537  ./content/step-ids.json
+a99fc6738982b6fc42decd0007ff5a0128cffe5acd3b0afc2dbce8cdda45a3ee  ./content/tool-registry.json
+f3fd6d272e5eec21e193de2595e5ec2b003ac88ac4feb4eeaac821bb521e69c2  ./data/commands.json
+e2ae1e9e0c789f16ddb37650191a43aee7211cb5242cf6e424601183637873d3  ./data/meta.json
+5ab82a2b9048adec6e44e4b83798e869d7b2ac2b2b3699f1cd21198a555e1f27  ./data/tools.json
+3f47b5a07709bcde2ba7df8bf1ccd12ba843ab1b13eee79f3767b6c74c7ae042  ./data/variables.json
+104b5e4e1194ccfab17561fd73e5e643c515a8acea6264a68c17ffecdcba0a2b  ./index.html
+9c4b0c9728a172421ee4e1918f0e8345cbfa34dae655ae4206292aa8d0d3646f  ./README.md
+2f2863be67cdb40f2e0942c574cdc2fc6b148a668b190c91abfe6b5b8584f652  ./sw.js
+61c7e4573e9b50782a7653b0f59137e287c6c2c3f5e189467fcf20a9bc27f5f7  ./tests/ad-page.test.mjs
+deb0aacc3b1a3d2fa53d31547f14b62b0e7eb899b52e4b8392a52d510faa5149  ./tests/audit-regression.test.mjs
+696dd994ac69322a862a9a86f4a6f803cfcc51e46e628effdee2577fe334b4e0  ./tests/browser.test.mjs
+4ab17a157f5ab32fbb00208aa19ec2f24e3179780cd5b7b5b64b2c75b717574c  ./tests/bundle.test.mjs
+d4320527983271dc4222ca9263070f4ea3668a1b2b54332dc11c5f0a6aab18d8  ./tests/data.test.mjs
+daedf12299be30f6ca13babec1b030807c6b04dd37c490bdc325a4979d1266b8  ./tests/engine.test.mjs
+2f0f860c5c8f915960f38c5b6248bcdb6a0eb6b15013aebb5f6d46118ac25edb  ./tools/build-ad-page.mjs
+aa604c41870d25e9761790c6b601803851436306894ecd946710a0b42aeca2f9  ./tools/bundle.mjs
+88cc83682cd81617997f48b844c5e9bb268c0cf3db7a3030e5ad33aee9c41161  ./tools/parse.mjs
+e0952024128d1df8e04a1fd3ec087459368621f695e4b5687dc9cddd735028c8  ./tools/validate.mjs

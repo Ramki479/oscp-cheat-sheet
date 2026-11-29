@@ -1,0 +1,144 @@
+Phase 1 final verification 2026-11-29T22:33:52+05:30
+--- npm run build ---
+npm notice run oscp-cheat-sheet@1.0.0 build
+npm notice run node tools/parse.mjs && node tools/build-ad-page.mjs && node tools/bundle.mjs
+pages: 25
+steps: 398
+commands: 420
+variables: 58
+warnings: 3
+report: /home/ramki/oscp-cheat-sheet/tools/parse-report.txt
+ad-page: ad-enumeration.html — 37 steps, 43 commands, 17 tools, 9 categories, 71.7 KiB
+bundle: build/ ready — 12 files, 1002.4 KiB
+--- npm run validate ---
+npm notice run oscp-cheat-sheet@1.0.0 validate
+npm notice run node tools/validate.mjs
+pages: 25
+steps: 398
+commands: 420
+variables: 58
+command tokens: 59
+statuses: {"Syntax Checked":257,"Documented":130,"Environment Dependent":11}
+extraction warnings: 3
+OK
+--- npm run check:cache (worktree vs HEAD) ---
+npm notice run oscp-cheat-sheet@1.0.0 check:cache
+npm notice run node tools/check-cache-version.mjs
+check:cache — changed: data/variables.json, assets/app.css, assets/app.js, assets/engine.js; VERSION oscp-cheat-v11 → oscp-cheat-v12
+--- npm test ---
+npm notice run oscp-cheat-sheet@1.0.0 test
+npm notice run node --test tests/*.test.mjs
+✔ page is one self-contained file (968.541025ms)
+✔ every selected step resolves and the page carries the full set (3.724124ms)
+✔ scope stays discovery-only (1.557314ms)
+✔ every step states what to look for, or ships notes/tables instead (0.933217ms)
+✔ status labels are carried, and nothing claims lab validation (13.174308ms)
+✔ commands only use tokens the page can fill (5.55165ms)
+✔ renders every step with a copy button, and no console errors (343.827092ms)
+✔ values substitute exactly, leaving unknown tokens intact (486.438461ms)
+✔ copy carries the rendered command, never the template (28.745571ms)
+✔ tool chips and search narrow the list, and reset (331.284138ms)
+✔ reload keeps the target but never the password (218.8236ms)
+✔ every source code fence survives into the dataset byte-for-byte (9.381174ms)
+✔ shell redirections and angle-bracket placeholders are preserved verbatim (1.727191ms)
+✔ machine notes keep their template commands instead of empty blocks (0.574515ms)
+✔ page-level blockquotes and provenance notes stay out of step fields (1.716568ms)
+✔ cross-references point at steps and pages that exist (1.618863ms)
+✔ service views without sidebar pages are reachable from the chip row (0.670086ms)
+✔ AUD-12: the FTP script step separates confirmed, denied and inconclusive results (0.256771ms)
+✔ AUD-13: the GenericAll step has an action and points back to the reset step (0.275893ms)
+✔ AUD-14: every flagged tool has name, executable, package, privileges and compatibility (1.007411ms)
+✔ AUD-14: steps that need an uncommon tool say so and offer a way forward (0.484063ms)
+✔ AUD-17: filename placeholders and horizontal rules survive the export (0.34528ms)
+✔ AUD-18: PowerShell cmdlets are never labelled cmd (0.615229ms)
+✔ verification status uses the five-level vocabulary everywhere (0.618619ms)
+✔ the generated tool reference lists every tool and all five statuses (1.128005ms)
+✔ page structure: brand, 25 nav pages, default SMB service view (2633.840186ms)
+✔ layout: split header, fixed sidebar and centered content container (2509.173225ms)
+✔ variables propagate into commands and clear the missing banner (622.649206ms)
+✔ copy copies the rendered command, not the template (650.134706ms)
+✔ inputs drawer edits a variable used by the page (472.980175ms)
+✔ pinned IP and domain inputs reject malformed values (2308.193689ms)
+✔ priority filter narrows the visible steps (398.691881ms)
+✔ search finds steps and navigates to the source page (569.987935ms)
+✔ quick navigation chips scroll a section below the fixed header (3314.039698ms)
+✔ SSH page shows the ordered decision workflow and key-connect step (1676.958835ms)
+✔ Bleeding Edge page renders 23 ordered steps and non-copyable output (1523.237367ms)
+✔ no third-party requests (24.772913ms)
+✔ offline reload works after the first visit (1096.683585ms)
+✔ step titles render as plain text and alternative branches are labelled (1254.124265ms)
+✔ every tagged service is reachable from the chip row (1227.411314ms)
+✔ an unknown in-app hash falls back to a rendered service, not a mismatched page (1203.431304ms)
+✔ unspecified execution context is shown in readable form (1147.917349ms)
+✔ machine notes template keeps its command placeholders (1156.65555ms)
+✔ mobile layout exposes the navigation toggle (1194.252218ms)
+✔ command preview shows rendered text, risks and opt-in safe quoting (1687.321636ms)
+✔ validated inputs announce normalization instead of changing values silently (1649.043078ms)
+✔ bundle step produces the publish directory hosts expect (115.345306ms)
+✔ bundle step keeps sources out of the public directory (0.256597ms)
+✔ bundled shell points at files the bundle actually contains (0.359682ms)
+✔ bundled service worker carries the source cache version (0.281014ms)
+✔ dataset covers all 24 source pages plus the generated tool reference (1.785591ms)
+✔ every page has a title, group and sections (0.253648ms)
+✔ step ids are unique (0.213296ms)
+✔ section ids are unique across every page (0.277455ms)
+✔ Attack Workflow related-pages block is removed (2.167484ms)
+✔ all Notion links and related-pages sections are removed (4.329236ms)
+✔ statuses and priorities stay inside the approved labels (0.366215ms)
+✔ no command is labelled Lab Tested without evidence (0.16121ms)
+✔ commands are non-empty and placeholder-free in structure (0.482415ms)
+✔ every command token has a registry entry (1.020256ms)
+✔ service ids referenced by tags exist (1.586203ms)
+✔ source manifest matches the dataset (0.132305ms)
+✔ value fields and steps survive extraction (0.143102ms)
+✔ SSH workflow is dependency ordered and preserves stable IDs (0.502409ms)
+✔ every SSH command carries extended decision fields (0.201985ms)
+✔ Bleeding Edge page preserves order, terminals and verbatim commands (0.589219ms)
+✔ Bleeding Edge output stays separate from commands and keeps redactions (0.237457ms)
+✔ Bleeding Edge alternatives stay off the primary chain (0.255456ms)
+✔ stable step ID registry covers extracted titles (0.801487ms)
+✔ replaces an exact token (1.598089ms)
+✔ does not replace a prefix inside another token (0.226322ms)
+✔ fills an alias from its canonical value (0.151912ms)
+✔ keeps unresolved placeholders and reports them (0.133487ms)
+✔ treats empty values as missing (0.483832ms)
+✔ preserves special characters verbatim (0.156491ms)
+✔ replaces every occurrence (0.111572ms)
+✔ token validator rejects lowercase and empty names (0.221277ms)
+✔ search is multi-word and case-insensitive (0.519623ms)
+✔ search indexes extended decision fields (0.269402ms)
+✔ priority and status filters compose (0.514609ms)
+✔ service groups only include tagged steps and skip empty pages (0.279006ms)
+✔ findStep walks pages and sections (0.144149ms)
+✔ valueKind reads generated metadata and falls back to token names (0.242843ms)
+✔ validateValue accepts, sanitizes and rejects IPv4 values (0.529848ms)
+✔ validateValue handles CIDR, ports and hostnames (0.586325ms)
+✔ validateValue lowercases domains and rejects malformed ones (0.160241ms)
+✔ detectRisks reports risky substituted values but not template text (1.431972ms)
+✔ quoteForShell is context aware and leaves safe values alone (0.284504ms)
+✔ renderCommand default output is byte-for-byte verbatim (0.23498ms)
+✔ renderCommand escape mode quotes only substituted values and reports changes (0.180135ms)
+✔ empty and malformed values are never silently rewritten (0.08806ms)
+ℹ tests 91
+ℹ suites 0
+ℹ pass 91
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32263.457726
+--- build tree ---
+build/ad-enumeration.html
+build/assets/app.css
+build/assets/app.js
+build/assets/engine.js
+build/data/commands.json
+build/data/meta.json
+build/data/tools.json
+build/data/variables.json
+build/icons/icon.svg
+build/index.html
+build/manifest.webmanifest
+build/sw.js
+--- SW version in build ---
+4:const VERSION = "oscp-cheat-v12";

@@ -271,3 +271,23 @@ test("stable step ID registry covers extracted titles", () => {
     }
   }
 });
+
+test("pivoting library preserves its 75-step structure and exposes Initiator guidance", () => {
+  const page = pages.find(p => p.slug === "tunneling");
+  assert.ok(page);
+  assert.equal(page.stepCount, 75);
+  assert.equal(page.commandCount, 97);
+  assert.equal(page.sections.length, 15);
+
+  const steps = page.sections.flatMap(s => s.blocks.filter(b => b.type === "step"));
+  assert.equal(steps.length, 75);
+  assert.equal(new Set(steps.map(s => s.id)).size, 75);
+  assert.equal(steps[0].id, "tunneling-12");
+  assert.equal(steps[steps.length - 1].id, "tunneling-75");
+
+  const withInitiator = steps.filter(s => s.fields.initiator?.trim());
+  assert.equal(withInitiator.length, 34);
+  for (const step of withInitiator) {
+    assert.doesNotMatch(step.fields.prereqs || "", /Initiator/i, step.id);
+  }
+});

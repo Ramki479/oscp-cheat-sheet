@@ -1,20 +1,60 @@
 import {
   PINNED_VARIABLES, STATUS_ORDER, PRIORITY_ORDER,
-  applyVariables, buildAliasIndex, filterBlocks, searchAll,
-  serviceGroups, serviceCounts, findStep, isValidToken
+  applyVariables, buildAliasIndex, filterBlocks, tokensFromBlocks,
+  serviceGroups, serviceCounts, findStep, isValidToken,
+  valueKind, validateValue, renderCommand
 } from "./engine.js";
+import {
+  buildSearchIndex, searchWithIndex, parseSearchQuery,
+  canonicalKey, canonicalizeFacetValue
+} from "./search.js";
+import {
+  sanitizeSensitiveText, normaliseCustomCommand, normaliseManage,
+  pushLimited, makeCustomId
+} from "./manage.js";
+import {
+  normaliseMachine, normaliseMachines, toggleStepDone as toggleMachineStep,
+  makeMachineId, MACHINE_LIMITS
+} from "./machines.js";
+import {
+  buildGuideSteps, guideProgress, firstGuideIndex,
+  nextGuideIndex, prevGuideIndex
+} from "./guide.js";
+import {
+  EVIDENCE_TYPES, EVIDENCE_LIMITS, makeEvidenceId, normaliseEvidence,
+  normaliseEvidenceState, addEvidenceRecord, evidenceForScope, evidenceCounts
+} from "./evidence.js";
 
 const state = {
-  pages: [], services: [], groups: {}, variables: [], meta: null,
+  pages: [], services: [], groups: {}, variables: [], tools: [], meta: null,
   aliasIndex: {},
+  searchIndex: null,
   values: {},
   custom: [],
   remember: false,
+  recentSearches: [],
+  commandFrequency: {},
+  favorites: [],
+  recentSteps: [],
+  customCommands: [],
+  notes: {},
+  history: [],
+  machines: [],
+  activeMachineId: null,
+  evidence: [],
+  guide: { active: false, key: "", sequence: [], index: 0, sessionDone: [] },
+  quickTab: "favorites",
+  quickNoteId: null,
+  quickEvidenceStep: null,
   route: { type: "service", id: "smb" },
   filters: { priority: "all", status: "all" },
   query: "",
   showAllVars: false,
-  pendingStep: null
+  pendingStep: null,
+  previewSafe: false,
+  suggestIndex: -1,
+  quickOpener: null,
+  drawerOpener: null
 };
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -83,21 +123,63 @@ function toast(message) {
   toast._t = setTimeout(() => t.classList.remove("show"), 1800);
 }
 
+function focusables(root) {
+  if (!root) return [];
+  return [...root.querySelectorAll(
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  )].filter(node => node.getClientRects().length);
+}
+
+function trapFocus(event, root) {
+  if (event.key !== "Tab") return;
+  const nodes = focusables(root);
+  if (!nodes.length) return;
+  const first = nodes[0];
+  const last = nodes[nodes.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+function openShortcuts() {
+  const dialog = $("#shortcutsDialog");
+  if (!dialog) return;
+  hideSearchSuggest();
+  if (!dialog.open) {
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+  }
+  $("#closeShortcuts")?.focus();
+}
+
+function closeShortcuts() {
+  const dialog = $("#shortcutsDialog");
+  if (!dialog?.open) return;
+  if (typeof dialog.close === "function") dialog.close();
+  else dialog.removeAttribute("open");
+}
+
 /* ------------------------------------------------------------------ */
 /* boot                                                                */
 /* ------------------------------------------------------------------ */
 
 async function boot() {
   try {
-    const [cmd, vars, meta] = await Promise.all([
+    const [cmd, vars, tools, meta] = await Promise.all([
       fetch("data/commands.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
       fetch("data/variables.json").then(r => r.json()),
+      fetch("data/tools.json").then(r => r.json()),
       fetch("data/meta.json").then(r => r.json())
     ]);
     state.pages = cmd.pages;
     state.services = cmd.services;
     state.groups = cmd.groups;
     state.variables = vars.variables;
+    state.tools = tools.tools || [];
     state.meta = meta;
   } catch (err) {
     $("#content").replaceChildren(el("div", { class: "empty" },
@@ -109,6 +191,7 @@ async function boot() {
   }
 
   state.aliasIndex = buildAliasIndex(state.variables);
+  state.searchIndex = buildSearchIndex(state.pages, state.tools);
   loadPersisted();
   state.route = parseHash();
   if (!routeExists(state.route)) state.route = { type: "service", id: "smb" };
@@ -181,56 +264,39 @@ function plainTitle(title) {
 /* header                                                              */
 /* ------------------------------------------------------------------ */
 
-const IPV4_OCTET = "(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)";
-const IPV4_RE = new RegExp(`^${IPV4_OCTET}(?:\\.${IPV4_OCTET}){3}$`);
-const DOMAIN_RE = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
+function validationKind(token) {
+  return valueKind(token, state.variables);
+}
 
 function isValidationToken(token) {
-  return token === "DOMAIN" || /_IP$/.test(token);
-}
-
-function sanitizeIPv4(raw) {
-  return raw.replace(/[^\d.]/g, "").slice(0, 64);
-}
-
-function sanitizeDomain(raw) {
-  return raw.trim().replace(/\s+/g, "").replace(/[^A-Za-z0-9.-]/g, "").toLowerCase().slice(0, 253);
+  return !!validationKind(token);
 }
 
 function validateField(token, raw) {
-  if (/_IP$/.test(token)) {
-    const value = sanitizeIPv4(raw);
-    return {
-      value,
-      valid: value === "" || IPV4_RE.test(value),
-      message: "Use a valid IPv4 address, e.g. 10.10.10.10"
-    };
-  }
-  if (token === "DOMAIN") {
-    const value = sanitizeDomain(raw);
-    return {
-      value,
-      valid: value === "" || DOMAIN_RE.test(value),
-      message: "Use a valid domain, e.g. corp.local"
-    };
-  }
-  return { value: raw, valid: true, message: "" };
+  return validateValue(validationKind(token), raw);
 }
 
 function bindFieldValidation(input, error, token, onValue) {
   const apply = () => {
     const result = validateField(token, input.value);
-    if (input.value !== result.value) input.value = result.value;
+    const changed = input.value !== result.value;
+    if (changed) input.value = result.value;
     input.classList.toggle("invalid", !result.valid);
     input.setAttribute("aria-invalid", result.valid ? "false" : "true");
-    if (result.valid) {
-      error.hidden = true;
-      error.textContent = "";
-      input.removeAttribute("aria-describedby");
-    } else {
+    error.classList.toggle("warn", result.valid && changed);
+    if (!result.valid) {
       error.hidden = false;
       error.textContent = result.message;
       input.setAttribute("aria-describedby", error.id);
+    } else if (changed) {
+      // Never rewrite a value without saying so on screen.
+      error.hidden = false;
+      error.textContent = `Normalized to "${result.value || "(empty)"}"`;
+      input.setAttribute("aria-describedby", error.id);
+    } else {
+      error.hidden = true;
+      error.textContent = "";
+      input.removeAttribute("aria-describedby");
     }
     onValue(result.valid ? result.value : "");
   };
@@ -275,7 +341,7 @@ function syncPinned() {
     input.classList.remove("invalid");
     input.setAttribute("aria-invalid", "false");
     const error = input.closest(".pin")?.querySelector(".pin-error");
-    if (error) { error.hidden = true; error.textContent = ""; }
+    if (error) { error.hidden = true; error.textContent = ""; error.classList.remove("warn"); }
     input.removeAttribute("aria-describedby");
   }
 }
@@ -348,7 +414,14 @@ function renderServiceBar() {
   const activeId = state.route.type === "service" ? state.route.id : null;
   bar.replaceChildren(
     el("span", { class: "service-bar-label", text: "Services" }),
-    serviceChips(activeId)
+    serviceChips(activeId),
+    el("button", {
+      class: `btn ghost small guide-toggle${state.guide.active ? " active" : ""}`,
+      type: "button", id: "guideToggle",
+      title: state.guide.active ? "Leave guided mode" : "Walk this view one step at a time",
+      onclick: () => state.guide.active ? exitGuide() : startGuide()
+    }, state.guide.active ? "Exit guide" : "Guide"),
+    machineChip()
   );
 }
 
@@ -357,7 +430,9 @@ function renderMain() {
   const main = $("#content");
   main.replaceChildren();
 
-  if (state.query.trim().length >= 2) {
+  if (syncGuide()) {
+    renderGuide(main);
+  } else if (state.query.trim().length >= 2) {
     renderSearch(main);
   } else if (state.route.type === "service") {
     renderService(main, state.route.id);
@@ -368,8 +443,10 @@ function renderMain() {
   main.append(renderFooter());
   renderSidebarActive();
   updateAllRendered();
+  syncStepControls();
   syncTopbarHeight();
   if (state.pendingStep) {
+    recordRecentStep(state.pendingStep);
     const target = document.getElementById(state.pendingStep);
     state.pendingStep = null;
     if (target) {
@@ -477,8 +554,11 @@ function renderPage(main, slug) {
   // Command pages jump between numbered command sections. Prose/reference pages
   // (and workflow pages with mixed content) expose every section.
   const useAllSections = page.group === "workflow" || page.stepCount === 0;
+  // The pivoting page uses table-only decision/troubleshooting/reference
+  // sections. They have no step IDs, but their section IDs are stable anchors.
   const navEntries = rendered
-    .filter(x => useAllSections || x.blocks.some(b => b.type === "step"))
+    .filter(x => useAllSections || x.blocks.some(b => b.type === "step") ||
+      (page.slug === "tunneling" && x.blocks.some(b => b.type === "table")))
     .map(x => ({ id: x.section.id, label: x.section.rawTitle || x.section.title }));
   const nav = sectionNav(navEntries);
   if (nav) main.append(nav);
@@ -558,6 +638,180 @@ function renderService(main, serviceId) {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* guided enumeration                                                  */
+/* ------------------------------------------------------------------ */
+
+function guideKey() {
+  return `${state.route.type}:${state.route.id}|${state.filters.priority}:${state.filters.status}`;
+}
+
+function guideDoneIds() {
+  return activeMachine()?.done || state.guide.sessionDone;
+}
+
+function guideGroups() {
+  if (state.route.type === "service") {
+    return serviceGroups(state.pages, state.route.id)
+      .flatMap(({ page, groups }) => groups
+        .map(({ section, steps }) => ({ page, section, steps: steps.filter(matchesFilters) })))
+      .filter(g => g.steps.length);
+  }
+  const page = pageBySlug(state.route.id);
+  if (!page) return [];
+  return page.sections.map(section => ({
+    page, section,
+    steps: filterBlocks(section.blocks, { priority: state.filters.priority, status: state.filters.status }, page.title)
+      .filter(b => b.type === "step" && matchesFilters(b))
+  })).filter(g => g.steps.length);
+}
+
+function startGuide() {
+  const sequence = buildGuideSteps(guideGroups());
+  if (!sequence.length) { toast("No steps to guide with these filters"); return; }
+  state.guide = {
+    active: true,
+    key: guideKey(),
+    sequence,
+    index: firstGuideIndex(sequence, guideDoneIds(), state.pendingStep || ""),
+    sessionDone: state.guide.sessionDone
+  };
+  state.pendingStep = null;
+  renderMain();
+  window.scrollTo?.({ top: 0, behavior: "auto" });
+}
+
+function stopGuide() {
+  state.guide.active = false;
+  state.guide.key = "";
+  state.guide.sequence = [];
+  state.guide.index = 0;
+}
+
+function exitGuide() {
+  stopGuide();
+  renderMain();
+}
+
+function syncGuide() {
+  if (!state.guide.active) return false;
+  if (state.query.trim().length >= 2 || state.guide.key !== guideKey() || !state.guide.sequence.length) {
+    stopGuide();
+    return false;
+  }
+  return true;
+}
+
+// Next skips completed steps; Previous always steps back so the last action can
+// be reviewed even after it was marked done.
+function guideMove(direction, skipDone = direction > 0) {
+  const { sequence, index } = state.guide;
+  if (!sequence.length) return;
+  const done = guideDoneIds();
+  state.guide.index = direction < 0
+    ? prevGuideIndex(sequence, index, done, skipDone)
+    : nextGuideIndex(sequence, index, done, skipDone);
+  renderMain();
+  window.scrollTo?.({ top: 0, behavior: "auto" });
+}
+
+function guideMarkDone() {
+  const item = state.guide.sequence[state.guide.index];
+  if (!item) return;
+  const machine = activeMachine();
+  const done = guideDoneIds();
+  const wasDone = done.includes(item.id);
+  if (machine) {
+    toggleStepDone(item.id);
+  } else {
+    state.guide.sessionDone = wasDone
+      ? state.guide.sessionDone.filter(id => id !== item.id)
+      : [...state.guide.sessionDone, item.id];
+  }
+  if (!wasDone) guideMove(1);
+  else renderMain();
+}
+
+function renderGuide(main) {
+  const { sequence, index } = state.guide;
+  const item = sequence[index];
+  if (!item) { exitGuide(); return; }
+  const done = guideDoneIds();
+  const progress = guideProgress(sequence, done);
+  const label = state.route.type === "service" ? serviceLabel(state.route.id) : shortTitle(pageBySlug(state.route.id)?.title || "");
+
+  main.append(el("header", { class: "page-head" },
+    el("div", { class: "page-kicker", text: "Guided enumeration" }),
+    el("h1", {}, `${label} · step ${index + 1} of ${sequence.length}`),
+    el("p", { class: "page-desc", text: "One step at a time, using the handbook’s own look-for, decision and next cues. Commands are the original templates." }),
+    el("div", { class: "page-meta" },
+      el("span", { text: `${progress.done} done` }),
+      el("span", { text: `${progress.remaining} remaining` })
+    )
+  ));
+
+  const bar = el("div", { class: "guide-progress", role: "progressbar",
+    "aria-valuemin": "0", "aria-valuemax": String(sequence.length), "aria-valuenow": String(progress.done) });
+  bar.append(el("span", { style: `width:${sequence.length ? Math.round(progress.done / sequence.length * 100) : 0}%` }));
+  main.append(bar);
+
+  main.append(el("div", { class: "guide-controls" },
+    el("button", { class: "btn ghost small", type: "button", id: "guidePrev", onclick: () => guideMove(-1) }, "← Previous"),
+    el("button", {
+      class: `btn small${done.includes(item.id) ? "" : " primary"}`, type: "button", id: "guideDone",
+      onclick: guideMarkDone
+    }, done.includes(item.id) ? "✓ Done — undo" : "Mark done"),
+    el("button", { class: "btn ghost small", type: "button", id: "guideSkip", onclick: () => guideMove(1, false) }, "Skip"),
+    el("button", { class: "btn small", type: "button", id: "guideNext", onclick: () => guideMove(1) }, "Next →"),
+    el("button", { class: "btn ghost small", type: "button", id: "guideExit", onclick: exitGuide }, "Exit guide")
+  ));
+
+  if (!activeMachine()) {
+    main.append(el("p", { class: "guide-hint muted small" },
+      "Progress is session-only until you select a machine in ",
+      el("button", { class: "inline-link", type: "button", onclick: () => openQuick("machines") }, "Machines"),
+      "."));
+  }
+
+  const card = el("article", { class: "step guide-step", id: `guide-${item.id}`, dataset: { step: item.id } });
+  const isBranch = /^(Alternative|Fallback|Optional)\b/i.test(item.step.title);
+  card.append(el("header", { class: "step-head" },
+    el("span", { class: "step-num", text: item.step.n }),
+    el("h3", { class: "step-title", text: plainTitle(item.step.title) }),
+    el("div", { class: "badges" },
+      el("span", { class: `badge ${priorityClass(item.step.priority)}`, text: item.step.priority }),
+      isBranch ? el("span", { class: "badge b-alt", text: "Alternative" }) : null,
+      el("span", { class: "badge b-run", text: item.step.runOn === "unspecified" ? "Context varies" : item.step.runOn }),
+      el("span", { class: `badge ${statusClass(item.step.status)}`, text: item.step.status })
+    )
+  ));
+
+  if (item.step.commands?.length) {
+    const list = el("div", { class: "code-list" });
+    for (const c of item.step.commands) list.append(codeBlock(c.lang, c.code, item.step.id));
+    card.append(list);
+  }
+
+  const dl = el("dl", { class: "fields guide-fields" });
+  for (const prompt of item.prompts) {
+    dl.append(el("dt", { text: prompt.label }));
+    dl.append(el("dd", {}, inlineNode(prompt.text, { live: true })));
+  }
+  if (item.prompts.length) card.append(dl);
+  card.append(el("div", { class: "guide-source muted small", text: `${shortTitle(item.page.title)} · ${item.section.title} · ${item.step.id}` }));
+  card.append(el("div", { class: "guide-step-actions" },
+    el("button", {
+      class: "btn ghost small", type: "button", id: "guideEvidence",
+      onclick: () => openEvidence(item.step.id)
+    }, `Evidence (${stepEvidenceCount(item.step.id)})`),
+    el("button", {
+      class: "btn ghost small", type: "button", id: "guideOpenStep",
+      onclick: () => navigateToStep(item.page.slug, item.step.id)
+    }, "Open full step →")
+  ));
+  main.append(card);
+}
+
 function scrollToSection(id, chip) {
   const target = document.getElementById(id);
   if (!target) return;
@@ -616,7 +870,7 @@ function renderBlock(block, ctx) {
     case "ul": return el("ul", { class: "prose-list" }, block.items.map(i => el("li", {}, inlineNode(i, { live: true }))));
     case "ol": return el("ol", { class: "prose-list" }, block.items.map(i => el("li", {}, inlineNode(i, { live: true }))));
     case "table": return renderTable(block);
-    case "code": return codeBlock(block.lang, block.code);
+    case "code": return codeBlock(block.lang, block.code, null);
     case "output": return outputBlock(block);
     case "h3": return el("h3", { class: "subhead" }, inlineNode(block.text));
     default: return el("div");
@@ -634,19 +888,69 @@ function renderTable(table) {
   return tbl;
 }
 
-function codeBlock(lang, code) {
+function codeBlock(lang, code, stepId = null) {
+  const shell = lang || "bash";
   const codeEl = el("code", { dataset: { template: code } });
   codeEl.textContent = applyVariables(code, state.values, state.aliasIndex).text;
   const missing = el("div", { class: "missing", hidden: "hidden" });
-  const copy = el("button", { class: "copy-btn", type: "button", onclick: () => copyText(code, missing) }, "Copy");
+  const preview = el("div", { class: "cmd-preview", hidden: "hidden", dataset: { template: code, lang: shell } });
+  const copy = el("button", {
+    class: "copy-btn", type: "button",
+    onclick: () => copyText(code, missing, { stepId, lang: shell })
+  }, "Copy");
+  const previewBtn = el("button", {
+    class: "preview-btn", type: "button", "aria-expanded": "false",
+    "aria-label": "Preview rendered command before copying",
+    onclick: () => togglePreview(previewBtn, preview, code, shell)
+  }, "Preview");
   return el("div", { class: "code-block" },
     el("div", { class: "code-head" },
-      el("span", { class: "lang", text: lang || "bash" }),
+      el("span", { class: "lang", text: shell }),
+      previewBtn,
       copy
     ),
     el("pre", {}, codeEl),
-    missing
+    missing,
+    preview
   );
+}
+
+function togglePreview(button, panel, template, lang) {
+  const open = panel.hidden;
+  panel.hidden = !open;
+  button.setAttribute("aria-expanded", String(open));
+  if (open) renderPreview(panel, template, lang);
+}
+
+function renderPreview(panel, template, lang) {
+  const safe = state.previewSafe;
+  const result = renderCommand(template, state.values, {
+    lang, aliasIndex: state.aliasIndex, escape: safe
+  });
+  const check = el("input", { type: "checkbox" });
+  check.checked = !!safe;
+  check.addEventListener("change", () => {
+    state.previewSafe = check.checked;
+    renderPreview(panel, template, lang);
+  });
+  panel.replaceChildren(
+    el("div", { class: "preview-head" },
+      el("span", { text: "Rendered command preview" }),
+      el("span", { class: "muted small", text: safe ? `Safe quoting · ${lang}` : `Verbatim · ${lang}` })
+    ),
+    el("label", { class: "preview-toggle" }, check, el("span", { text: "Safe quoting (opt-in, preview only)" })),
+    el("pre", { class: "preview-code" }, result.text)
+  );
+  for (const w of result.warnings) panel.append(el("p", { class: "preview-warn", text: w }));
+  for (const r of result.risks) {
+    panel.append(el("p", { class: "preview-risk", text: `Risk in <${r.token}>: ${r.issues.join(", ")}. Default copy inserts the value exactly as provided.` }));
+  }
+  for (const t of result.missing) {
+    panel.append(el("p", { class: "preview-missing", text: `Unresolved <${t}> — fill this variable before copying.` }));
+  }
+  panel.append(el("button", {
+    class: "btn small", type: "button", onclick: () => copyRendered(result.text)
+  }, "Copy this preview"));
 }
 
 // Captured terminal output is evidence, not a command: no copy button, no
@@ -661,7 +965,7 @@ function outputBlock(block) {
   );
 }
 
-async function copyText(template, missingEl) {
+async function copyText(template, missingEl, meta = {}) {
   const { text, missing } = applyVariables(template, state.values, state.aliasIndex);
   try {
     await navigator.clipboard.writeText(text);
@@ -679,6 +983,23 @@ async function copyText(template, missingEl) {
   } else {
     toast("Copied");
   }
+  recordFrequent(template);
+  recordHistory(template, meta.lang || "bash", meta.stepId || meta.customId || "");
+  if (meta.stepId) recordRecentStep(meta.stepId);
+}
+
+async function copyRendered(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = el("textarea", { class: "sr-only" });
+    ta.value = text;
+    document.body.append(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  toast("Copied preview");
 }
 
 function showMissing(node, missing) {
@@ -701,7 +1022,7 @@ function statusClass(s) {
 
 function renderStep(step, ctx) {
   const fields = [
-    ["purpose", "Purpose"], ["prereqs", "Prerequisites"],
+    ["purpose", "Purpose"], ["prereqs", "Prerequisites"], ["initiator", "Initiator"],
     ["lookFor", "Look for"], ["success", "Success path"], ["failure", "Failure path"],
     ["decision", "Decision"], ["next", "Next"],
     ["mistake", "Common mistake"], ["evidence", "Evidence"]
@@ -721,6 +1042,38 @@ function renderStep(step, ctx) {
       el("span", { class: `badge ${statusClass(step.status)}`, title: step.statusRaw || step.status, text: step.status })
     )
   );
+  const machine = activeMachine();
+  const isDone = !!machine?.done.includes(step.id);
+  const actions = el("div", { class: "step-actions" },
+    el("button", {
+      class: `icon-btn step-done${isDone ? " active" : ""}`, type: "button",
+      title: machine
+        ? (isDone ? `Mark not done on ${machine.name}` : `Mark done on ${machine.name}`)
+        : "Select a machine first",
+      "aria-label": `Done ${step.id}`,
+      onclick: () => toggleStepDone(step.id)
+    }, isDone ? "✓" : "○"),
+    el("button", {
+      class: "icon-btn step-fav", type: "button",
+      title: state.favorites.includes(step.id) ? "Remove from favorites" : "Add to favorites",
+      "aria-label": `Favorite ${step.id}`,
+      onclick: () => toggleFavorite(step.id)
+    }, state.favorites.includes(step.id) ? "★" : "☆"),
+    el("button", {
+      class: "icon-btn step-note", type: "button",
+      title: state.notes[step.id] ? "Edit your note" : "Add a personal note",
+      "aria-label": `Note for ${step.id}`,
+      onclick: () => { recordRecentStep(step.id); openQuick("notes", step.id); }
+    }, state.notes[step.id] ? "✎•" : "✎"),
+    el("button", {
+      class: `icon-btn step-evidence${stepEvidenceCount(step.id) ? " active" : ""}`, type: "button",
+      title: `Evidence for ${step.id}`,
+      "aria-label": `Evidence for ${step.id}`,
+      onclick: () => openEvidence(step.id)
+    }, stepEvidenceCount(step.id) ? `▣${stepEvidenceCount(step.id)}` : "▣")
+  );
+  head.append(actions);
+
   if (ctx?.page && ctx.showPage !== false && ctx.page.slug !== state.route.id) {
     head.append(el("button", {
       class: "page-link small", type: "button",
@@ -731,7 +1084,7 @@ function renderStep(step, ctx) {
 
   if (step.commands?.length) {
     const list = el("div", { class: "code-list" });
-    for (const c of step.commands) list.append(codeBlock(c.lang, c.code));
+    for (const c of step.commands) list.append(codeBlock(c.lang, c.code, step.id));
     article.append(list);
   }
 
@@ -755,45 +1108,811 @@ function renderStep(step, ctx) {
 /* search                                                              */
 /* ------------------------------------------------------------------ */
 
+const FACET_LABELS = {
+  tool: "Tool", proto: "Protocol", os: "OS", phase: "Attack phase",
+  tech: "Technique", priority: "Priority", status: "Status"
+};
+
+function facetLabel(key, value) {
+  if (key === "os" || key === "phase") {
+    return String(value).replace(/\b\w/g, c => c.toUpperCase());
+  }
+  return String(value);
+}
+
+/** Quote a query value for the parser without breaking on embedded quotes. */
+function queryLiteral(value) {
+  const v = String(value || "").trim();
+  if (!v.includes('"')) return `"${v}"`;
+  if (!v.includes("'")) return `'${v}'`;
+  return v.replace(/["']/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function setSearchValue(value) {
+  const next = String(value || "");
+  $("#search").value = next;
+  state.query = next;
+  hideSearchSuggest();
+  renderMain();
+  rememberSearch(next);
+}
+
+function navigateToStep(pageSlug, stepId) {
+  state.query = "";
+  $("#search").value = "";
+  hideSearchSuggest();
+  state.pendingStep = stepId;
+  // go() re-renders only when the hash is unchanged; otherwise the hashchange
+  // handler renders once. Calling renderMain() here too would consume the
+  // pending highlight before the second render rebuilt the DOM.
+  go({ type: "page", id: pageSlug });
+}
+
+function applyFacet(key, value) {
+  const re = new RegExp(`\\b${key}\\s*:\\s*(?:"[^"]*"|'[^']*'|[^\\s,]+)`, "gi");
+  const cleaned = state.query.replace(re, " ").replace(/\s+/g, " ").trim();
+  const next = value ? `${cleaned} ${key}:"${String(value).replace(/["']/g, "")}"`.trim() : cleaned;
+  setSearchValue(next);
+}
+
+function renderSearchFilters(parsed, facets) {
+  const wrap = el("details", { class: "search-filters" });
+  if (Object.keys(facets).length) wrap.open = true;
+  wrap.append(el("summary", {}, "Advanced filters", el("span", { class: "muted small" }, " — combine with text or quoted phrases")));
+  const grid = el("div", { class: "filter-grid" });
+  for (const key of Object.keys(FACET_LABELS)) {
+    const label = FACET_LABELS[key];
+    const select = el("select", {
+      id: `facet-${key}`,
+      "aria-label": `Filter by ${label.toLowerCase()}`,
+      onchange: e => applyFacet(key, e.target.value)
+    });
+    select.append(el("option", { value: "", text: `All ${label.toLowerCase()}` }));
+    const values = state.searchIndex?.facetValues[key] || [];
+    for (const value of values) {
+      select.append(el("option", { value, text: facetLabel(key, value) }));
+    }
+    const current = canonicalizeFacetValue(key, facets[key]?.[0] || "");
+    if (current && values.includes(current)) select.value = current;
+    grid.append(el("label", { class: "filter-field" },
+      el("span", { text: label }), select
+    ));
+  }
+  wrap.append(grid);
+  wrap.append(el("p", { class: "filter-hint muted small" },
+    "Try tool:nmap, proto:smb, os:windows, phase:pivoting, tech:privesc, cmd:\"nmap -sCV\", or an exact phrase in quotes."
+  ));
+  return wrap;
+}
+
+function suggestionItems() {
+  return [...($("#searchSuggest")?.querySelectorAll(".suggest-item") || [])];
+}
+
+function moveSuggestion(delta) {
+  const items = suggestionItems();
+  if (!items.length) return;
+  state.suggestIndex = (state.suggestIndex + delta + items.length) % items.length;
+  items.forEach((node, i) => node.classList.toggle("active", i === state.suggestIndex));
+  items[state.suggestIndex].scrollIntoView?.({ block: "nearest" });
+}
+
+function activateSuggestion() {
+  const item = suggestionItems()[state.suggestIndex];
+  if (!item) return false;
+  item.click();
+  return true;
+}
+
+function renderSearchSuggest() {
+  const box = $("#searchSuggest");
+  if (!box || !state.searchIndex) return;
+  const parts = [];
+  if (state.recentSearches.length) {
+    const list = el("div", { class: "suggest-group" }, el("div", { class: "suggest-head", text: "Recent searches" }));
+    for (const query of state.recentSearches.slice(0, 5)) {
+      list.append(el("button", {
+        class: "suggest-item", type: "button", title: query,
+        onclick: () => setSearchValue(query)
+      }, el("span", { text: query.length > 64 ? `${query.slice(0, 61)}…` : query })));
+    }
+    parts.push(list);
+  }
+  const frequent = Object.entries(state.commandFrequency).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (frequent.length) {
+    const list = el("div", { class: "suggest-group" }, el("div", { class: "suggest-head", text: "Frequent commands" }));
+    for (const [template, count] of frequent) {
+      list.append(el("button", {
+        class: "suggest-item", type: "button", title: template,
+        onclick: () => setSearchValue(`cmd:${queryLiteral(template)}`)
+      },
+        el("span", { class: "suggest-command", text: template.length > 62 ? `${template.slice(0, 59)}…` : template }),
+        el("span", { class: "suggest-count", text: `×${count}` })
+      ));
+    }
+    parts.push(list);
+  }
+  if (!parts.length) {
+    parts.push(el("div", { class: "suggest-empty", text: "Type 2+ characters, or try tool:nmap / \"smbclient\"." }));
+  }
+  box.replaceChildren(...parts);
+  box.hidden = false;
+  state.suggestIndex = -1;
+  $("#search").setAttribute("aria-expanded", "true");
+}
+
+function hideSearchSuggest() {
+  const box = $("#searchSuggest");
+  if (!box) return;
+  box.hidden = true;
+  state.suggestIndex = -1;
+  $("#search")?.setAttribute("aria-expanded", "false");
+}
+
 function renderSearch(main) {
-  const hits = searchAll(state.pages, state.query);
+  const { results, total, parsed, facets } = searchWithIndex(state.searchIndex, state.query, { limit: 300 });
+  const count = `${total} matching step${total === 1 ? "" : "s"}`;
   main.append(el("header", { class: "page-head" },
     el("div", { class: "page-kicker", text: "Search" }),
     el("h1", {}, `Results for “${state.query}”`),
-    el("p", { class: "page-desc", text: `${hits.length} matching step${hits.length === 1 ? "" : "s"} across ${state.pages.length} pages.` })
+    el("p", { class: "page-desc", text: `${count} across ${state.pages.length} pages${total > results.length ? ` · showing the first ${results.length}` : ""}.` })
   ));
 
-  if (!hits.length) {
-    main.append(el("div", { class: "empty" }, el("p", { text: "No matches. Try a tool name, port, or error message." })));
+  main.append(renderSearchFilters(parsed, facets));
+
+  if (!results.length) {
+    main.append(el("div", { class: "empty" },
+      el("p", { text: "No matches. Try a tool name, port, error message, or a quoted command phrase." }),
+      el("p", { class: "muted small", text: "Examples: tool:nmap proto:smb · phase:privesc os:windows · cmd:\"nmap -sCV\"" })
+    ));
     return;
   }
 
   const list = el("div", { class: "search-results" });
-  for (const { page, section, step } of hits) {
+  for (const hit of results) {
+    const { page, section, step } = hit;
     const first = step.commands?.[0];
     const rendered = first ? applyVariables(first.code, state.values, state.aliasIndex).text : "";
     const preview = rendered.split("\n").slice(0, 2).join("\n");
     list.append(el("button", {
       class: "search-hit", type: "button",
-      onclick: () => {
-        state.query = "";
-        $("#search").value = "";
-        state.pendingStep = step.id;
-        go({ type: "page", id: page.slug });
-        if (location.hash === `#/p/${page.slug}`) renderMain();
-      }
+      onclick: () => navigateToStep(page.slug, step.id)
     },
       el("div", { class: "hit-top" },
         el("span", { class: "hit-page", text: `${page.icon || "📄"} ${shortTitle(page.title)}` }),
         el("span", { class: "badge " + priorityClass(step.priority), text: step.priority }),
-        el("span", { class: "badge " + statusClass(step.status), text: step.status })
+        el("span", { class: "badge " + statusClass(step.status), text: step.status }),
+        hit.reasons.length ? el("span", { class: "hit-reason", text: hit.reasons.slice(0, 2).join(" · ") }) : null
       ),
       el("div", { class: "hit-title", text: `${step.n} · ${step.title}` }),
       preview ? el("pre", { class: "hit-code" }, preview) : null,
-      el("div", { class: "hit-section", text: section.title })
+      el("div", { class: "hit-section", text: section.title }),
+      el("div", { class: "hit-nav muted small", text: "Open step →" })
     ));
   }
   main.append(list);
+}
+
+/* ------------------------------------------------------------------ */
+/* command management + quick access                                   */
+/* ------------------------------------------------------------------ */
+
+const QUICK_TABS = [
+  ["machines", "Machines"], ["evidence", "Evidence"], ["favorites", "Favorites"],
+  ["recent", "Recent"], ["custom", "Custom"], ["notes", "Notes"], ["history", "History"]
+];
+
+function sensitiveValues() {
+  return state.variables.filter(v => v.sensitive && state.values[v.token]).map(v => state.values[v.token]);
+}
+
+function idLabel(id) {
+  const found = findStep(state.pages, id);
+  if (found) {
+    return {
+      label: `${found.step.n} · ${plainTitle(found.step.title)}`,
+      sub: `${shortTitle(found.page.title)} · ${found.step.id}`,
+      page: found.page.slug
+    };
+  }
+  const custom = state.customCommands.find(c => c.id === id);
+  if (custom) return { label: custom.title, sub: `Custom command · ${custom.lang}`, custom };
+  return { label: String(id), sub: "No longer available" };
+}
+
+function navigateId(id) {
+  const info = idLabel(id);
+  closeQuick();
+  if (info.page) navigateToStep(info.page, id);
+  else if (info.custom) setSearchValue(`cmd:${queryLiteral(info.custom.code)}`);
+  else toast("That item is no longer available");
+}
+
+function openQuick(tab = "favorites", noteId = null) {
+  if ($("#quickPanel").hidden) state.quickOpener = document.activeElement;
+  state.quickTab = QUICK_TABS.some(([key]) => key === tab) ? tab : "favorites";
+  if (noteId) {
+    state.quickNoteId = noteId;
+    state.quickTab = "notes";
+  }
+  hideSearchSuggest();
+  $("#quickPanel").hidden = false;
+  $("#quickScrim").hidden = false;
+  document.body.classList.add("drawer-open");
+  $("#openQuick").setAttribute("aria-expanded", "true");
+  renderQuick();
+  $("#closeQuick").focus();
+}
+
+function closeQuick() {
+  if ($("#quickPanel").hidden) return;
+  $("#quickPanel").hidden = true;
+  $("#quickScrim").hidden = true;
+  document.body.classList.remove("drawer-open");
+  $("#openQuick").setAttribute("aria-expanded", "false");
+  const opener = state.quickOpener;
+  state.quickOpener = null;
+  if (opener?.isConnected) opener.focus();
+  else $("#openQuick").focus();
+}
+
+function renderQuickTabs() {
+  const tabs = $("#quickTabs");
+  tabs.replaceChildren(...QUICK_TABS.map(([key, label]) => {
+    const count = key === "machines" ? state.machines.length
+      : key === "evidence" ? state.evidence.length
+      : key === "favorites" ? state.favorites.length
+      : key === "custom" ? state.customCommands.length
+      : key === "notes" ? Object.keys(state.notes).length
+      : key === "history" ? state.history.length
+      : state.recentSteps.length;
+    return el("button", {
+      class: `quick-tab${state.quickTab === key ? " active" : ""}`,
+      type: "button", role: "tab", dataset: { tab: key },
+      "aria-selected": String(state.quickTab === key),
+      onclick: () => { state.quickTab = key; renderQuick(); }
+    }, el("span", { text: label }), count ? el("span", { class: "tab-count", text: String(count) }) : null);
+  }));
+}
+
+function quickEmpty(text) {
+  return el("div", { class: "quick-empty", text });
+}
+
+function quickItem(label, sub, buttons) {
+  return el("div", { class: "quick-item" },
+    el("div", { class: "quick-item-text" },
+      el("strong", { text: label }),
+      el("span", { class: "muted small", text: sub })
+    ),
+    el("div", { class: "quick-item-actions" }, buttons)
+  );
+}
+
+function renderQuick() {
+  renderQuickTabs();
+  const body = $("#quickBody");
+  body.replaceChildren();
+
+  if (state.quickTab === "machines") {
+    renderMachineTab();
+    return;
+  }
+
+  if (state.quickTab === "evidence") {
+    renderEvidenceTab();
+    return;
+  }
+
+  if (state.quickTab === "favorites") {
+    if (!state.favorites.length) body.append(quickEmpty("Star any step with ☆ to pin it here."));
+    for (const id of state.favorites) {
+      const info = idLabel(id);
+      body.append(quickItem(info.label, info.sub, [
+        el("button", { class: "btn small", type: "button", onclick: () => navigateId(id) }, "Open"),
+        el("button", { class: "icon-btn", type: "button", title: "Remove favorite", "aria-label": "Remove favorite", onclick: () => toggleFavorite(id) }, "✕")
+      ]));
+    }
+    return;
+  }
+
+  if (state.quickTab === "recent") {
+    if (!state.recentSteps.length) body.append(quickEmpty("Steps you open or copy will appear here."));
+    for (const id of state.recentSteps) {
+      const info = idLabel(id);
+      body.append(quickItem(info.label, info.sub, [
+        el("button", { class: "btn small", type: "button", onclick: () => navigateId(id) }, "Open")
+      ]));
+    }
+    if (state.recentSteps.length) {
+      body.append(el("button", {
+        class: "btn ghost small", type: "button", onclick: () => {
+          state.recentSteps = []; saveManage(); renderQuick(); toast("Recent steps cleared");
+        }
+      }, "Clear recent"));
+    }
+    return;
+  }
+
+  if (state.quickTab === "custom") {
+    const title = el("input", { type: "text", id: "customTitle", placeholder: "My command", "aria-label": "Custom command title", maxlength: "80" });
+    const lang = el("select", { id: "customLang", "aria-label": "Command shell" });
+    for (const shell of ["bash", "powershell", "cmd", "text"]) lang.append(el("option", { value: shell, text: shell }));
+    const code = el("textarea", { id: "customCode", rows: "3", placeholder: "nmap -sV <TARGET_IP>", "aria-label": "Custom command template", spellcheck: "false" });
+    body.append(el("div", { class: "custom-form" },
+      el("label", {}, el("span", { text: "Title" }), title),
+      el("label", {}, el("span", { text: "Shell" }), lang),
+      el("label", { class: "custom-code-field" }, el("span", { text: "Command template" }), code),
+      el("p", { class: "muted small", text: "Use <TOKENS> for values. Literal secrets are redacted before saving." }),
+      el("button", {
+        class: "btn small", id: "addCustom", type: "button", onclick: () => {
+          const rawTitle = title.value;
+          const rawCode = code.value;
+          const item = normaliseCustomCommand(
+            { title: rawTitle, code: rawCode, lang: lang.value }, sensitiveValues(), makeCustomId()
+          );
+          if (!item) { toast("Add a title and a command"); return; }
+          state.customCommands = [item, ...state.customCommands].slice(0, 50);
+          saveManage();
+          renderQuick();
+          toast(rawTitle !== item.title || rawCode !== item.code ? "Added with secrets redacted" : "Custom command added");
+        }
+      }, "Add command")
+    ));
+
+    if (!state.customCommands.length) body.append(quickEmpty("No custom commands yet."));
+    for (const item of state.customCommands) {
+      body.append(quickItem(item.title, `${item.lang} · ${item.code}`, [
+        el("button", {
+          class: "btn small", type: "button",
+          onclick: () => copyText(item.code, null, { customId: item.id, lang: item.lang })
+        }, "Copy"),
+        el("button", {
+          class: "icon-btn", type: "button", title: "Toggle favorite", "aria-label": "Toggle favorite",
+          onclick: () => toggleFavorite(item.id)
+        }, state.favorites.includes(item.id) ? "★" : "☆"),
+        el("button", {
+          class: "icon-btn", type: "button", title: "Delete custom command", "aria-label": "Delete custom command",
+          onclick: () => deleteCustom(item.id)
+        }, "✕")
+      ]));
+    }
+    return;
+  }
+
+  if (state.quickTab === "notes") {
+    const id = state.quickNoteId && idLabel(state.quickNoteId).page !== undefined
+      ? state.quickNoteId
+      : (state.recentSteps.find(x => idLabel(x).page) || null);
+    if (!id) {
+      body.append(quickEmpty("Open a step and use its ✎ button to write a note."));
+    } else {
+      const area = el("textarea", { id: "noteEditor", rows: "6", "aria-label": `Note for ${id}`, spellcheck: "false" });
+      area.value = state.notes[id] || "";
+      body.append(el("div", { class: "note-editor" },
+        el("div", { class: "quick-item-title", text: idLabel(id).label }),
+        area,
+        el("p", { class: "muted small", text: "Notes stay in this tab unless you opt in. Secrets are redacted before saving." }),
+        el("button", { class: "btn small", id: "saveNote", type: "button", onclick: () => saveNote(id, area.value) }, "Save note")
+      ));
+    }
+    const saved = Object.keys(state.notes).filter(x => state.notes[x]);
+    if (!saved.length) {
+      if (id) body.append(el("div", { class: "quick-subhead", text: "Saved notes" }), quickEmpty("No saved notes yet."));
+    } else {
+      body.append(el("div", { class: "quick-subhead", text: "Saved notes" }));
+      for (const noteId of saved) {
+        body.append(quickItem(idLabel(noteId).label, state.notes[noteId].slice(0, 90), [
+          el("button", { class: "btn small", type: "button", onclick: () => { state.quickNoteId = noteId; renderQuick(); } }, "Edit"),
+          el("button", {
+            class: "icon-btn", type: "button", title: "Delete note", "aria-label": "Delete note",
+            onclick: () => { delete state.notes[noteId]; saveManage(); syncStepControls(); renderQuick(); }
+          }, "✕")
+        ]));
+      }
+    }
+    return;
+  }
+
+  if (!state.history.length) body.append(quickEmpty("Copied commands will appear here with a timestamp."));
+  for (const h of state.history) {
+    const when = h.at ? (new Date(h.at).toLocaleString?.() || h.at) : "unknown time";
+    body.append(quickItem(h.template.slice(0, 110), `${h.lang} · ${when}`, [
+      el("button", {
+        class: "btn small", type: "button",
+        onclick: () => copyText(h.template, null, { lang: h.lang, stepId: h.ref || undefined })
+      }, "Copy again")
+    ]));
+  }
+  if (state.history.length) {
+    body.append(el("button", {
+      class: "btn ghost small", type: "button", onclick: () => {
+        state.history = []; saveManage(); renderQuick(); toast("History cleared");
+      }
+    }, "Clear history"));
+  }
+}
+
+function syncStepControls() {
+  const machine = activeMachine();
+  for (const article of document.querySelectorAll(".step[data-step]")) {
+    const id = article.dataset.step;
+    const doneBtn = article.querySelector(".step-done");
+    if (doneBtn) {
+      const done = !!machine?.done.includes(id);
+      doneBtn.textContent = done ? "✓" : "○";
+      doneBtn.classList.toggle("active", done);
+      doneBtn.title = machine
+        ? (done ? `Mark not done on ${machine.name}` : `Mark done on ${machine.name}`)
+        : "Select a machine first";
+    }
+    const fav = article.querySelector(".step-fav");
+    if (fav) {
+      const active = state.favorites.includes(id);
+      fav.textContent = active ? "★" : "☆";
+      fav.classList.toggle("active", active);
+      fav.title = active ? "Remove from favorites" : "Add to favorites";
+    }
+    const note = article.querySelector(".step-note");
+    if (note) {
+      note.textContent = state.notes[id] ? "✎•" : "✎";
+      note.classList.toggle("active", !!state.notes[id]);
+      note.title = state.notes[id] ? "Edit your note" : "Add a personal note";
+    }
+    const evidence = article.querySelector(".step-evidence");
+    if (evidence) {
+      const count = stepEvidenceCount(id);
+      evidence.textContent = count ? `▣${count}` : "▣";
+      evidence.classList.toggle("active", count > 0);
+      evidence.title = `Evidence for ${id}`;
+    }
+  }
+}
+
+function toggleFavorite(id) {
+  state.favorites = state.favorites.includes(id)
+    ? state.favorites.filter(x => x !== id)
+    : pushLimited(state.favorites, id, 100);
+  saveManage();
+  syncStepControls();
+  if (!$("#quickPanel").hidden) renderQuick();
+  toast(state.favorites.includes(id) ? "Added to favorites" : "Removed from favorites");
+}
+
+function deleteCustom(id) {
+  state.customCommands = state.customCommands.filter(c => c.id !== id);
+  state.favorites = state.favorites.filter(x => x !== id);
+  delete state.notes[id];
+  saveManage();
+  syncStepControls();
+  renderQuick();
+  toast("Custom command deleted");
+}
+
+function saveNote(id, raw) {
+  const safe = sanitizeSensitiveText(raw, sensitiveValues()).trim().slice(0, 2000);
+  if (safe) state.notes[id] = safe;
+  else delete state.notes[id];
+  saveManage();
+  syncStepControls();
+  renderQuick();
+  toast(raw !== safe ? "Saved with secrets redacted" : "Note saved");
+}
+
+function recordRecentStep(id) {
+  if (!id) return;
+  state.recentSteps = pushLimited(state.recentSteps, id, 10);
+  saveManage();
+}
+
+function recordHistory(template, lang, ref) {
+  const safe = sanitizeSensitiveText(template, sensitiveValues()).trim();
+  if (!safe) return;
+  state.history = [
+    { template: safe, lang: lang || "bash", ref: ref || "", at: new Date().toISOString() },
+    ...state.history
+  ].slice(0, 25);
+  saveManage();
+  if (!$("#quickPanel").hidden && state.quickTab === "history") renderQuick();
+}
+
+/* ------------------------------------------------------------------ */
+/* machine workspace                                                   */
+/* ------------------------------------------------------------------ */
+
+function activeMachine() {
+  return state.machines.find(m => m.id === state.activeMachineId) || null;
+}
+
+function saveMachines() {
+  if (!state.remember) return;
+  try {
+    localStorage.setItem(LS.machine, JSON.stringify({
+      machines: state.machines, active: state.activeMachineId
+    }));
+  } catch { /* storage disabled */ }
+}
+
+function setActiveMachine(id) {
+  if (id && !state.machines.some(m => m.id === id)) return;
+  state.activeMachineId = id || null;
+  saveMachines();
+  syncStepControls();
+  renderServiceBar();
+  if (!$("#quickPanel").hidden) renderQuick();
+}
+
+function toggleStepDone(stepId) {
+  if (!state.activeMachineId) {
+    openQuick("machines");
+    toast("Select a machine first");
+    return;
+  }
+  state.machines = state.machines.map(m =>
+    m.id === state.activeMachineId ? toggleMachineStep(m, stepId) : m
+  );
+  saveMachines();
+  syncStepControls();
+  renderServiceBar();
+  if (!$("#quickPanel").hidden && state.quickTab === "machines") renderQuick();
+}
+
+function useMachineHost() {
+  const machine = activeMachine();
+  if (!machine?.host) { toast("Add a host or IP to this machine first"); return; }
+  const result = validateValue("host", machine.host);
+  if (!result.valid || !result.value) { toast("Machine host is not a valid target value"); return; }
+  state.values.TARGET_IP = result.value;
+  syncPinned();
+  updateAllRendered();
+  afterValueChange({ token: "TARGET_IP", sensitive: false });
+  toast(`TARGET_IP set to ${result.value}`);
+}
+
+function machineChip() {
+  const machine = activeMachine();
+  return el("button", {
+    class: `machine-chip${machine ? " active" : ""}`, type: "button",
+    id: "machineChip",
+    title: machine
+      ? `${machine.name}${machine.host ? ` · ${machine.host}` : ""} — ${machine.done.length} steps done`
+      : "Create or select a machine",
+    onclick: () => openQuick("machines")
+  },
+    el("span", { class: "machine-dot", "aria-hidden": "true" }),
+    el("span", { text: machine ? machine.name : "No machine" }),
+    machine ? el("span", { class: "tab-count", text: String(machine.done.length) }) : null
+  );
+}
+
+function renderMachineTab() {
+  const body = $("#quickBody");
+  const machine = activeMachine();
+
+  const select = el("select", {
+    id: "activeMachine", "aria-label": "Active machine",
+    onchange: e => setActiveMachine(e.target.value)
+  });
+  select.append(el("option", { value: "", text: "No machine selected" }));
+  for (const m of state.machines) select.append(el("option", { value: m.id, text: m.name }));
+  select.value = state.activeMachineId || "";
+  body.append(el("div", { class: "machine-picker" },
+    el("label", {}, el("span", { text: "Active machine" }), select)));
+
+  const name = el("input", {
+    id: "machineName", type: "text", placeholder: "DC01", "aria-label": "Machine name",
+    maxlength: String(MACHINE_LIMITS.name)
+  });
+  const host = el("input", {
+    id: "machineHost", type: "text", placeholder: "10.10.10.10", "aria-label": "Machine host",
+    maxlength: String(MACHINE_LIMITS.host), spellcheck: "false", autocomplete: "off"
+  });
+  const role = el("input", {
+    id: "machineRole", type: "text", placeholder: "AD DC", "aria-label": "Machine role",
+    maxlength: String(MACHINE_LIMITS.role)
+  });
+  body.append(el("div", { class: "machine-form" },
+    el("label", {}, el("span", { text: "New machine" }), name),
+    el("label", {}, el("span", { text: "Host / IP" }), host),
+    el("label", {}, el("span", { text: "Role" }), role),
+    el("button", {
+      class: "btn small", id: "addMachine", type: "button", onclick: () => {
+        const item = normaliseMachine(
+          { name: name.value, host: host.value, role: role.value }, sensitiveValues(), makeMachineId()
+        );
+        if (!item) { toast("Give the machine a name"); return; }
+        if (state.machines.length >= MACHINE_LIMITS.machines) { toast("Machine limit reached"); return; }
+        state.machines = [item, ...state.machines];
+        setActiveMachine(item.id);
+        renderQuick();
+        toast(`Machine ${item.name} added`);
+      }
+    }, "Add machine")
+  ));
+
+  if (!machine) {
+    body.append(quickEmpty("Add a machine, then use ○ on a step to track progress for it."));
+    return;
+  }
+
+  const editName = el("input", { id: "machineEditName", type: "text", "aria-label": "Edit machine name", maxlength: String(MACHINE_LIMITS.name) });
+  editName.value = machine.name;
+  const editHost = el("input", { id: "machineEditHost", type: "text", "aria-label": "Edit machine host", maxlength: String(MACHINE_LIMITS.host), spellcheck: "false", autocomplete: "off" });
+  editHost.value = machine.host;
+  const editRole = el("input", { id: "machineEditRole", type: "text", "aria-label": "Edit machine role", maxlength: String(MACHINE_LIMITS.role) });
+  editRole.value = machine.role;
+  const notes = el("textarea", { id: "machineEditNotes", rows: "5", "aria-label": "Machine notes", spellcheck: "false" });
+  notes.value = machine.notes;
+
+  body.append(el("div", { class: "machine-detail" },
+    el("div", { class: "quick-item-title", text: machine.name }),
+    el("label", {}, el("span", { text: "Name" }), editName),
+    el("label", {}, el("span", { text: "Host / IP" }), editHost),
+    el("label", {}, el("span", { text: "Role" }), editRole),
+    el("label", {}, el("span", { text: "Notes" }), notes),
+    el("p", { class: "muted small", text: "Notes are redacted before saving. Nothing here is sent anywhere." }),
+    el("div", { class: "machine-actions" },
+      el("button", {
+        class: "btn small", id: "saveMachine", type: "button", onclick: () => {
+          const updated = normaliseMachine({
+            name: editName.value, host: editHost.value, role: editRole.value,
+            notes: notes.value, createdAt: machine.createdAt
+          }, sensitiveValues(), machine.id);
+          if (!updated) { toast("A machine needs a name"); return; }
+          updated.done = machine.done;
+          state.machines = state.machines.map(m => m.id === machine.id ? updated : m);
+          saveMachines();
+          renderServiceBar();
+          renderQuick();
+          toast(notes.value !== updated.notes ? "Saved with secrets redacted" : "Machine saved");
+        }
+      }, "Save machine"),
+      el("button", { class: "btn ghost small", id: "useMachineHost", type: "button", onclick: useMachineHost }, "Use host as TARGET_IP"),
+      el("button", {
+        class: "btn ghost small danger", id: "deleteMachine", type: "button", onclick: () => {
+          state.machines = state.machines.filter(m => m.id !== machine.id);
+          state.activeMachineId = state.machines[0]?.id || null;
+          saveMachines();
+          syncStepControls();
+          renderServiceBar();
+          renderQuick();
+          toast("Machine deleted");
+        }
+      }, "Delete")
+    )
+  ));
+
+  const total = state.searchIndex?.docs.length || 0;
+  body.append(el("div", { class: "quick-subhead", text: `Progress · ${machine.done.length}/${total} steps` }));
+  if (!machine.done.length) {
+    body.append(quickEmpty("No steps marked yet. Use ○ on a step header to mark it done."));
+  } else {
+    for (const id of machine.done) {
+      const info = idLabel(id);
+      body.append(quickItem(info.label, info.sub, [
+        el("button", { class: "btn small", type: "button", onclick: () => navigateId(id) }, "Open"),
+        el("button", {
+          class: "icon-btn", type: "button", title: "Mark not done", "aria-label": `Mark ${id} not done`,
+          onclick: () => toggleStepDone(id)
+        }, "✕")
+      ]));
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* evidence tracking                                                  */
+/* ------------------------------------------------------------------ */
+
+function evidenceScopeId() {
+  return state.activeMachineId || "";
+}
+
+function stepEvidenceCount(stepId) {
+  return evidenceCounts(state.evidence, evidenceScopeId())[stepId] || 0;
+}
+
+function saveEvidence() {
+  if (!state.remember) return;
+  try {
+    const keep = state.evidence.filter(r => r.machineId && state.machines.some(m => m.id === r.machineId));
+    localStorage.setItem(LS.evidence, JSON.stringify({ records: keep }));
+  } catch { /* storage disabled */ }
+}
+
+function openEvidence(stepId = "") {
+  const docs = state.searchIndex?.docs || [];
+  const valid = new Set(docs.map(d => d.id));
+  state.quickEvidenceStep = valid.has(stepId)
+    ? stepId
+    : (valid.has(state.quickEvidenceStep) ? state.quickEvidenceStep : (state.recentSteps.find(id => valid.has(id)) || docs[0]?.id || ""));
+  recordRecentStep(state.quickEvidenceStep);
+  openQuick("evidence");
+}
+
+function addEvidence(stepId, type, detail) {
+  const record = normaliseEvidence({
+    stepId, type, detail, machineId: evidenceScopeId()
+  }, {
+    sensitiveValues: sensitiveValues(),
+    validStepIds: (state.searchIndex?.docs || []).map(d => d.id),
+    validMachineIds: [...state.machines.map(m => m.id), ""]
+  }, makeEvidenceId());
+  if (!record) { toast("Choose a step and write a short observation"); return; }
+  state.evidence = addEvidenceRecord(state.evidence, record, EVIDENCE_LIMITS.records);
+  if (record.machineId) saveEvidence();
+  syncStepControls();
+  renderQuick();
+  toast(detail.trim() !== record.detail ? "Evidence saved with secrets redacted" : "Evidence saved");
+}
+
+function deleteEvidence(id) {
+  state.evidence = state.evidence.filter(r => r.id !== id);
+  saveEvidence();
+  syncStepControls();
+  renderQuick();
+  toast("Evidence deleted");
+}
+
+function renderEvidenceTab() {
+  const body = $("#quickBody");
+  const machine = activeMachine();
+  const docs = state.searchIndex?.docs || [];
+  const valid = new Set(docs.map(d => d.id));
+  if (!valid.has(state.quickEvidenceStep)) state.quickEvidenceStep = docs[0]?.id || "";
+
+  body.append(el("p", { class: "muted small", text: machine
+    ? `Attaching evidence to ${machine.name}. It stays on this device and is never treated as proof of execution.`
+    : "No machine selected. Evidence stays in this session only; choose a machine in the Machines tab to keep it." }));
+
+  const stepSelect = el("select", {
+    id: "evidenceStep", "aria-label": "Evidence step"
+  });
+  for (const doc of docs) {
+    const info = idLabel(doc.id);
+    stepSelect.append(el("option", { value: doc.id, text: info.label }));
+  }
+  stepSelect.value = state.quickEvidenceStep;
+  stepSelect.addEventListener("change", () => { state.quickEvidenceStep = stepSelect.value; });
+
+  const typeSelect = el("select", { id: "evidenceType", "aria-label": "Evidence type" });
+  for (const [key, label] of EVIDENCE_TYPES) typeSelect.append(el("option", { value: key, text: label }));
+
+  const detail = el("textarea", {
+    id: "evidenceDetail", rows: "4", placeholder: "What did you observe? Keep it short.",
+    "aria-label": "Evidence detail", maxlength: String(EVIDENCE_LIMITS.detail), spellcheck: "false"
+  });
+
+  body.append(el("div", { class: "evidence-form" },
+    el("label", {}, el("span", { text: "Step" }), stepSelect),
+    el("label", {}, el("span", { text: "Type" }), typeSelect),
+    el("label", {}, el("span", { text: "Observation" }), detail),
+    el("p", { class: "muted small", text: "Do not paste live credentials, hashes, tokens or cookies. Text is redacted before storage, but this is not a guarantee." }),
+    el("button", {
+      class: "btn small", id: "addEvidence", type: "button",
+      onclick: () => addEvidence(stepSelect.value, typeSelect.value, detail.value)
+    }, "Add evidence")
+  ));
+
+  const records = evidenceForScope(state.evidence, { machineId: evidenceScopeId() });
+  body.append(el("div", { class: "quick-subhead", text: `Evidence · ${records.length}` }));
+  if (!records.length) {
+    body.append(quickEmpty("No evidence for this machine yet. Use ▣ on a step to add some."));
+    return;
+  }
+  for (const record of records) {
+    const info = idLabel(record.stepId);
+    const typeLabel = EVIDENCE_TYPES.find(([key]) => key === record.type)?.[1] || "Observation";
+    const when = record.at ? (new Date(record.at).toLocaleString?.() || record.at) : "unknown time";
+    body.append(quickItem(`${typeLabel} · ${info.label}`, `${info.sub} · ${when}`, [
+      el("button", { class: "btn small", type: "button", onclick: () => navigateId(record.stepId) }, "Open"),
+      el("button", {
+        class: "icon-btn", type: "button", title: "Delete evidence", "aria-label": "Delete evidence",
+        onclick: () => deleteEvidence(record.id)
+      }, "✕")
+    ]));
+    body.append(el("p", { class: "evidence-detail", text: record.detail }));
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -801,19 +1920,10 @@ function renderSearch(main) {
 /* ------------------------------------------------------------------ */
 
 function usedTokens() {
-  const tokens = new Set();
-  const steps = state.route.type === "service"
+  const blocks = state.route.type === "service"
     ? serviceGroups(state.pages, state.route.id).flatMap(g => g.groups.flatMap(x => x.steps))
-    : (pageBySlug(state.route.id)?.sections.flatMap(s => s.blocks.filter(b => b.type === "step")) || []);
-  for (const step of steps) {
-    for (const c of step.commands || []) {
-      for (const m of c.code.matchAll(/<([A-Z][A-Z0-9_]+)>/g)) tokens.add(m[1]);
-    }
-    for (const f of Object.values(step.fields || {})) {
-      for (const m of String(f || "").matchAll(/<([A-Z][A-Z0-9_]+)>/g)) tokens.add(m[1]);
-    }
-  }
-  return tokens;
+    : (pageBySlug(state.route.id)?.sections.flatMap(s => s.blocks) || []);
+  return tokensFromBlocks(blocks);
 }
 
 function allVariables() {
@@ -828,7 +1938,7 @@ function afterValueChange(meta) {
 }
 
 function updateAllRendered() {
-  for (const node of document.querySelectorAll("[data-template]")) {
+  for (const node of document.querySelectorAll("[data-template]:not(.cmd-preview)")) {
     const { text, missing } = applyVariables(node.dataset.template, state.values, state.aliasIndex);
     const block = node.closest(".code-block");
     if (node.dataset.inline === "1") node.replaceChildren(renderInline(text));
@@ -838,11 +1948,16 @@ function updateAllRendered() {
       if (m) showMissing(m, missing);
     }
   }
+  for (const panel of document.querySelectorAll(".cmd-preview:not([hidden])")) {
+    renderPreview(panel, panel.dataset.template, panel.dataset.lang);
+  }
 }
 
 function openDrawer() {
+  if ($("#drawer").hidden) state.drawerOpener = document.activeElement;
   state.showAllVars = false;
   renderDrawer();
+  hideSearchSuggest();
   const drawer = $("#drawer");
   drawer.hidden = false;
   $("#drawerScrim").hidden = false;
@@ -851,10 +1966,14 @@ function openDrawer() {
 }
 
 function closeDrawer() {
+  if ($("#drawer").hidden) return;
   $("#drawer").hidden = true;
   $("#drawerScrim").hidden = true;
   document.body.classList.remove("drawer-open");
-  $("#openInputs").focus();
+  const opener = state.drawerOpener;
+  state.drawerOpener = null;
+  if (opener?.isConnected) opener.focus();
+  else $("#openInputs").focus();
 }
 
 function renderDrawer() {
@@ -890,9 +2009,34 @@ function renderDrawer() {
   remember.checked = state.remember;
   remember.addEventListener("change", () => {
     state.remember = remember.checked;
-    localStorage.setItem(LS.remember, state.remember ? "1" : "0");
-    if (state.remember) savePersisted();
-    else clearValues();
+    try { localStorage.setItem(LS.remember, state.remember ? "1" : "0"); } catch { /* ignore */ }
+    if (state.remember) {
+      savePersisted();
+      persistSearchMeta();
+      saveManage();
+      saveMachines();
+      saveEvidence();
+    } else {
+      clearValues();
+      try { localStorage.removeItem(LS.search); } catch { /* ignore */ }
+      try { localStorage.removeItem(LS.manage); } catch { /* ignore */ }
+      try { localStorage.removeItem(LS.machine); } catch { /* ignore */ }
+      try { localStorage.removeItem(LS.evidence); } catch { /* ignore */ }
+      state.recentSearches = [];
+      state.commandFrequency = {};
+      state.favorites = [];
+      state.recentSteps = [];
+      state.customCommands = [];
+      state.notes = {};
+      state.history = [];
+      state.machines = [];
+      state.activeMachineId = null;
+      state.evidence = [];
+      state.quickEvidenceStep = null;
+      syncStepControls();
+      renderServiceBar();
+      if (!$("#quickPanel").hidden) renderQuick();
+    }
     renderDrawer();
   });
   body.append(el("label", { class: "check-row", for: "remember" }, remember,
@@ -980,7 +2124,11 @@ function variableRow(v) {
 /* persistence (non-secret only)                                       */
 /* ------------------------------------------------------------------ */
 
-const LS = { remember: "oscp.remember", values: "oscp.values", custom: "oscp.custom" };
+const LS = {
+  remember: "oscp.remember", values: "oscp.values", custom: "oscp.custom",
+  search: "oscp.search", manage: "oscp.manage", machine: "oscp.machine",
+  evidence: "oscp.evidence"
+};
 
 function loadPersisted() {
   try {
@@ -992,6 +2140,30 @@ function loadPersisted() {
         if (!v.sensitive && saved[v.token]) state.values[v.token] = saved[v.token];
       }
       for (const c of state.custom) if (saved[c.token]) state.values[c.token] = saved[c.token];
+      const search = JSON.parse(localStorage.getItem(LS.search) || "{}");
+      state.recentSearches = Array.isArray(search.recent) ? search.recent.slice(0, 8) : [];
+      state.commandFrequency = search.frequent && typeof search.frequent === "object" && !Array.isArray(search.frequent)
+        ? search.frequent : {};
+      const manage = normaliseManage(JSON.parse(localStorage.getItem(LS.manage) || "{}"), {
+        stepIds: (state.searchIndex?.docs || []).map(d => d.id),
+        sensitiveValues: sensitiveValues()
+      });
+      state.favorites = manage.favorites;
+      state.recentSteps = manage.recent;
+      state.customCommands = manage.custom;
+      state.notes = manage.notes;
+      state.history = manage.history;
+      const workspace = normaliseMachines(JSON.parse(localStorage.getItem(LS.machine) || "{}"), {
+        sensitiveValues: sensitiveValues(),
+        validStepIds: (state.searchIndex?.docs || []).map(d => d.id)
+      });
+      state.machines = workspace.machines;
+      state.activeMachineId = workspace.active;
+      state.evidence = normaliseEvidenceState(JSON.parse(localStorage.getItem(LS.evidence) || "{}"), {
+        sensitiveValues: sensitiveValues(),
+        validStepIds: (state.searchIndex?.docs || []).map(d => d.id),
+        validMachineIds: [...state.machines.map(m => m.id), ""]
+      });
     }
   } catch { /* corrupt storage: ignore */ }
 }
@@ -1015,15 +2187,109 @@ function saveCustom() {
   try { localStorage.setItem(LS.custom, JSON.stringify(state.custom)); } catch { /* ignore */ }
 }
 
+function saveManage() {
+  if (!state.remember) return;
+  try {
+    localStorage.setItem(LS.manage, JSON.stringify({
+      favorites: state.favorites,
+      recent: state.recentSteps,
+      custom: state.customCommands,
+      notes: state.notes,
+      history: state.history
+    }));
+  } catch { /* storage disabled */ }
+}
+
+/**
+ * Only dataset-known words, facets and command templates may be remembered.
+ * Anything else (a pasted password, hash, cookie or free-text guess) becomes
+ * [redacted], and the redacted fragment is dropped by rememberSearch().
+ */
+function sanitizeQueryForStorage(raw) {
+  if (!state.searchIndex) return "";
+  const parsed = parseSearchQuery(raw);
+  const parts = [];
+  for (const command of parsed.exactCommands) {
+    const key = command.trim().toLowerCase();
+    parts.push(state.searchIndex.knownTemplates.has(key) ? `cmd:${queryLiteral(command.trim())}` : "[redacted]");
+  }
+  for (const phrase of parsed.phrases) {
+    const key = phrase.trim().toLowerCase();
+    parts.push(state.searchIndex.knownTemplates.has(key) ? queryLiteral(phrase.trim()) : "[redacted]");
+  }
+  for (const [rawKey, values] of Object.entries(parsed.filters)) {
+    const key = canonicalKey(rawKey);
+    if (!key) continue;
+    const allowed = [];
+    for (const value of values) {
+      const rawValue = String(value).trim().replace(/^['"]|['"]$/g, "");
+      const canonical = canonicalizeFacetValue(key, rawValue);
+      const known = (state.searchIndex.facetValues[key] || []).some(v => v === canonical || v.includes(canonical));
+      const shapeOk = /^[a-z0-9][a-z0-9 ._/-]{0,39}$/i.test(rawValue);
+      allowed.push(known && shapeOk ? rawValue.replace(/\s+/g, " ").slice(0, 40) : "[redacted]");
+    }
+    const kept = allowed.filter(v => v !== "[redacted]");
+    if (kept.length) parts.push(`${key}:${kept.join(",")}`);
+  }
+  for (const term of parsed.terms) {
+    parts.push(state.searchIndex.vocabulary.has(term) ? term : "[redacted]");
+  }
+  return parts.filter(p => p && p !== "[redacted]").join(" ").replace(/\s+/g, " ").trim().slice(0, 200);
+}
+
+function persistSearchMeta() {
+  if (!state.remember) return;
+  try {
+    localStorage.setItem(LS.search, JSON.stringify({
+      recent: state.recentSearches.slice(0, 8),
+      frequent: state.commandFrequency
+    }));
+  } catch { /* storage disabled */ }
+}
+
+function rememberSearch(raw) {
+  const safe = sanitizeQueryForStorage(raw);
+  if (safe.length < 2) return;
+  state.recentSearches = [safe, ...state.recentSearches.filter(q => q.toLowerCase() !== safe.toLowerCase())].slice(0, 8);
+  persistSearchMeta();
+}
+
+function recordFrequent(template) {
+  if (!state.searchIndex?.knownTemplates.has(String(template).trim().toLowerCase())) return;
+  state.commandFrequency[template] = (state.commandFrequency[template] || 0) + 1;
+  const keys = Object.keys(state.commandFrequency);
+  if (keys.length > 40) {
+    for (const key of keys.sort((a, b) => state.commandFrequency[a] - state.commandFrequency[b]).slice(0, keys.length - 40)) {
+      delete state.commandFrequency[key];
+    }
+  }
+  persistSearchMeta();
+}
+
 /* ------------------------------------------------------------------ */
 /* global events                                                       */
 /* ------------------------------------------------------------------ */
 
 function bindGlobal() {
-  $("#openInputs").addEventListener("click", openDrawer);
+  $("#openInputs").addEventListener("click", () => { closeQuick(); openDrawer(); });
   $("#closeInputs").addEventListener("click", closeDrawer);
   $("#drawerScrim").addEventListener("click", closeDrawer);
   $("#drawer").addEventListener("click", e => { if (e.target.id === "drawer") closeDrawer(); });
+  $("#openQuick").addEventListener("click", () => {
+    if ($("#quickPanel").hidden) { closeDrawer(); openQuick(); }
+    else closeQuick();
+  });
+  $("#openMachines").addEventListener("click", () => {
+    closeDrawer();
+    if ($("#quickPanel").hidden) openQuick("machines");
+    else { closeQuick(); openQuick("machines"); }
+  });
+  $("#closeQuick").addEventListener("click", closeQuick);
+  $("#quickScrim").addEventListener("click", closeQuick);
+  $("#closeShortcuts").addEventListener("click", closeShortcuts);
+  $("#shortcutsDialog").addEventListener("click", e => {
+    if (e.target.id === "shortcutsDialog") closeShortcuts();
+  });
   $("#referenceBtn").addEventListener("click", () => {
     if (state.pages[0]) go({ type: "page", id: state.pages[0].slug });
   });
@@ -1034,23 +2300,89 @@ function bindGlobal() {
   }
 
   let timer;
+  $("#search").addEventListener("focus", () => {
+    if (!$("#search").value.trim()) renderSearchSuggest();
+  });
   $("#search").addEventListener("input", e => {
     clearTimeout(timer);
+    hideSearchSuggest();
     const value = e.target.value;
     timer = setTimeout(() => {
       state.query = value;
       renderMain();
     }, 140);
   });
+  $("#search").addEventListener("keydown", e => {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !$("#searchSuggest").hidden) {
+      e.preventDefault();
+      moveSuggestion(e.key === "ArrowDown" ? 1 : -1);
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (state.suggestIndex >= 0 && activateSuggestion()) return;
+      clearTimeout(timer);
+      state.query = e.target.value;
+      rememberSearch(state.query);
+      hideSearchSuggest();
+      renderMain();
+    }
+  });
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".search-wrap")) hideSearchSuggest();
+  });
 
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") {
-      if (!$("#drawer").hidden) closeDrawer();
-      else if (state.query) { state.query = ""; $("#search").value = ""; renderMain(); }
+    const shortcuts = $("#shortcutsDialog");
+    if (shortcuts?.open) {
+      if (e.key === "Escape") { e.preventDefault(); closeShortcuts(); }
+      trapFocus(e, shortcuts);
+      return;
     }
-    if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+    if (e.key === "Escape") {
+      hideSearchSuggest();
+      if (!$("#quickPanel").hidden) closeQuick();
+      else if (!$("#drawer").hidden) closeDrawer();
+      else if (state.guide.active) exitGuide();
+      else if (state.query) { state.query = ""; $("#search").value = ""; renderMain(); }
+      return;
+    }
+    if (!$("#quickPanel").hidden) trapFocus(e, $("#quickPanel"));
+    else if (!$("#drawer").hidden) trapFocus(e, $("#drawer"));
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+
+    const inField = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if (inField) return;
+    if (state.guide.active && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+      e.preventDefault();
+      guideMove(e.key === "ArrowRight" ? 1 : -1);
+      return;
+    }
+    if (e.key === "/") {
       e.preventDefault();
       $("#search").focus();
+      return;
+    }
+    if (e.key === "?") {
+      e.preventDefault();
+      openShortcuts();
+      return;
+    }
+    const key = e.key.toLowerCase();
+    if (key === "m") {
+      e.preventDefault();
+      closeDrawer();
+      if ($("#quickPanel").hidden) openQuick("machines");
+      else { closeQuick(); openQuick("machines"); }
+    } else if (key === "q") {
+      e.preventDefault();
+      closeDrawer();
+      if ($("#quickPanel").hidden) openQuick();
+      else closeQuick();
+    } else if (key === "i") {
+      e.preventDefault();
+      closeQuick();
+      openDrawer();
     }
   });
 

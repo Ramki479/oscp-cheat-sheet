@@ -2,6 +2,7 @@
  * Pure helpers: no DOM, no storage, no fetch.
  * Imported by the browser app and by node:test.
  */
+import { buildSearchIndex, searchWithIndex } from "./search.js";
 
 export const PINNED_VARIABLES = ["TARGET_IP", "ATTACKER_IP", "DOMAIN"];
 /** Verification status, strongest evidence first. */
@@ -37,6 +38,166 @@ export function applyVariables(text, values, aliasIndex = {}) {
     return whole;
   });
   return { text: out, missing: [...missing] };
+}
+
+/** Collect every <TOKEN> used by commands, fields, prose and table cells. */
+export function tokensFromBlocks(blocks = []) {
+  const tokens = new Set();
+  const scan = value => {
+    for (const match of String(value ?? "").matchAll(/<([A-Z][A-Z0-9_]+)>/g)) tokens.add(match[1]);
+  };
+  for (const block of blocks) {
+    if (!block || typeof block !== "object") continue;
+    for (const command of block.commands || []) scan(command.code);
+    for (const field of Object.values(block.fields || {})) scan(field);
+    for (const header of block.headers || []) scan(header);
+    for (const row of block.rows || []) for (const cell of row) scan(cell);
+    scan(block.text);
+    for (const item of block.items || []) scan(item);
+  }
+  return tokens;
+}
+
+/* ------------------------------------------------------------------ */
+/* value validation and opt-in escaping                                */
+/* ------------------------------------------------------------------ */
+
+export const VALUE_KINDS = ["ip", "cidr", "port", "hostname", "host", "domain", "path"];
+
+const IPV4_OCTET = "(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)";
+const IPV4_RE = new RegExp(`^${IPV4_OCTET}(?:\\.${IPV4_OCTET}){3}$`);
+const CIDR_RE = new RegExp(`^${IPV4_OCTET}(?:\\.${IPV4_OCTET}){3}\\/(?:3[0-2]|[12]?\\d)$`);
+const PORT_RE = /^(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])$/;
+const DOMAIN_LABEL = "[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?";
+const HOST_LABEL = "[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?";
+const DOMAIN_RE = new RegExp(`^(?=.{1,253}$)${DOMAIN_LABEL}(?:\\.${DOMAIN_LABEL})*$`);
+const HOST_RE = new RegExp(`^(?=.{1,253}$)${HOST_LABEL}(?:\\.${HOST_LABEL})*$`);
+
+/** Choose a validator from generated variable metadata, with token-name fallbacks. */
+export function valueKind(token, variables = []) {
+  const t = String(token || "");
+  const meta = variables.find(v => v.token === t);
+  if (meta?.kind) return meta.kind;
+  if (t === "DOMAIN") return "domain";
+  if (/_IP$/.test(t)) return "ip";
+  if (t === "PORT" || t === "LPORT" || /_PORT$/.test(t)) return "port";
+  if (/SUBNET|CIDR/.test(t)) return "cidr";
+  if (/(HOST|HOSTNAME)$/.test(t) || t === "TARGET") return "host";
+  return "";
+}
+
+/**
+ * Sanitize and validate one value. Empty is valid (it means "missing"), and
+ * the sanitized value is returned so the UI can show exactly what will be used.
+ */
+export function validateValue(kind, raw) {
+  const value = String(raw ?? "");
+  switch (kind) {
+    case "ip": {
+      const cleaned = value.replace(/[^\d.]/g, "").slice(0, 64);
+      return { value: cleaned, valid: cleaned === "" || IPV4_RE.test(cleaned), message: "Use a valid IPv4 address, e.g. 10.10.10.10" };
+    }
+    case "cidr": {
+      const cleaned = value.replace(/[^\d./]/g, "").slice(0, 64);
+      return { value: cleaned, valid: cleaned === "" || CIDR_RE.test(cleaned), message: "Use IPv4 CIDR notation, e.g. 172.16.1.0/24" };
+    }
+    case "port": {
+      const cleaned = value.replace(/[^\d]/g, "").slice(0, 5);
+      return { value: cleaned, valid: cleaned === "" || PORT_RE.test(cleaned), message: "Use a port from 1 to 65535" };
+    }
+    case "domain": {
+      const cleaned = value.trim().replace(/\s+/g, "").replace(/[^A-Za-z0-9.-]/g, "").toLowerCase().slice(0, 253);
+      return { value: cleaned, valid: cleaned === "" || DOMAIN_RE.test(cleaned), message: "Use a valid domain, e.g. corp.local" };
+    }
+    case "host":
+    case "hostname": {
+      const cleaned = value.trim().replace(/\s+/g, "").slice(0, 253);
+      return {
+        value: cleaned,
+        valid: cleaned === "" || IPV4_RE.test(cleaned) || HOST_RE.test(cleaned),
+        message: "Use an IPv4 address or hostname, e.g. 10.10.10.10 or dc01"
+      };
+    }
+    default:
+      return { value, valid: true, message: "" };
+  }
+}
+
+function resolveToken(token, values, aliasIndex) {
+  const direct = values[token];
+  if (direct !== undefined && direct !== null && String(direct).length) return String(direct);
+  const canonical = aliasIndex[token];
+  const aliased = canonical ? values[canonical] : undefined;
+  if (aliased !== undefined && aliased !== null && String(aliased).length) return String(aliased);
+  return "";
+}
+
+const RISK_PATTERNS = [
+  [/\s/, "whitespace"],
+  [/'/, "single quote"],
+  [/"/, "double quote"],
+  [/\\/, "backslash"],
+  [/`/, "backtick"],
+  [/\$/, "dollar sign (variable expansion)"],
+  [/%[A-Za-z0-9_]+%/, "percent variable"],
+  [/[|;&<>(){}\[\]*?!#~]/, "shell metacharacter"],
+  [/[\r\n]/, "newline"],
+  [/^-/, "leading dash (option injection)"]
+];
+
+/** Report risky characters in values that are about to be substituted. */
+export function detectRisks(text, values, aliasIndex = {}) {
+  const risks = [];
+  const seen = new Set();
+  for (const m of String(text ?? "").matchAll(TOKEN_RE)) {
+    const token = m[1];
+    const value = resolveToken(token, values, aliasIndex);
+    if (!value || seen.has(token)) continue;
+    const issues = RISK_PATTERNS.filter(([re]) => re.test(value)).map(([, label]) => label);
+    if (issues.length) { seen.add(token); risks.push({ token, value, issues }); }
+  }
+  return risks;
+}
+
+const SAFE_VALUE_RE = /^[A-Za-z0-9_./:@-]+$/;
+
+/** Best-effort, context-aware quoting. Never applied unless the user opts in. */
+export function quoteForShell(value, lang = "bash") {
+  const v = String(value ?? "");
+  if (SAFE_VALUE_RE.test(v)) return { text: v, changed: false, note: "" };
+  if (lang === "powershell") {
+    return { text: `'${v.replace(/'/g, "''")}'`, changed: true, note: "wrapped in single quotes; inner quotes doubled" };
+  }
+  if (lang === "cmd") {
+    return { text: `"${v}"`, changed: true, note: "wrapped in double quotes; CMD has no universal escape for & | < > ^ — verify manually" };
+  }
+  return { text: `'${v.replace(/'/g, "'\\''")}'`, changed: true, note: "wrapped in single quotes; inner quotes escaped as '\\''" };
+}
+
+/**
+ * Render a command for the preview panel. With escape:false the output is
+ * byte-for-byte identical to applyVariables; with escape:true only substituted
+ * values are quoted and every change is reported in warnings.
+ */
+export function renderCommand(template, values, { lang = "bash", aliasIndex = {}, escape = false } = {}) {
+  const risks = detectRisks(template, values, aliasIndex);
+  const warnings = [];
+  const missing = new Set();
+  let text;
+  if (!escape) {
+    const applied = applyVariables(template, values, aliasIndex);
+    text = applied.text;
+    for (const t of applied.missing) missing.add(t);
+  } else {
+    text = String(template ?? "").replace(TOKEN_RE, (whole, token) => {
+      const value = resolveToken(token, values, aliasIndex);
+      if (!value) { missing.add(token); return whole; }
+      const quoted = quoteForShell(value, lang);
+      if (quoted.changed) warnings.push(`<${token}>: ${quoted.note}`);
+      return quoted.text;
+    });
+  }
+  return { text, missing: [...missing], escaped: !!escape, risks, warnings };
 }
 
 /** Text used by the search box for a step. */
@@ -115,22 +276,18 @@ export function serviceCounts(pages) {
   return counts;
 }
 
-/** Search across all pages, newest match first is not meaningful here: page order is. */
+/**
+ * Backwards-compatible convenience wrapper. The app builds an index once at boot
+ * and calls searchWithIndex directly; this is for callers with only `pages`.
+ */
 export function searchAll(pages, query) {
-  const q = String(query || "").trim().toLowerCase();
-  if (q.length < 2) return [];
-  const hits = [];
-  for (const page of pages) {
-    for (const section of page.sections) {
-      for (const b of section.blocks) {
-        if (b.type === "step" && matchesQuery(b, q, page.title)) {
-          hits.push({ page, section, step: b });
-        }
-      }
-    }
-  }
-  return hits;
+  if (String(query || "").trim().length < 2) return [];
+  const index = buildSearchIndex(pages);
+  return searchWithIndex(index, query, { limit: 0 }).results
+    .map(({ page, section, step }) => ({ page, section, step }));
 }
+
+export { buildSearchIndex, searchWithIndex, parseSearchQuery, canonicalizeFacetValue } from "./search.js";
 
 export function findStep(pages, stepId) {
   for (const page of pages) {

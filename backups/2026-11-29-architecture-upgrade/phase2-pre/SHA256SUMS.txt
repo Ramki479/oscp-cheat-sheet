@@ -1,0 +1,7 @@
+115148f37bf0e57fa78af7ef728165d1e8f0564b3783fd627dbd09367874ae4a  ./assets/app.js
+0ca06b404f87d9fa2e607381ce31eeda95005c40ada4f62de5535d41be2d0bc6  ./assets/engine.js
+f3fd6d272e5eec21e193de2595e5ec2b003ac88ac4feb4eeaac821bb521e69c2  ./data/commands.json
+c1fb6db45d7392d1072898038497bf1300374ab13044a32982a8d840d33d32ce  ./data/tools.json
+2896719f90e74ca1cec3bf389d103890cb16fb8e1451601b625d371c7b465af4  ./SHA256SUMS.txt
+aadd1b179046ff9308a0dc52c84e17c111a1a1db1ced16decb2320b1deb7f72f  ./tests/browser.test.mjs
+fb255dba561e3d783b0b9290d5982fce4f5c0cea528544e188f43bdf49c4ad40  ./tests/engine.test.mjs

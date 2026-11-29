@@ -436,10 +436,10 @@ function parseStep(rawLines, n, ctx) {
     return "\n";
   });
 
-  body = body.replace(/\*\*(Priority|Run on|Status|Look for|Decision|Next|Common mistake|Evidence):\*\*/g, "\n$1:");
+  body = body.replace(/\*\*(Priority|Run on|Status|Initiator|Look for|Decision|Next|Common mistake|Evidence):\*\*/g, "\n$1:");
   const extendedFields = /\*\*(?:Prerequisites|Success path|Failure path):\*\*/.test(body);
   if (extendedFields) {
-    body = body.replace(/\*\*(Purpose|Prerequisites|Look for|Success path|Failure path|Decision|Next|Common mistake|Evidence):\*\*/g, "\n$1:");
+    body = body.replace(/\*\*(Purpose|Prerequisites|Initiator|Look for|Success path|Failure path|Decision|Next|Common mistake|Evidence):\*\*/g, "\n$1:");
   }
   body = body.replace(/\n{3,}/g, "\n\n").trim();
 
@@ -466,12 +466,12 @@ function parseStep(rawLines, n, ctx) {
   }
 
   const fieldNames = extendedFields
-    ? "Purpose|Prerequisites|Look for|Success path|Failure path|Decision|Next|Common mistake|Evidence"
-    : "Look for|Decision|Next|Common mistake|Evidence";
+    ? "Purpose|Prerequisites|Initiator|Look for|Success path|Failure path|Decision|Next|Common mistake|Evidence"
+    : "Initiator|Look for|Decision|Next|Common mistake|Evidence";
   const fieldRe = new RegExp(`\\n?(${fieldNames}):\\s*`, "g");
-  const fields = { purpose: "", prereqs: "", lookFor: "", success: "", failure: "", decision: "", next: "", mistake: "", evidence: "" };
+  const fields = { purpose: "", prereqs: "", initiator: "", lookFor: "", success: "", failure: "", decision: "", next: "", mistake: "", evidence: "" };
   const keyMap = {
-    Purpose: "purpose", Prerequisites: "prereqs", "Look for": "lookFor",
+    Purpose: "purpose", Prerequisites: "prereqs", Initiator: "initiator", "Look for": "lookFor",
     "Success path": "success", "Failure path": "failure", Decision: "decision",
     Next: "next", "Common mistake": "mistake", Evidence: "evidence"
   };
@@ -506,7 +506,7 @@ function parseStep(rawLines, n, ctx) {
   if (detached.length) notes = [notes, ...detached].filter(Boolean).join("\n");
 
   const commands = codes.filter(c => c.code.trim().length > 0);
-  for (const key of ["purpose", "prereqs", "success", "failure"]) {
+  for (const key of ["purpose", "prereqs", "initiator", "success", "failure"]) {
     if (!fields[key]) delete fields[key];
   }
   const service = inferService(ctx.sectionTitle, ctx.title, commands.map(c => c.code).join("\n"), ctx.slug, ctx.pageTags);
@@ -800,6 +800,20 @@ const VAR_META = {
   STEP: { label: "Step number", group: "other", example: "1" }
 };
 
+/** Additive validation metadata for the browser variable engine. */
+const VAR_KINDS = {
+  TARGET_IP: "ip", ATTACKER_IP: "ip", DOMAIN_CONTROLLER_IP: "ip", INTERNAL_IP: "ip",
+  PIVOT_IP: "ip", PIVOT1_IP: "ip", PIVOT2_IP: "ip",
+  INTERNAL_SUBNET: "cidr",
+  TARGET_PORT: "port", LOCAL_PORT: "port", REMOTE_PORT: "port", HTTP_PORT: "port",
+  SOCKS_PORT: "port", SERVICE_PORT: "port",
+  DOMAIN: "domain",
+  TARGET_HOST: "host", DC_HOSTNAME: "host", CA_HOSTNAME: "host", TARGET: "host",
+  WORDLIST: "path", USERLIST: "path", FILE: "path", KEY_FILE: "path", HASH_FILE: "path",
+  OUTPUT_DIR: "path", OUTPUT_FILE: "path", VPN_FILE: "path", BINARY: "path",
+  SUBDIR: "path", PATH: "path"
+};
+
 const IGNORE_TOKENS = new Set(["IP", "LM", "NT", "B64", "OBJECTIVES", "POINTS", "TASK", "MODULE", "USER"]);
 
 function buildVariables(pages) {
@@ -834,6 +848,7 @@ function buildVariables(pages) {
       group: meta.group || "other",
       example: meta.example || "",
       sensitive: !!meta.sensitive,
+      kind: VAR_KINDS[token] || "",
       aliases: meta.aliases || [],
       description: meta.description || "",
       occurrences: counts.get(token) || 0,

@@ -1,0 +1,23 @@
+Baseline verification 2026-11-29T22:23:38+05:30
+npm notice run oscp-cheat-sheet@1.0.0 validate
+npm notice run node tools/validate.mjs
+pages: 25
+steps: 398
+commands: 420
+variables: 58
+command tokens: 59
+statuses: {"Syntax Checked":257,"Documented":130,"Environment Dependent":11}
+extraction warnings: 3
+OK
+✔ search indexes extended decision fields (0.182057ms)
+✔ priority and status filters compose (0.142575ms)
+✔ service groups only include tagged steps and skip empty pages (0.205368ms)
+✔ findStep walks pages and sections (0.158196ms)
+ℹ tests 80
+ℹ suites 0
+ℹ pass 80
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25503.885686

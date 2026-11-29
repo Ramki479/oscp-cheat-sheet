@@ -14269,7 +14269,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Expose one internal TCP service on Kali through an SSH connection to the pivot.",
-        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags. **Initiator:** Kali connects to `<PIVOT_IP>:22`. The forwarded port appears on **Kali** `127.0.0.1:<LOCAL_PORT>`.",
+        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags.",
+        "initiator": "Kali connects to `<PIVOT_IP>:22`. The forwarded port appears on **Kali** `127.0.0.1:<LOCAL_PORT>`.",
         "lookFor": "a normal SSH session; while it stays open, Kali's local port reaches the service **as seen from the pivot**.",
         "decision": "the service is on another internal host → point the middle at `<INTERNAL_IP>`.",
         "next": "connect to `127.0.0.1:<LOCAL_PORT>` on Kali.",
@@ -14302,7 +14303,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Expose a Kali service on the pivot so internal hosts can reach back to you.",
-        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags. **Initiator:** Kali connects outbound to the pivot. The forwarded port appears on the **pivot**.",
+        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags.",
+        "initiator": "Kali connects outbound to the pivot. The forwarded port appears on the **pivot**.",
         "lookFor": "traffic to `<PIVOT_IP>:<REMOTE_PORT>` arriving at Kali's `127.0.0.1:<LOCAL_PORT>`.",
         "decision": "internal hosts must reach your payload server → this is the pattern; start the Kali service first.",
         "next": "serve the payload, then open the tunnel.",
@@ -14335,7 +14337,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Create a SOCKS proxy on Kali that exits through the pivot for many TCP hosts.",
-        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags. **Initiator:** Kali; the SOCKS listener is on **Kali** `127.0.0.1:<SOCKS_PORT>` and traffic exits at the pivot.",
+        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags.",
+        "initiator": "Kali; the SOCKS listener is on **Kali** `127.0.0.1:<SOCKS_PORT>` and traffic exits at the pivot.",
         "lookFor": "a listening socket on `<SOCKS_PORT>` and a real HTTP status code through it.",
         "decision": "more than one port or host → SOCKS. One port → `ssh -L` is simpler.",
         "next": "Step 58 (proxychains).",
@@ -14368,7 +14371,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Reverse a port forward when the pivot cannot accept inbound SSH but can dial Kali.",
-        "prereqs": "an SSH server must run on Kali (`sudo systemctl start ssh`) with `GatewayPorts clientspecified` if other internal hosts need the listener. No live tunnel was run for this note. **Initiator:** the pivot connects to `<ATTACKER_IP>:22`; the port appears on **Kali** `127.0.0.1:<REMOTE_PORT>`.",
+        "prereqs": "an SSH server must run on Kali (`sudo systemctl start ssh`) with `GatewayPorts clientspecified` if other internal hosts need the listener. No live tunnel was run for this note.",
+        "initiator": "the pivot connects to `<ATTACKER_IP>:22`; the port appears on **Kali** `127.0.0.1:<REMOTE_PORT>`.",
         "lookFor": "a listener on Kali and a response from the internal service.",
         "decision": "inbound firewall blocks SSH to the pivot → reverse is the only SSH option.",
         "next": "enumerate the service directly from Kali.",
@@ -14401,7 +14405,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Reach a second host through a jump pivot when one hop cannot reach the target.",
-        "prereqs": "key-based auth on both hops and `AllowTcpForwarding yes` on the intermediate host. This chain was not executed for this note. **Initiator:** Kali opens two SSH connections; the SOCKS listener is on **Kali** and exits at the second host.",
+        "prereqs": "key-based auth on both hops and `AllowTcpForwarding yes` on the intermediate host. This chain was not executed for this note.",
+        "initiator": "Kali opens two SSH connections; the SOCKS listener is on **Kali** and exits at the second host.",
         "lookFor": "the `hostname` output belonging to the far host, not the jump host.",
         "decision": "add a hop only when the first pivot genuinely cannot reach the target.",
         "next": "re-run proxychains tools against the new exit.",
@@ -14434,7 +14439,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Detach SSH tunnels so they survive the starting shell and keep working.",
-        "prereqs": "`autossh` may need `sudo apt install autossh`; it is not installed on every build host. This step was not executed for this note. **Initiator:** Kali; listeners stay on **Kali**.",
+        "prereqs": "`autossh` may need `sudo apt install autossh`; it is not installed on every build host. This step was not executed for this note.",
+        "initiator": "Kali; listeners stay on **Kali**.",
         "lookFor": "the sockets remaining after the parent shell exits.",
         "decision": "long exam enumeration → `autossh`; a short single check → `-f` is enough.",
         "next": "use the listener with your tool.",
@@ -14504,7 +14510,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Use Plink as a Windows SSH client to create local or remote forwards without OpenSSH.",
-        "prereqs": "`plink.exe` from PuTTY must be present; first connection asks for host-key confirmation or use `-batch -hostkey`. This was not run for this note. **Initiator:** the Windows host connects to the SSH server; the local listener is on **Windows**, the reverse listener on **Kali**.",
+        "prereqs": "`plink.exe` from PuTTY must be present; first connection asks for host-key confirmation or use `-batch -hostkey`. This was not run for this note.",
+        "initiator": "the Windows host connects to the SSH server; the local listener is on **Windows**, the reverse listener on **Kali**.",
         "lookFor": "`netstat` showing the forwarded port.",
         "decision": "no Windows SSH client but Plink is allowed → native alternative to installing OpenSSH.",
         "next": "connect with your Windows tool.",
@@ -14545,7 +14552,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Start the Kali-side chisel server that accepts reverse clients and SOCKS tunnels.",
-        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags. **Initiator:** Kali listens; clients connect back to it.",
+        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags.",
+        "initiator": "Kali listens; clients connect back to it.",
         "lookFor": "`server: Listening on 0.0.0.0:<LOCAL_PORT>`.",
         "decision": "the pivot can reach Kali outbound → this is the most reliable pivot when SSH is closed.",
         "next": "Step 16.",
@@ -14578,7 +14586,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Connect the pivot back to chisel and create a SOCKS proxy on Kali.",
-        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags. **Initiator:** the pivot connects to Kali; the SOCKS proxy appears on **Kali** `127.0.0.1:1080`.",
+        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags.",
+        "initiator": "the pivot connects to Kali; the SOCKS proxy appears on **Kali** `127.0.0.1:1080`.",
         "lookFor": "`client: Connected` and a working proxied request.",
         "decision": "need a single port instead of SOCKS → Step 18.",
         "next": "Step 58 for proxychains.",
@@ -14611,7 +14620,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Expose an internal TCP service on Kali when the pivot can accept a chisel connection.",
-        "prereqs": "the pivot must be able to listen on `<REMOTE_PORT>` and Kali must reach it. This setup was not executed for this note. **Initiator:** Kali connects to the pivot; the listener is on **Kali**.",
+        "prereqs": "the pivot must be able to listen on `<REMOTE_PORT>` and Kali must reach it. This setup was not executed for this note.",
+        "initiator": "Kali connects to the pivot; the listener is on **Kali**.",
         "lookFor": "`client: Connected` and a response from the internal service.",
         "decision": "inbound to the pivot is allowed → this avoids exposing a reverse listener on Kali.",
         "next": "enumerate the forwarded port.",
@@ -14644,7 +14654,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Expose a Kali-side service through a reverse chisel tunnel from the pivot.",
-        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags. **Initiator:** the pivot; the listener appears on **Kali** `<REMOTE_PORT>`.",
+        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags.",
+        "initiator": "the pivot; the listener appears on **Kali** `<REMOTE_PORT>`.",
         "lookFor": "a local listener on Kali and a response from the pivot-side service.",
         "decision": "internal hosts must reach a Kali service → reverse forward is the right shape.",
         "next": "serve the payload from Kali.",
@@ -14677,7 +14688,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Carry several distinct TCP ports in a single chisel client session.",
-        "prereqs": "several distinct ports must be free on Kali; the second one is tracked by `<HTTP_PORT>`. Not executed for this note. **Initiator:** Kali; both listeners are on **Kali**.",
+        "prereqs": "several distinct ports must be free on Kali; the second one is tracked by `<HTTP_PORT>`. Not executed for this note.",
+        "initiator": "Kali; both listeners are on **Kali**.",
         "lookFor": "two listening sockets and two successful requests.",
         "decision": "two or three ports → multiple forwards; more than that → SOCKS.",
         "next": "use each local port directly.",
@@ -14821,7 +14833,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Start the Ligolo-ng proxy that accepts an agent and manages the TUN route.",
-        "prereqs": "the `proxy` binary from the Ligolo-ng release must be on Kali. It was not installed or run for this note; check `./proxy -h` for your release. **Initiator:** Kali listens for the agent; nothing is forwarded yet.",
+        "prereqs": "the `proxy` binary from the Ligolo-ng release must be on Kali. It was not installed or run for this note; check `./proxy -h` for your release.",
+        "initiator": "Kali listens for the agent; nothing is forwarded yet.",
         "lookFor": "`Listening on 0.0.0.0:<LOCAL_PORT>`.",
         "decision": "no usable TLS certificate → `--autocert` with `-ignore-cert` on the agent is the lab-friendly option.",
         "next": "Step 24 or 25.",
@@ -14854,7 +14867,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Connect a Linux pivot agent outward to the Ligolo-ng proxy on Kali.",
-        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags. **Initiator:** the pivot connects outward to `<ATTACKER_IP>:<LOCAL_PORT>`.",
+        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags.",
+        "initiator": "the pivot connects outward to `<ATTACKER_IP>:<LOCAL_PORT>`.",
         "lookFor": "a session listed in the proxy console.",
         "decision": "outbound-only pivot → this reverse agent is the correct mode.",
         "next": "Step 26.",
@@ -14891,7 +14905,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Connect a Windows pivot agent outward when no SSH or Linux binary is available.",
-        "prereqs": "`agent.exe` must be uploaded; AV/EDR frequently flags it. No agent was run for this note. **Initiator:** the Windows pivot connects outward to Kali; the proxy console is on **Kali**.",
+        "prereqs": "`agent.exe` must be uploaded; AV/EDR frequently flags it. No agent was run for this note.",
+        "initiator": "the Windows pivot connects outward to Kali; the proxy console is on **Kali**.",
         "lookFor": "a new session in the proxy console and the `agent` process on Windows.",
         "decision": "no SSH and no Linux binary → the Windows agent with a TUN on Kali is the cleanest full-subnet route.",
         "next": "Step 26.",
@@ -15023,7 +15038,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Relay a single TCP port through Ligolo-ng without routing a whole subnet.",
-        "prereqs": "the exact `listener_add` syntax changed between Ligolo-ng releases; check `help listener_add` in your console. This was not run for this note. **Initiator:** the proxy listens on **Kali**; the agent carries the connection to `<INTERNAL_IP>`.",
+        "prereqs": "the exact `listener_add` syntax changed between Ligolo-ng releases; check `help listener_add` in your console. This was not run for this note.",
+        "initiator": "the proxy listens on **Kali**; the agent carries the connection to `<INTERNAL_IP>`.",
         "lookFor": "the listener in `listener_list` and a service response.",
         "decision": "one port without a TUN → listener; whole subnet → Steps 26-27.",
         "next": "connect directly to the local port.",
@@ -15097,7 +15113,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Forward one internal Windows-reachable TCP port with the built-in netsh portproxy.",
-        "prereqs": "an elevated command prompt (local administrator) and the IPv6 compatibility layer enabled on some systems. No rule was added to a live host for this note. **Initiator:** Kali connects to `<PIVOT_IP>:<LOCAL_PORT>`; the listener is on the **Windows pivot**.",
+        "prereqs": "an elevated command prompt (local administrator) and the IPv6 compatibility layer enabled on some systems. No rule was added to a live host for this note.",
+        "initiator": "Kali connects to `<PIVOT_IP>:<LOCAL_PORT>`; the listener is on the **Windows pivot**.",
         "lookFor": "the rule in `show all` and a service response from Kali.",
         "decision": "admin on a Windows host that reaches the internal subnet → no binaries needed.",
         "next": "connect to `<PIVOT_IP>:<LOCAL_PORT>`.",
@@ -15274,7 +15291,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Create a reverse SSH forward from Windows when inbound access to the pivot is blocked.",
-        "prereqs": "`plink.exe` on the pivot and an SSH server on Kali with `GatewayPorts clientspecified` if others must use the listener. Not executed for this note. **Initiator:** the Windows pivot connects outward; the listener appears on **Kali**.",
+        "prereqs": "`plink.exe` on the pivot and an SSH server on Kali with `GatewayPorts clientspecified` if others must use the listener. Not executed for this note.",
+        "initiator": "the Windows pivot connects outward; the listener appears on **Kali**.",
         "lookFor": "a response from `127.0.0.1:<REMOTE_PORT>` on Kali.",
         "decision": "inbound to the pivot is blocked → reverse Plink is the native Windows answer.",
         "next": "enumerate the service from Kali.",
@@ -15352,7 +15370,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Relay one TCP port to an internal service with socat when no SSH is available.",
-        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags. **Initiator:** the relay listens wherever you run it; if run on the pivot, Kali connects to `<PIVOT_IP>:<LOCAL_PORT>`.",
+        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags.",
+        "initiator": "the relay listens wherever you run it; if run on the pivot, Kali connects to `<PIVOT_IP>:<LOCAL_PORT>`.",
         "lookFor": "a connection being relayed to `<INTERNAL_IP>:<TARGET_PORT>`.",
         "decision": "one port and no SSH/chisel → socat. Many ports → SOCKS.",
         "next": "connect to the relay.",
@@ -15385,7 +15404,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Bridge a Kali listener to an internal service when only outbound traffic from the pivot is allowed.",
-        "prereqs": "the pivot must be allowed to connect out to Kali. Not executed for this note. **Initiator:** the pivot dials Kali; the user-facing listener is on **Kali** `<LOCAL_PORT>`.",
+        "prereqs": "the pivot must be allowed to connect out to Kali. Not executed for this note.",
+        "initiator": "the pivot dials Kali; the user-facing listener is on **Kali** `<LOCAL_PORT>`.",
         "lookFor": "a service response on Kali's `<LOCAL_PORT>`.",
         "decision": "inbound to the pivot blocked → reverse socat; the two listeners on Kali are bridged by socat itself.",
         "next": "enumerate through the local port.",
@@ -15422,7 +15442,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Use Netcat to prove reachability from the pivot before building a tunnel.",
-        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags. **Initiator:** the listener runs wherever you start it; the connectivity check runs on the host that must reach the target.",
+        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags.",
+        "initiator": "the listener runs wherever you start it; the connectivity check runs on the host that must reach the target.",
         "lookFor": "`succeeded!` / `open` for the target port.",
         "decision": "use `nc -vz` from the **pivot** first — that proves reachability before building a tunnel.",
         "next": "choose the tunnel that fits the port count.",
@@ -15455,7 +15476,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Choose the correct Netcat implementation for an outbound reverse shell.",
-        "prereqs": "traditional `netcat-traditional` or Ncat is required; OpenBSD `nc` does not support `-e`. No reverse shell was executed for this note. **Initiator:** the pivot connects outward; the listener is on **Kali**.",
+        "prereqs": "traditional `netcat-traditional` or Ncat is required; OpenBSD `nc` does not support `-e`. No reverse shell was executed for this note.",
+        "initiator": "the pivot connects outward; the listener is on **Kali**.",
         "lookFor": "an interactive shell on the Kali listener.",
         "decision": "use this for access, not for pivoting — follow it with a proper tunnel for enumeration.",
         "next": "Step 38 or Step 15 for a reusable relay.",
@@ -15488,7 +15510,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Relay a port with a FIFO when no dedicated relay binary exists.",
-        "prereqs": "traditional netcat with `-p` on listen; Ncat uses `--listen` and a different relay pattern. Check your build with `nc -h`. Not executed for this note. **Initiator:** the pivot listens; Kali connects to `<PIVOT_IP>:<LOCAL_PORT>`.",
+        "prereqs": "traditional netcat with `-p` on listen; Ncat uses `--listen` and a different relay pattern. Check your build with `nc -h`. Not executed for this note.",
+        "initiator": "the pivot listens; Kali connects to `<PIVOT_IP>:<LOCAL_PORT>`.",
         "lookFor": "a successful TCP connection and relayed service banner.",
         "decision": "socat is cleaner when available — use this only when no relay binary exists.",
         "next": "enumerate the service.",
@@ -15801,7 +15824,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Open the Metasploit handler that receives a Meterpreter session from the pivot.",
-        "prereqs": "`msfconsole` and a payload delivered to the pivot. No live handler was run for this note. **Initiator:** the pivot connects to Kali; the handler listens on `<ATTACKER_IP>:<LOCAL_PORT>`.",
+        "prereqs": "`msfconsole` and a payload delivered to the pivot. No live handler was run for this note.",
+        "initiator": "the pivot connects to Kali; the handler listens on `<ATTACKER_IP>:<LOCAL_PORT>`.",
         "lookFor": "`Meterpreter session 1 opened`.",
         "decision": "use a session-based pivot only when you already have Meterpreter; otherwise SSH/Chisel is lighter.",
         "next": "Step 52 or 54.",
@@ -15834,7 +15858,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Forward one internal TCP port into Metasploit's local listener with portfwd.",
-        "prereqs": "Use a listener port distinct from the callback port; this step uses `<REMOTE_PORT>` so it does not collide with the handler from Step 51. **Initiator:** the session carries the traffic; the listener is on **Kali**.",
+        "prereqs": "Use a listener port distinct from the callback port; this step uses `<REMOTE_PORT>` so it does not collide with the handler from Step 51.",
+        "initiator": "the session carries the traffic; the listener is on **Kali**.",
         "lookFor": "the forward in `portfwd list` and a service response.",
         "decision": "one TCP port → portfwd. A subnet → autoroute (Step 54).",
         "next": "enumerate the single service.",
@@ -15867,7 +15892,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Create a pivot-side listener that relays back to Kali with Meterpreter's reverse portfwd.",
-        "prereqs": "reverse `portfwd` support depends on the Meterpreter version and target platform; check `portfwd -h` in your session. Not executed for this note. **Initiator:** the session creates a listener on the **pivot** at `<REMOTE_PORT>`; connections there go to `<ATTACKER_IP>:<LOCAL_PORT>`.",
+        "prereqs": "reverse `portfwd` support depends on the Meterpreter version and target platform; check `portfwd -h` in your session. Not executed for this note.",
+        "initiator": "the session creates a listener on the **pivot** at `<REMOTE_PORT>`; connections there go to `<ATTACKER_IP>:<LOCAL_PORT>`.",
         "lookFor": "the reverse forward listed and reachable from the pivot.",
         "decision": "unsupported flag → use Plink reverse (Step 36) or Chisel reverse (Step 18).",
         "next": "serve your payload from Kali.",
@@ -15900,7 +15926,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Teach Metasploit modules a whole internal subnet through the Meterpreter session.",
-        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags. **Initiator:** the route is installed in the Metasploit framework, not the Kali kernel.",
+        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags.",
+        "initiator": "the route is installed in the Metasploit framework, not the Kali kernel.",
         "lookFor": "the subnet in `run autoroute -p` and `route print`.",
         "decision": "this is why autoroute is not a portfwd: it lets Metasploit modules reach any port on the subnet through the session.",
         "next": "Step 56 to scan, or Step 55 for non-Metasploit tools.",
@@ -15933,7 +15960,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Start a Metasploit SOCKS proxy so external tools can use the session.",
-        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags. **Initiator:** Metasploit listens on **Kali** `<SOCKS_PORT>` and exits through the session.",
+        "prereqs": "Access to the stated execution context and the tool shown in the command block; no extra privilege is required for the listed flags.",
+        "initiator": "Metasploit listens on **Kali** `<SOCKS_PORT>` and exits through the session.",
         "lookFor": "the job running and a real HTTP status code through proxychains.",
         "decision": "need tools outside Metasploit → SOCKS proxy; only Metasploit modules → autoroute alone is enough.",
         "next": "Step 58 for proxychains details.",
@@ -16246,7 +16274,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Route a whole subnet into the Kali kernel with sshuttle so tools need no proxy prefix.",
-        "prereqs": "root on Kali, SSH access to the pivot, and Python on the pivot. Not installed or run for this note. **Initiator:** Kali; a transparent route is installed in the **Kali kernel**.",
+        "prereqs": "root on Kali, SSH access to the pivot, and Python on the pivot. Not installed or run for this note.",
+        "initiator": "Kali; a transparent route is installed in the **Kali kernel**.",
         "lookFor": "`c: Connected to server` and direct tool access to the internal host.",
         "decision": "need every tool to work without modification → sshuttle. No root or no SSH → SOCKS.",
         "next": "enumerate normally.",
@@ -16279,7 +16308,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Use gost as an advanced single-binary SOCKS and TCP forward option.",
-        "prereqs": "gost v3 syntax is used here; v2 uses different flags. Verify with `gost -h` on your build. Not installed or run for this note. **Initiator:** gost listens on the host where you start it.",
+        "prereqs": "gost v3 syntax is used here; v2 uses different flags. Verify with `gost -h` on your build. Not installed or run for this note.",
+        "initiator": "gost listens on the host where you start it.",
         "lookFor": "listeners on the chosen ports and a working request.",
         "decision": "use gost when you need SOCKS plus port forwarding in one binary and Chisel is unavailable.",
         "next": "point proxychains at `<SOCKS_PORT>`.",
@@ -16316,7 +16346,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Use FRP when a restricted pivot may dial one Kali port and Chisel is unavailable.",
-        "prereqs": "FRP v2 TOML syntax is shown; v1 used INI and different keys. Both ends need the same version. This was not deployed for this note. **Initiator:** the pivot's `frpc` connects out to Kali's `frps`; the usable port is on **Kali**.",
+        "prereqs": "FRP v2 TOML syntax is shown; v1 used INI and different keys. Both ends need the same version. This was not deployed for this note.",
+        "initiator": "the pivot's `frpc` connects out to Kali's `frps`; the usable port is on **Kali**.",
         "lookFor": "`frps` logging a new proxy and a service response on `<LOCAL_PORT>`.",
         "decision": "genuinely restricted outbound but TCP egress to one port allowed → FRP is an option; otherwise Chisel reverse is simpler.",
         "next": "enumerate the forwarded service.",
@@ -16349,7 +16380,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Treat rpivot as an optional reverse SOCKS4 fallback with version-dependent flags.",
-        "prereqs": "rpivot's upstream scripts are `server.py` and `client.py`; some forks still need Python 2. Check `python3 server.py --help` and `python3 client.py --help` before use. It creates SOCKS4, not SOCKS5. Not installed or run for this note. **Initiator:** the pivot connects back to Kali; the SOCKS4 listener is on **Kali**.",
+        "prereqs": "rpivot's upstream scripts are `server.py` and `client.py`; some forks still need Python 2. Check `python3 server.py --help` and `python3 client.py --help` before use. It creates SOCKS4, not SOCKS5. Not installed or run for this note.",
+        "initiator": "the pivot connects back to Kali; the SOCKS4 listener is on **Kali**.",
         "lookFor": "a client registration in the server output and a real HTTP status code.",
         "decision": "mark this optional — Chisel reverse SOCKS is faster to set up and better maintained.",
         "next": "configure proxychains with `socks4 127.0.0.1 <SOCKS_PORT>`.",
@@ -16382,7 +16414,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Use Ncat's own SOCKS support for a one-off TCP check without proxychains.",
-        "prereqs": "Ncat (not OpenBSD nc) is required for `--proxy`. Not executed for this note. **Initiator:** Kali; Ncat itself makes the SOCKS connection, so no proxychains is needed.",
+        "prereqs": "Ncat (not OpenBSD nc) is required for `--proxy`. Not executed for this note.",
+        "initiator": "Kali; Ncat itself makes the SOCKS connection, so no proxychains is needed.",
         "lookFor": "a connection banner from the internal service.",
         "decision": "one-off TCP check → Ncat `--proxy`; repeated tools → proxychains.",
         "next": "enumerate the service.",
@@ -16596,7 +16629,8 @@
        "outputs": [],
        "fields": {
         "purpose": "Use reverse SSH or chisel when the pivot can dial out but cannot accept inbound.",
-        "prereqs": "inbound connections to the pivot are blocked, but it can reach Kali on one TCP port. Not executed for this note. **Initiator:** the pivot; all usable listeners are on **Kali**.",
+        "prereqs": "inbound connections to the pivot are blocked, but it can reach Kali on one TCP port. Not executed for this note.",
+        "initiator": "the pivot; all usable listeners are on **Kali**.",
         "lookFor": "a local listener on Kali and a response from the internal service behind the pivot.",
         "decision": "SSH available → reverse `-R`; no SSH → chisel reverse. Both need outbound TCP from the pivot.",
         "next": "enumerate the service directly from Kali.",

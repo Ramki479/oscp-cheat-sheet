@@ -1,0 +1,211 @@
+Phase 7 verification 2026-11-30T00:10:00+05:30
+--- npm run build ---
+npm notice run oscp-cheat-sheet@1.0.0 build
+npm notice run node tools/parse.mjs && node tools/build-ad-page.mjs && node tools/bundle.mjs
+pages: 25
+steps: 398
+commands: 420
+variables: 58
+warnings: 3
+report: /home/ramki/oscp-cheat-sheet/tools/parse-report.txt
+ad-page: ad-enumeration.html — 37 steps, 43 commands, 17 tools, 9 categories, 71.7 KiB
+bundle: build/ ready — 17 files, 1091.3 KiB
+--- npm run validate ---
+npm notice run oscp-cheat-sheet@1.0.0 validate
+npm notice run node tools/validate.mjs
+pages: 25
+steps: 398
+commands: 420
+variables: 58
+command tokens: 59
+statuses: {"Syntax Checked":257,"Documented":130,"Environment Dependent":11}
+extraction warnings: 3
+OK
+--- npm run check:cache (worktree vs HEAD) ---
+npm notice run oscp-cheat-sheet@1.0.0 check:cache
+npm notice run node tools/check-cache-version.mjs
+check:cache — changed: data/variables.json, index.html, assets/app.css, assets/app.js, assets/engine.js; VERSION oscp-cheat-v11 → oscp-cheat-v18
+--- npm test ---
+npm notice run oscp-cheat-sheet@1.0.0 test
+npm notice run node --test tests/*.test.mjs
+✔ page is one self-contained file (1493.991576ms)
+✔ every selected step resolves and the page carries the full set (1.526578ms)
+✔ scope stays discovery-only (1.851738ms)
+✔ every step states what to look for, or ships notes/tables instead (0.325131ms)
+✔ status labels are carried, and nothing claims lab validation (0.887212ms)
+✔ commands only use tokens the page can fill (0.734543ms)
+✔ renders every step with a copy button, and no console errors (377.914198ms)
+✔ values substitute exactly, leaving unknown tokens intact (666.097607ms)
+✔ copy carries the rendered command, never the template (56.473967ms)
+✔ tool chips and search narrow the list, and reset (406.156973ms)
+✔ reload keeps the target but never the password (458.034973ms)
+✔ every source code fence survives into the dataset byte-for-byte (29.144125ms)
+✔ shell redirections and angle-bracket placeholders are preserved verbatim (2.767332ms)
+✔ machine notes keep their template commands instead of empty blocks (0.619479ms)
+✔ page-level blockquotes and provenance notes stay out of step fields (3.384411ms)
+✔ cross-references point at steps and pages that exist (3.132176ms)
+✔ service views without sidebar pages are reachable from the chip row (0.88823ms)
+✔ AUD-12: the FTP script step separates confirmed, denied and inconclusive results (0.855196ms)
+✔ AUD-13: the GenericAll step has an action and points back to the reset step (0.358814ms)
+✔ AUD-14: every flagged tool has name, executable, package, privileges and compatibility (2.057064ms)
+✔ AUD-14: steps that need an uncommon tool say so and offer a way forward (0.954675ms)
+✔ AUD-17: filename placeholders and horizontal rules survive the export (0.691626ms)
+✔ AUD-18: PowerShell cmdlets are never labelled cmd (1.372746ms)
+✔ verification status uses the five-level vocabulary everywhere (1.328525ms)
+✔ the generated tool reference lists every tool and all five statuses (2.845903ms)
+✔ page structure: brand, 25 nav pages, default SMB service view (3895.570987ms)
+✔ layout: split header, fixed sidebar and centered content container (3070.910888ms)
+✔ variables propagate into commands and clear the missing banner (782.91291ms)
+✔ copy copies the rendered command, not the template (767.386398ms)
+✔ inputs drawer edits a variable used by the page (355.308315ms)
+✔ pinned IP and domain inputs reject malformed values (3313.025338ms)
+✔ priority filter narrows the visible steps (540.114972ms)
+✔ search finds steps and navigates to the source page (823.034371ms)
+✔ quick navigation chips scroll a section below the fixed header (3498.670638ms)
+✔ SSH page shows the ordered decision workflow and key-connect step (3111.647874ms)
+✔ Bleeding Edge page renders 23 ordered steps and non-copyable output (2599.647577ms)
+✔ no third-party requests (73.712596ms)
+✔ offline reload works after the first visit (1640.973531ms)
+✔ step titles render as plain text and alternative branches are labelled (1941.507591ms)
+✔ every tagged service is reachable from the chip row (1912.501951ms)
+✔ an unknown in-app hash falls back to a rendered service, not a mismatched page (2040.847971ms)
+✔ unspecified execution context is shown in readable form (1818.449401ms)
+✔ machine notes template keeps its command placeholders (1748.632368ms)
+✔ mobile layout exposes the navigation toggle (2758.793435ms)
+✔ command preview shows rendered text, risks and opt-in safe quoting (2691.453223ms)
+✔ validated inputs announce normalization instead of changing values silently (2413.936909ms)
+✔ advanced search facets compose and drive the query box (1784.260678ms)
+✔ exact command search navigates directly to the step (1976.963096ms)
+✔ recent searches and frequent commands are sanitised before persistence (4342.609134ms)
+✔ quick access favorites and notes persist only with opt-in (4444.624611ms)
+✔ custom commands are sanitised, copied and recorded in history (4275.593495ms)
+✔ turning opt-in off clears quick-access metadata (4252.139811ms)
+✔ machine workspace tracks step progress and survives reload with opt-in (5896.20493ms)
+✔ machine notes are sanitised and the host can prime TARGET_IP (4758.27943ms)
+✔ turning opt-in off clears the machine workspace (4337.331192ms)
+✔ guided mode walks the service one step at a time using handbook prompts (2813.810289ms)
+✔ guided mode uses machine progress and auto-advances on done (4245.554789ms)
+✔ searching exits guided mode instead of mixing two views (2155.329003ms)
+✔ evidence attaches to a machine, shows on its step and survives reload with opt-in (6143.190378ms)
+✔ evidence redacts secrets before storage and does not change step status (4515.420262ms)
+✔ evidence without a machine stays in session and opt-out clears stored records (5421.776758ms)
+✔ keyboard shortcuts expose help and open panels outside fields (2756.589365ms)
+✔ closing Quick access returns focus to the button that opened it (2502.931081ms)
+✔ search suggestions can be selected with ArrowDown and Enter (3419.998971ms)
+✔ service shortcuts remain visible while reading a long page (4028.825587ms)
+✔ bundle step produces the publish directory hosts expect (237.592492ms)
+✔ bundle step keeps sources out of the public directory (0.423982ms)
+✔ bundled shell points at files the bundle actually contains (1.027618ms)
+✔ bundled service worker carries the source cache version (0.929257ms)
+✔ dataset covers all 24 source pages plus the generated tool reference (5.730233ms)
+✔ every page has a title, group and sections (0.64158ms)
+✔ step ids are unique (0.653677ms)
+✔ section ids are unique across every page (0.650577ms)
+✔ Attack Workflow related-pages block is removed (1.558336ms)
+✔ all Notion links and related-pages sections are removed (13.400131ms)
+✔ statuses and priorities stay inside the approved labels (3.106542ms)
+✔ no command is labelled Lab Tested without evidence (0.365602ms)
+✔ commands are non-empty and placeholder-free in structure (1.355698ms)
+✔ every command token has a registry entry (2.831915ms)
+✔ service ids referenced by tags exist (4.288595ms)
+✔ source manifest matches the dataset (0.842296ms)
+✔ value fields and steps survive extraction (0.829332ms)
+✔ SSH workflow is dependency ordered and preserves stable IDs (2.035131ms)
+✔ every SSH command carries extended decision fields (7.824987ms)
+✔ Bleeding Edge page preserves order, terminals and verbatim commands (1.728342ms)
+✔ Bleeding Edge output stays separate from commands and keeps redactions (0.82751ms)
+✔ Bleeding Edge alternatives stay off the primary chain (0.785118ms)
+✔ stable step ID registry covers extracted titles (2.615152ms)
+✔ replaces an exact token (3.619486ms)
+✔ does not replace a prefix inside another token (0.445897ms)
+✔ fills an alias from its canonical value (0.577383ms)
+✔ keeps unresolved placeholders and reports them (0.302152ms)
+✔ treats empty values as missing (0.377393ms)
+✔ preserves special characters verbatim (0.360597ms)
+✔ replaces every occurrence (0.222038ms)
+✔ token validator rejects lowercase and empty names (0.528033ms)
+✔ search is multi-word and case-insensitive (0.949292ms)
+✔ search indexes extended decision fields (0.652859ms)
+✔ priority and status filters compose (1.765762ms)
+✔ service groups only include tagged steps and skip empty pages (0.438532ms)
+✔ findStep walks pages and sections (0.313097ms)
+✔ valueKind reads generated metadata and falls back to token names (0.53177ms)
+✔ validateValue accepts, sanitizes and rejects IPv4 values (2.931294ms)
+✔ validateValue handles CIDR, ports and hostnames (1.342813ms)
+✔ validateValue lowercases domains and rejects malformed ones (0.396572ms)
+✔ detectRisks reports risky substituted values but not template text (0.751747ms)
+✔ quoteForShell is context aware and leaves safe values alone (0.638211ms)
+✔ renderCommand default output is byte-for-byte verbatim (0.537945ms)
+✔ renderCommand escape mode quotes only substituted values and reports changes (0.354305ms)
+✔ empty and malformed values are never silently rewritten (0.185712ms)
+✔ normaliseEvidence requires a known step and non-empty detail (6.304423ms)
+✔ normaliseEvidence bounds fields and rejects unknown types or machines (0.922487ms)
+✔ normaliseEvidence redacts live values and secret shapes (1.047101ms)
+✔ normaliseEvidenceState drops stale references and caps records (14.441966ms)
+✔ normaliseEvidenceState ignores malformed roots and duplicate IDs (3.90445ms)
+✔ addEvidenceRecord is immutable, prepends and deduplicates (1.604384ms)
+✔ evidenceForScope and evidenceCounts separate machine and session records (1.282756ms)
+✔ makeEvidenceId returns a stable URL-safe ID (0.507966ms)
+✔ buildGuideSteps flattens groups in stable order and keeps source references (12.572678ms)
+✔ guide prompts follow handbook order and omit empty fields (4.294242ms)
+✔ guideProgress counts only IDs present in the sequence (2.355031ms)
+✔ firstGuideIndex prefers an explicit ID, then the first undone step (3.493748ms)
+✔ nextGuideIndex skips done steps and wraps without getting stuck (0.561623ms)
+✔ prevGuideIndex walks backwards and wraps (0.329318ms)
+✔ skip mode advances one position regardless of done state (0.403957ms)
+✔ normaliseMachine rejects an unnamed machine and bounds every field (4.318876ms)
+✔ normaliseMachine accepts an IPv4 or hostname and rejects URL-shaped hosts (2.498251ms)
+✔ normaliseMachine redacts in-memory secrets and assignment shapes (0.785089ms)
+✔ normaliseMachines drops stale IDs, caps done steps and falls back to the first machine (1.061582ms)
+✔ normaliseMachines honours a valid active ID and caps the workspace (1.162383ms)
+✔ normaliseMachines ignores malformed roots (0.520036ms)
+✔ toggleStepDone is immutable and toggles only the matching step (0.511284ms)
+✔ makeMachineId is a stable, URL-safe ID (0.394898ms)
+✔ sanitizeSensitiveText removes in-memory secret values before storage (2.32836ms)
+✔ sanitizeSensitiveText redacts common secret shapes (0.595066ms)
+✔ sanitizeSensitiveText is bounded so a pasted blob cannot bloat storage (2.091153ms)
+✔ normaliseCustomCommand rejects empty input and bounds fields (1.185494ms)
+✔ normaliseCustomCommand falls back to bash for unknown shells and redacts secrets (0.340073ms)
+✔ pushLimited deduplicates, moves an existing item to the front and caps (1.551656ms)
+✔ normaliseManage drops stale IDs and sanitises persisted notes (1.355804ms)
+✔ normaliseManage ignores malformed roots and bounds custom commands and history (2.165833ms)
+✔ normaliseManage honours custom IDs as valid references (1.665217ms)
+✔ parseSearchQuery separates text, phrases, exact commands and facets (3.867669ms)
+✔ facet aliases normalise to index labels (0.526345ms)
+✔ exact command matching ranks a literal command above other text matches (1.038571ms)
+✔ quoted phrases require an exact substring, not just all words (0.60972ms)
+✔ tool, protocol, OS, phase and technique facets compose (1.64191ms)
+✔ repeated facet values act as OR and different facets act as AND (0.382702ms)
+✔ results can be capped while the total remains accurate (19.807278ms)
+✔ the precomputed index handles thousands of steps without rebuilding (194.163648ms)
+✔ searchAll remains compatible for callers that only pass pages (6.795361ms)
+ℹ tests 151
+ℹ suites 0
+ℹ pass 151
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 123514.605141
+--- build tree ---
+build/ad-enumeration.html
+build/assets/app.css
+build/assets/app.js
+build/assets/engine.js
+build/assets/evidence.js
+build/assets/guide.js
+build/assets/machines.js
+build/assets/manage.js
+build/assets/search.js
+build/data/commands.json
+build/data/meta.json
+build/data/tools.json
+build/data/variables.json
+build/icons/icon.svg
+build/index.html
+build/manifest.webmanifest
+build/sw.js
+--- SW version in build ---
+4:const VERSION = "oscp-cheat-v18";
+--- shortcuts markup in built index ---
+76:  <dialog class="shortcuts-dialog" id="shortcutsDialog" aria-labelledby="shortcutsTitle">

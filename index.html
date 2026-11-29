@@ -26,10 +26,13 @@
 
       <div class="top-actions">
         <button class="btn ghost" id="referenceBtn" type="button" title="Open the reference pages">Reference</button>
-        <label class="search-wrap">
+        <div class="search-wrap">
           <span class="search-icon" aria-hidden="true">/</span>
-          <input id="search" type="search" placeholder="Search commands, steps, notes…" autocomplete="off" spellcheck="false" aria-label="Search commands">
-        </label>
+          <input id="search" type="search" placeholder="Search commands, steps, notes…" autocomplete="off" spellcheck="false" aria-label="Search commands" aria-controls="searchSuggest" aria-expanded="false">
+          <div class="search-suggest" id="searchSuggest" hidden></div>
+        </div>
+        <button class="btn ghost" id="openMachines" aria-haspopup="dialog" aria-controls="quickPanel" title="Per-machine workspace">Machines</button>
+        <button class="btn ghost" id="openQuick" aria-haspopup="dialog" aria-expanded="false" aria-controls="quickPanel">Quick</button>
         <button class="btn" id="openInputs" aria-haspopup="dialog">+ Inputs</button>
         <span class="net-pill" id="netStatus" title="Network status"><span class="dot"></span><span id="netText">…</span></span>
       </div>
@@ -56,6 +59,38 @@
     </div>
     <div class="drawer-body" id="drawerBody"></div>
   </aside>
+
+  <div class="drawer-scrim" id="quickScrim" hidden></div>
+  <aside class="quick-panel" id="quickPanel" role="dialog" aria-modal="true" aria-labelledby="quickTitle" hidden>
+    <div class="drawer-head">
+      <div>
+        <h2 id="quickTitle">Quick access</h2>
+        <p class="muted small">Machines, evidence, favorites, custom commands, notes and history. Stored only if you opt in.</p>
+      </div>
+      <button class="icon-btn" id="closeQuick" aria-label="Close quick access">✕</button>
+    </div>
+    <div class="quick-tabs" id="quickTabs" role="tablist" aria-label="Quick access sections"></div>
+    <div class="quick-body" id="quickBody"></div>
+  </aside>
+
+  <dialog class="shortcuts-dialog" id="shortcutsDialog" aria-labelledby="shortcutsTitle">
+    <div class="drawer-head">
+      <div>
+        <h2 id="shortcutsTitle">Keyboard shortcuts</h2>
+        <p class="muted small">Work without leaving the keyboard. Shortcuts pause while typing in a field.</p>
+      </div>
+      <button class="icon-btn" id="closeShortcuts" aria-label="Close keyboard shortcuts">✕</button>
+    </div>
+    <dl class="shortcut-list">
+      <div><dt><kbd>/</kbd></dt><dd>Focus search</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>Show these shortcuts</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Close a panel or guide, or clear search</dd></div>
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Move through guided steps</dd></div>
+      <div><dt><kbd>M</kbd></dt><dd>Open machine workspace</dd></div>
+      <div><dt><kbd>Q</kbd></dt><dd>Toggle Quick access</dd></div>
+      <div><dt><kbd>I</kbd></dt><dd>Open input variables</dd></div>
+    </dl>
+  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

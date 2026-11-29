@@ -1,0 +1,1737 @@
+import {
+  PINNED_VARIABLES, STATUS_ORDER, PRIORITY_ORDER,
+  applyVariables, buildAliasIndex, filterBlocks,
+  serviceGroups, serviceCounts, findStep, isValidToken,
+  valueKind, validateValue, renderCommand
+} from "./engine.js";
+import {
+  buildSearchIndex, searchWithIndex, parseSearchQuery,
+  canonicalKey, canonicalizeFacetValue
+} from "./search.js";
+import {
+  sanitizeSensitiveText, normaliseCustomCommand, normaliseManage,
+  pushLimited, makeCustomId
+} from "./manage.js";
+
+const state = {
+  pages: [], services: [], groups: {}, variables: [], tools: [], meta: null,
+  aliasIndex: {},
+  searchIndex: null,
+  values: {},
+  custom: [],
+  remember: false,
+  recentSearches: [],
+  commandFrequency: {},
+  favorites: [],
+  recentSteps: [],
+  customCommands: [],
+  notes: {},
+  history: [],
+  quickTab: "favorites",
+  quickNoteId: null,
+  route: { type: "service", id: "smb" },
+  filters: { priority: "all", status: "all" },
+  query: "",
+  showAllVars: false,
+  pendingStep: null,
+  previewSafe: false
+};
+
+const $ = (sel, root = document) => root.querySelector(sel);
+
+/* ------------------------------------------------------------------ */
+/* tiny DOM helpers                                                    */
+/* ------------------------------------------------------------------ */
+
+function el(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null) continue;
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else if (k === "dataset") Object.assign(node.dataset, v);
+    else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v);
+  }
+  for (const child of children.flat(Infinity)) {
+    if (child === undefined || child === null || child === false) continue;
+    node.append(child.nodeType ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+function renderInline(text) {
+  const frag = document.createDocumentFragment();
+  const src = String(text ?? "");
+  const re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*|\[[^\]]+\]\((?:https?:\/\/[^)\s]+|#\/p\/[A-Za-z0-9_-]+)\))/g;
+  let last = 0, m;
+  while ((m = re.exec(src))) {
+    if (m.index > last) frag.append(document.createTextNode(src.slice(last, m.index)));
+    const tok = m[0];
+    if (tok.startsWith("**")) frag.append(el("strong", { text: tok.slice(2, -2) }));
+    else if (tok.startsWith("`")) frag.append(el("code", { text: tok.slice(1, -1) }));
+    else if (tok.startsWith("[")) {
+      const mm = tok.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+|#\/p\/[A-Za-z0-9_-]+)\)$/);
+      const attrs = { href: mm[2], text: mm[1] };
+      if (!mm[2].startsWith("#/")) {
+        attrs.target = "_blank";
+        attrs.rel = "noopener noreferrer";
+      }
+      frag.append(el("a", attrs));
+    } else frag.append(el("em", { text: tok.slice(1, -1) }));
+    last = m.index + tok.length;
+  }
+  if (last < src.length) frag.append(document.createTextNode(src.slice(last)));
+  return frag;
+}
+
+function inlineNode(text, { live = false } = {}) {
+  const span = el("span");
+  span.append(renderInline(text));
+  if (live) {
+    span.dataset.template = text;
+    span.dataset.inline = "1";
+  }
+  return span;
+}
+
+function toast(message) {
+  const t = $("#toast");
+  t.textContent = message;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+/* ------------------------------------------------------------------ */
+/* boot                                                                */
+/* ------------------------------------------------------------------ */
+
+async function boot() {
+  try {
+    const [cmd, vars, tools, meta] = await Promise.all([
+      fetch("data/commands.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch("data/variables.json").then(r => r.json()),
+      fetch("data/tools.json").then(r => r.json()),
+      fetch("data/meta.json").then(r => r.json())
+    ]);
+    state.pages = cmd.pages;
+    state.services = cmd.services;
+    state.groups = cmd.groups;
+    state.variables = vars.variables;
+    state.tools = tools.tools || [];
+    state.meta = meta;
+  } catch (err) {
+    $("#content").replaceChildren(el("div", { class: "empty" },
+      el("h2", { text: "Could not load the command data" }),
+      el("p", { class: "muted", text: String(err) }),
+      el("p", { class: "muted", html: "" }, "Serve this folder over HTTP (for example ", el("code", { text: "python3 -m http.server 8000" }), "). Opening index.html with file:// blocks fetch().")
+    ));
+    return;
+  }
+
+  state.aliasIndex = buildAliasIndex(state.variables);
+  state.searchIndex = buildSearchIndex(state.pages, state.tools);
+  loadPersisted();
+  state.route = parseHash();
+  if (!routeExists(state.route)) state.route = { type: "service", id: "smb" };
+
+  renderPinned();
+  renderSidebar();
+  renderMain();
+  renderNetStatus();
+  syncTopbarHeight();
+  bindGlobal();
+  registerSW();
+  window.addEventListener("hashchange", () => {
+    state.route = parseHash();
+    // Keep an unknown in-app route from silently rendering the first page.
+    if (!routeExists(state.route)) state.route = { type: "service", id: "smb" };
+    state.query = "";
+    $("#search").value = "";
+    renderMain();
+    closeNav();
+  });
+  window.addEventListener("online", renderNetStatus);
+  window.addEventListener("offline", renderNetStatus);
+}
+
+/* ------------------------------------------------------------------ */
+/* routing                                                             */
+/* ------------------------------------------------------------------ */
+
+function parseHash() {
+  const h = location.hash.replace(/^#/, "");
+  if (h.startsWith("/p/")) return { type: "page", id: decodeURIComponent(h.slice(3)) };
+  if (h.startsWith("/s/")) return { type: "service", id: decodeURIComponent(h.slice(3)) };
+  return { type: "service", id: "smb" };
+}
+
+function routeExists(route) {
+  if (route.type === "page") return state.pages.some(p => p.slug === route.id);
+  return state.services.some(s => s.id === route.id);
+}
+
+function go(route) {
+  const hash = route.type === "page" ? `#/p/${route.id}` : `#/s/${route.id}`;
+  if (location.hash === hash) {
+    state.route = route;
+    renderMain();
+  } else location.hash = hash;
+}
+
+function serviceLabel(id) {
+  return (state.services.find(s => s.id === id) || { label: id }).label;
+}
+
+function pageBySlug(slug) {
+  return state.pages.find(p => p.slug === slug);
+}
+
+function shortTitle(title) {
+  return title.split(" — ")[0];
+}
+
+// Titles come from the source export and a few still carry Markdown link or
+// code syntax. Render them as plain text so the heading stays readable.
+function plainTitle(title) {
+  return String(title)
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1");
+}
+
+/* ------------------------------------------------------------------ */
+/* header                                                              */
+/* ------------------------------------------------------------------ */
+
+function validationKind(token) {
+  return valueKind(token, state.variables);
+}
+
+function isValidationToken(token) {
+  return !!validationKind(token);
+}
+
+function validateField(token, raw) {
+  return validateValue(validationKind(token), raw);
+}
+
+function bindFieldValidation(input, error, token, onValue) {
+  const apply = () => {
+    const result = validateField(token, input.value);
+    const changed = input.value !== result.value;
+    if (changed) input.value = result.value;
+    input.classList.toggle("invalid", !result.valid);
+    input.setAttribute("aria-invalid", result.valid ? "false" : "true");
+    error.classList.toggle("warn", result.valid && changed);
+    if (!result.valid) {
+      error.hidden = false;
+      error.textContent = result.message;
+      input.setAttribute("aria-describedby", error.id);
+    } else if (changed) {
+      // Never rewrite a value without saying so on screen.
+      error.hidden = false;
+      error.textContent = `Normalized to "${result.value || "(empty)"}"`;
+      input.setAttribute("aria-describedby", error.id);
+    } else {
+      error.hidden = true;
+      error.textContent = "";
+      input.removeAttribute("aria-describedby");
+    }
+    onValue(result.valid ? result.value : "");
+  };
+  input.addEventListener("input", apply);
+  input.addEventListener("blur", apply);
+  return apply;
+}
+
+function renderPinned() {
+  const wrap = $("#pinnedInputs");
+  wrap.replaceChildren();
+  for (const token of PINNED_VARIABLES) {
+    const meta = state.variables.find(v => v.token === token) || { token, label: token, example: "" };
+    const input = el("input", {
+      id: `pin-${token}`,
+      type: "text",
+      inputmode: /_IP$/.test(token) ? "decimal" : "text",
+      autocomplete: "off",
+      spellcheck: "false",
+      placeholder: meta.example || "",
+      "aria-label": meta.label
+    });
+    input.value = state.values[token] || "";
+    const error = el("span", { class: "pin-error", id: `pin-error-${token}`, hidden: "hidden" });
+    bindFieldValidation(input, error, meta.token, value => {
+      state.values[token] = value;
+      afterValueChange(meta);
+    });
+    wrap.append(el("label", { class: "pin", for: `pin-${token}` },
+      el("span", { class: "pin-label", text: meta.label }),
+      input,
+      error
+    ));
+  }
+}
+
+function syncPinned() {
+  for (const token of PINNED_VARIABLES) {
+    const input = $(`#pin-${token}`);
+    if (!input || document.activeElement === input) continue;
+    input.value = state.values[token] || "";
+    input.classList.remove("invalid");
+    input.setAttribute("aria-invalid", "false");
+    const error = input.closest(".pin")?.querySelector(".pin-error");
+    if (error) { error.hidden = true; error.textContent = ""; error.classList.remove("warn"); }
+    input.removeAttribute("aria-describedby");
+  }
+}
+
+function renderNetStatus() {
+  const pill = $("#netStatus");
+  const text = $("#netText");
+  if (!navigator.onLine) {
+    pill.className = "net-pill offline";
+    text.textContent = "Offline";
+    pill.title = "You are offline. If the page loaded, cached data is being used.";
+  } else if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+    pill.className = "net-pill ready";
+    text.textContent = "Offline ready";
+    pill.title = "App and command data are cached for offline use.";
+  } else {
+    pill.className = "net-pill";
+    text.textContent = "Online";
+    pill.title = "Online";
+  }
+}
+
+function syncTopbarHeight() {
+  const topbar = $(".topbar");
+  if (!topbar) return;
+  const headerHeight = Math.ceil(topbar.getBoundingClientRect().height);
+  if (headerHeight > 0) document.documentElement.style.setProperty("--topbar-h", `${headerHeight}px`);
+}
+
+/* ------------------------------------------------------------------ */
+/* sidebar                                                             */
+/* ------------------------------------------------------------------ */
+
+function renderSidebar() {
+  const side = $("#sidebar");
+  side.replaceChildren();
+  for (const [groupId, label] of Object.entries(state.groups)) {
+    const pages = state.pages.filter(p => p.group === groupId);
+    if (!pages.length) continue;
+    const group = el("section", { class: "nav-group" },
+      el("h2", { class: "nav-title", text: label })
+    );
+    for (const page of pages) {
+      const active = state.route.type === "page" && state.route.id === page.slug;
+      const btn = el("button", {
+        class: "nav-item" + (active ? " active" : ""),
+        type: "button",
+        dataset: { slug: page.slug },
+        onclick: () => go({ type: "page", id: page.slug })
+      },
+        el("span", { class: "nav-icon", "aria-hidden": "true", text: page.icon || "•" }),
+        el("span", { class: "nav-text", text: shortTitle(page.title) }),
+        el("span", { class: "nav-count", text: String(page.stepCount) })
+      );
+      group.append(btn);
+    }
+    side.append(group);
+  }
+  side.append(el("p", { class: "nav-foot" },
+    `${state.pages.length} pages · ${state.pages.reduce((n, p) => n + p.stepCount, 0)} steps`
+  ));
+}
+
+/* ------------------------------------------------------------------ */
+/* main render                                                         */
+/* ------------------------------------------------------------------ */
+
+function renderServiceBar() {
+  const bar = $("#serviceBar");
+  const activeId = state.route.type === "service" ? state.route.id : null;
+  bar.replaceChildren(
+    el("span", { class: "service-bar-label", text: "Services" }),
+    serviceChips(activeId)
+  );
+}
+
+function renderMain() {
+  renderServiceBar();
+  const main = $("#content");
+  main.replaceChildren();
+
+  if (state.query.trim().length >= 2) {
+    renderSearch(main);
+  } else if (state.route.type === "service") {
+    renderService(main, state.route.id);
+  } else {
+    renderPage(main, state.route.id);
+  }
+
+  main.append(renderFooter());
+  renderSidebarActive();
+  updateAllRendered();
+  syncTopbarHeight();
+  if (state.pendingStep) {
+    recordRecentStep(state.pendingStep);
+    const target = document.getElementById(state.pendingStep);
+    state.pendingStep = null;
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      target.classList.add("flash");
+      setTimeout(() => target.classList.remove("flash"), 1600);
+    }
+  }
+}
+
+function renderSidebarActive() {
+  const activeSlug = state.route.type === "page" ? state.route.id : null;
+  document.querySelectorAll(".nav-item").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.slug === activeSlug);
+  });
+}
+
+function serviceChips(activeId) {
+  const counts = serviceCounts(state.pages);
+  const preferred = ["nmap", "smb", "ftp", "dns", "http", "ssh", "nfs", "smtp", "snmp", "mysql", "mssql", "rdp", "winrm", "ipmi", "ad", "impacket", "netexec", "bloodhound", "kerberos", "passwords", "linux", "windows", "privesc", "shells", "pivoting", "exploitation"];
+  // Preferred services first, then every remaining tagged service so no view
+  // is reachable only by typing its hash.
+  const ids = [
+    ...preferred.filter(id => counts[id]),
+    ...Object.keys(counts).filter(id => !preferred.includes(id))
+      .sort((a, b) => serviceLabel(a).localeCompare(serviceLabel(b)))
+  ];
+  const row = el("div", { class: "chips", role: "navigation", "aria-label": "Services" });
+  row.append(el("button", {
+    class: "chip" + (!activeId ? " active" : ""),
+    type: "button",
+    onclick: () => go({ type: "page", id: state.pages[0].slug })
+  }, "Reference pages"));
+  for (const id of ids) {
+    const label = serviceLabel(id);
+    row.append(el("button", {
+      class: "chip" + (activeId === id ? " active" : ""),
+      type: "button",
+      title: `${label} — ${counts[id]} page${counts[id] === 1 ? "" : "s"}`,
+      onclick: () => go({ type: "service", id })
+    }, label, el("span", { class: "chip-count", text: String(counts[id]) })));
+  }
+  return row;
+}
+
+function filterBar(total, visible, hasSteps = true) {
+  if (!hasSteps) return null;
+  const bar = el("div", { class: "filterbar" });
+  const select = (value, options, onChange, label) => {
+    const s = el("select", { "aria-label": label, onchange: e => { onChange(e.target.value); renderMain(); } });
+    for (const o of options) {
+      s.append(el("option", { value: o.value, selected: o.value === value ? "selected" : null }, o.label));
+    }
+    return s;
+  };
+  bar.append(el("span", { class: "filter-label", text: "Filter" }));
+  bar.append(select(state.filters.priority, [{ value: "all", label: "All priorities" }, ...PRIORITY_ORDER.map(p => ({ value: p, label: p }))], v => state.filters.priority = v, "Priority"));
+  bar.append(select(state.filters.status, [{ value: "all", label: "All statuses" }, ...STATUS_ORDER.map(s => ({ value: s, label: s }))], v => state.filters.status = v, "Status"));
+  if (state.filters.priority !== "all" || state.filters.status !== "all") {
+    bar.append(el("button", {
+      class: "link-btn", type: "button",
+      onclick: () => { state.filters = { priority: "all", status: "all" }; renderMain(); }
+    }, "Reset"));
+  }
+  bar.append(el("span", { class: "filter-count", text: `${visible} of ${total} steps` }));
+  return bar;
+}
+
+function matchesFilters(step) {
+  return (state.filters.priority === "all" || step.priority === state.filters.priority) &&
+    (state.filters.status === "all" || step.status === state.filters.status);
+}
+
+function pageHeader(page, { serviceView = false } = {}) {
+  return el("header", { class: "page-head" },
+    el("div", { class: "page-kicker", text: serviceView ? "Service view" : page.groupLabel }),
+    el("h1", { id: "pageTitle" },
+      el("span", { class: "page-icon", "aria-hidden": "true", text: page.icon || "📄" }),
+      page.title
+    ),
+    page.description ? el("p", { class: "page-desc" }, page.description) : null,
+    el("div", { class: "page-meta" },
+      el("span", { text: `${page.stepCount} steps` }),
+      el("span", { text: `${page.commandCount} commands` }),
+      el("span", { class: "muted", text: page.slug })
+    )
+  );
+}
+
+function renderPage(main, slug) {
+  const page = pageBySlug(slug) || state.pages[0];
+  main.append(pageHeader(page));
+
+  // Render with the active filters first so the chip row and the sections on
+  // screen never disagree about which sections still exist.
+  const rendered = page.sections.map(section => ({
+    section,
+    blocks: filterBlocks(section.blocks, { priority: state.filters.priority, status: state.filters.status }, page.title)
+  })).filter(x => x.blocks.some(b => b.type !== "table-ref"));
+
+  const all = page.sections.flatMap(s => s.blocks.filter(b => b.type === "step"));
+  const visible = all.filter(matchesFilters);
+  const bar = filterBar(all.length, visible.length, all.length > 0);
+
+  // Command pages jump between numbered command sections. Prose/reference pages
+  // (and workflow pages with mixed content) expose every section.
+  const useAllSections = page.group === "workflow" || page.stepCount === 0;
+  const navEntries = rendered
+    .filter(x => useAllSections || x.blocks.some(b => b.type === "step"))
+    .map(x => ({ id: x.section.id, label: x.section.rawTitle || x.section.title }));
+  const nav = sectionNav(navEntries);
+  if (nav) main.append(nav);
+
+  if (bar) main.append(bar);
+
+  for (const { section, blocks } of rendered) {
+    const sec = el("section", { class: "section", id: section.id },
+      el("h2", { class: "section-title" }, section.title)
+    );
+    for (const block of blocks) sec.append(renderBlock(block, { page }));
+    main.append(sec);
+  }
+
+  if (!visible.length && page.stepCount && (state.filters.priority !== "all" || state.filters.status !== "all")) {
+    main.append(el("div", { class: "empty" }, el("p", { text: "No steps match these filters." })));
+  }
+}
+
+function renderService(main, serviceId) {
+  const label = serviceLabel(serviceId);
+  const groups = serviceGroups(state.pages, serviceId);
+  const totalSteps = groups.reduce((n, g) => n + g.groups.reduce((m, x) => m + x.steps.length, 0), 0);
+  const pageCount = groups.length;
+
+  main.append(el("header", { class: "page-head" },
+    el("div", { class: "page-kicker", text: "Service view" }),
+    el("h1", { id: "pageTitle" }, el("span", { class: "page-icon", "aria-hidden": "true", text: "⌘" }), `${label} commands`),
+    el("p", { class: "page-desc", text: `Every step tagged ${label}, across the handbook. Fill the header inputs once and copy any command.` }),
+    el("div", { class: "page-meta" },
+      el("span", { text: `${totalSteps} steps` }),
+      el("span", { text: `${pageCount} source page${pageCount === 1 ? "" : "s"}` })
+    )
+  ));
+
+  const filteredGroups = groups.map(({ page, groups: pageGroups }) => ({
+    page,
+    groups: pageGroups
+      .map(({ section, steps }) => ({ section, steps: steps.filter(matchesFilters) }))
+      .filter(g => g.steps.length)
+  })).filter(g => g.groups.length);
+
+  const visible = filteredGroups.reduce((n, g) => n + g.groups.reduce((m, x) => m + x.steps.length, 0), 0);
+  const navEntries = filteredGroups.flatMap(({ page, groups: pageGroups }) =>
+    pageGroups.map(g => ({
+      id: g.section.id,
+      label: g.section.rawTitle || g.section.title,
+      pageLabel: shortTitle(page.title)
+    }))
+  );
+  const nav = sectionNav(navEntries);
+  if (nav) main.append(nav);
+
+  const bar = filterBar(totalSteps, visible, totalSteps > 0);
+  if (bar) main.append(bar);
+
+  if (!totalSteps) {
+    main.append(el("div", { class: "empty" }, el("p", { text: `No steps are tagged ${label}.` })));
+    return;
+  }
+  if (!filteredGroups.length) {
+    main.append(el("div", { class: "empty" }, el("p", { text: "No steps match these filters." })));
+    return;
+  }
+
+  for (const { page, groups: pageGroups } of filteredGroups) {
+    const pageBlock = el("section", { class: "service-page" });
+    pageBlock.append(el("div", { class: "service-page-head" },
+      el("button", { class: "page-link", type: "button", onclick: () => go({ type: "page", id: page.slug }) },
+        el("span", { text: page.icon || "📄" }), shortTitle(page.title), " →")
+    ));
+    for (const { section, steps } of pageGroups) {
+      pageBlock.append(el("h2", { class: "section-title small", id: section.id }, section.title));
+      for (const step of steps) pageBlock.append(renderStep(step, { page, showPage: false }));
+    }
+    main.append(pageBlock);
+  }
+}
+
+function scrollToSection(id, chip) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  const topbar = document.querySelector(".topbar");
+  const offset = (topbar?.getBoundingClientRect().height || 0) + 14;
+  const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
+
+  const heading = target.classList.contains("section-title")
+    ? target
+    : target.querySelector(".section-title") || target;
+  heading.classList.remove("target-flash");
+  void heading.offsetWidth;
+  heading.classList.add("target-flash");
+  clearTimeout(heading._flashTimer);
+  heading._flashTimer = setTimeout(() => heading.classList.remove("target-flash"), 1900);
+
+  document.querySelectorAll(".section-chip.active").forEach(c => {
+    c.classList.remove("active");
+    c.removeAttribute("aria-current");
+  });
+  if (chip) {
+    chip.classList.add("active");
+    chip.setAttribute("aria-current", "location");
+  }
+}
+
+function sectionNav(entries) {
+  if (!entries.length) return null;
+  const counts = {};
+  for (const e of entries) counts[e.label] = (counts[e.label] || 0) + 1;
+
+  const nav = el("nav", { class: "section-nav", "aria-label": "Quick navigation" });
+  for (const e of entries) {
+    const label = counts[e.label] > 1 && e.pageLabel ? `${e.pageLabel} · ${e.label}` : e.label;
+    const chip = el("button", {
+      class: "section-chip", type: "button", title: `Jump to ${label}`,
+      onclick: () => scrollToSection(e.id, chip)
+    }, label);
+    chip.dataset.target = e.id;
+    nav.append(chip);
+  }
+  return nav;
+}
+
+/* ------------------------------------------------------------------ */
+/* blocks                                                              */
+/* ------------------------------------------------------------------ */
+
+function renderBlock(block, ctx) {
+  switch (block.type) {
+    case "step": return renderStep(block, ctx);
+    case "p": return el("p", { class: "prose" }, inlineNode(block.text, { live: true }));
+    case "quote": return el("blockquote", { class: "quote" }, inlineNode(block.text, { live: true }));
+    case "ul": return el("ul", { class: "prose-list" }, block.items.map(i => el("li", {}, inlineNode(i, { live: true }))));
+    case "ol": return el("ol", { class: "prose-list" }, block.items.map(i => el("li", {}, inlineNode(i, { live: true }))));
+    case "table": return renderTable(block);
+    case "code": return codeBlock(block.lang, block.code, null);
+    case "output": return outputBlock(block);
+    case "h3": return el("h3", { class: "subhead" }, inlineNode(block.text));
+    default: return el("div");
+  }
+}
+
+function renderTable(table) {
+  const tbl = el("div", { class: "table-wrap" }, el("table"));
+  const t = tbl.firstChild;
+  if (table.headers?.length) {
+    t.append(el("thead", {}, el("tr", {}, table.headers.map(h => el("th", {}, inlineNode(h, { live: true }))))));
+  }
+  t.append(el("tbody", {}, table.rows.map(row =>
+    el("tr", {}, row.map(cell => el("td", {}, inlineNode(cell, { live: true })))))));
+  return tbl;
+}
+
+function codeBlock(lang, code, stepId = null) {
+  const shell = lang || "bash";
+  const codeEl = el("code", { dataset: { template: code } });
+  codeEl.textContent = applyVariables(code, state.values, state.aliasIndex).text;
+  const missing = el("div", { class: "missing", hidden: "hidden" });
+  const preview = el("div", { class: "cmd-preview", hidden: "hidden", dataset: { template: code, lang: shell } });
+  const copy = el("button", {
+    class: "copy-btn", type: "button",
+    onclick: () => copyText(code, missing, { stepId, lang: shell })
+  }, "Copy");
+  const previewBtn = el("button", {
+    class: "preview-btn", type: "button", "aria-expanded": "false",
+    "aria-label": "Preview rendered command before copying",
+    onclick: () => togglePreview(previewBtn, preview, code, shell)
+  }, "Preview");
+  return el("div", { class: "code-block" },
+    el("div", { class: "code-head" },
+      el("span", { class: "lang", text: shell }),
+      previewBtn,
+      copy
+    ),
+    el("pre", {}, codeEl),
+    missing,
+    preview
+  );
+}
+
+function togglePreview(button, panel, template, lang) {
+  const open = panel.hidden;
+  panel.hidden = !open;
+  button.setAttribute("aria-expanded", String(open));
+  if (open) renderPreview(panel, template, lang);
+}
+
+function renderPreview(panel, template, lang) {
+  const safe = state.previewSafe;
+  const result = renderCommand(template, state.values, {
+    lang, aliasIndex: state.aliasIndex, escape: safe
+  });
+  const check = el("input", { type: "checkbox" });
+  check.checked = !!safe;
+  check.addEventListener("change", () => {
+    state.previewSafe = check.checked;
+    renderPreview(panel, template, lang);
+  });
+  panel.replaceChildren(
+    el("div", { class: "preview-head" },
+      el("span", { text: "Rendered command preview" }),
+      el("span", { class: "muted small", text: safe ? `Safe quoting · ${lang}` : `Verbatim · ${lang}` })
+    ),
+    el("label", { class: "preview-toggle" }, check, el("span", { text: "Safe quoting (opt-in, preview only)" })),
+    el("pre", { class: "preview-code" }, result.text)
+  );
+  for (const w of result.warnings) panel.append(el("p", { class: "preview-warn", text: w }));
+  for (const r of result.risks) {
+    panel.append(el("p", { class: "preview-risk", text: `Risk in <${r.token}>: ${r.issues.join(", ")}. Default copy inserts the value exactly as provided.` }));
+  }
+  for (const t of result.missing) {
+    panel.append(el("p", { class: "preview-missing", text: `Unresolved <${t}> — fill this variable before copying.` }));
+  }
+  panel.append(el("button", {
+    class: "btn small", type: "button", onclick: () => copyRendered(result.text)
+  }, "Copy this preview"));
+}
+
+// Captured terminal output is evidence, not a command: no copy button, no
+// variable substitution, so the source's real values stay visible.
+function outputBlock(block) {
+  return el("div", { class: "output-block" },
+    el("div", { class: "output-head" },
+      el("span", { class: "lang", text: "output" }),
+      el("span", { class: "output-src", text: "source excerpt" })
+    ),
+    el("pre", {}, el("code", { text: block.code }))
+  );
+}
+
+async function copyText(template, missingEl, meta = {}) {
+  const { text, missing } = applyVariables(template, state.values, state.aliasIndex);
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = el("textarea", { class: "sr-only" });
+    ta.value = text;
+    document.body.append(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  if (missing.length) {
+    toast(`Copied with unresolved: ${missing.join(", ")}`);
+    if (missingEl) showMissing(missingEl, missing);
+  } else {
+    toast("Copied");
+  }
+  recordFrequent(template);
+  recordHistory(template, meta.lang || "bash", meta.stepId || meta.customId || "");
+  if (meta.stepId) recordRecentStep(meta.stepId);
+}
+
+async function copyRendered(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = el("textarea", { class: "sr-only" });
+    ta.value = text;
+    document.body.append(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  toast("Copied preview");
+}
+
+function showMissing(node, missing) {
+  if (!missing.length) { node.hidden = true; node.textContent = ""; return; }
+  node.hidden = false;
+  node.replaceChildren(el("span", { class: "missing-label", text: "Missing values: " }),
+    ...missing.map(t => el("code", { text: `<${t}>` })));
+}
+
+function priorityClass(p) {
+  return p === "Core" ? "p-core" : p === "Conditional" ? "p-cond" : "p-adv";
+}
+function statusClass(s) {
+  if (s === "Lab Tested") return "s-lab";
+  if (s === "Simulated") return "s-sim";
+  if (s === "Syntax Checked") return "s-syntax";
+  if (s === "Environment Dependent") return "s-env";
+  return "s-doc";
+}
+
+function renderStep(step, ctx) {
+  const fields = [
+    ["purpose", "Purpose"], ["prereqs", "Prerequisites"],
+    ["lookFor", "Look for"], ["success", "Success path"], ["failure", "Failure path"],
+    ["decision", "Decision"], ["next", "Next"],
+    ["mistake", "Common mistake"], ["evidence", "Evidence"]
+  ].filter(([k]) => step.fields?.[k]);
+
+  const article = el("article", { class: "step", id: step.id, dataset: { step: step.id } });
+  const isBranch = /^(Alternative|Fallback|Optional)\b/i.test(step.title);
+  const runOnLabel = step.runOn === "unspecified" ? "Context varies" : step.runOn;
+
+  const head = el("header", { class: "step-head" },
+    el("span", { class: "step-num", text: step.n }),
+    el("h3", { class: "step-title", text: plainTitle(step.title) }),
+    el("div", { class: "badges" },
+      el("span", { class: `badge ${priorityClass(step.priority)}`, title: step.priorityRaw || step.priority, text: step.priority }),
+      isBranch ? el("span", { class: "badge b-alt", text: "Alternative" }) : null,
+      el("span", { class: "badge b-run", text: runOnLabel }),
+      el("span", { class: `badge ${statusClass(step.status)}`, title: step.statusRaw || step.status, text: step.status })
+    )
+  );
+  const actions = el("div", { class: "step-actions" },
+    el("button", {
+      class: "icon-btn step-fav", type: "button",
+      title: state.favorites.includes(step.id) ? "Remove from favorites" : "Add to favorites",
+      "aria-label": `Favorite ${step.id}`,
+      onclick: () => toggleFavorite(step.id)
+    }, state.favorites.includes(step.id) ? "★" : "☆"),
+    el("button", {
+      class: "icon-btn step-note", type: "button",
+      title: state.notes[step.id] ? "Edit your note" : "Add a personal note",
+      "aria-label": `Note for ${step.id}`,
+      onclick: () => { recordRecentStep(step.id); openQuick("notes", step.id); }
+    }, state.notes[step.id] ? "✎•" : "✎")
+  );
+  head.append(actions);
+
+  if (ctx?.page && ctx.showPage !== false && ctx.page.slug !== state.route.id) {
+    head.append(el("button", {
+      class: "page-link small", type: "button",
+      onclick: () => go({ type: "page", id: ctx.page.slug })
+    }, shortTitle(ctx.page.title), " →"));
+  }
+  article.append(head);
+
+  if (step.commands?.length) {
+    const list = el("div", { class: "code-list" });
+    for (const c of step.commands) list.append(codeBlock(c.lang, c.code, step.id));
+    article.append(list);
+  }
+
+  for (const o of step.outputs || []) article.append(outputBlock(o));
+
+  if (fields.length) {
+    const dl = el("dl", { class: "fields" });
+    for (const [key, label] of fields) {
+      dl.append(el("dt", { text: label }));
+      dl.append(el("dd", {}, inlineNode(step.fields[key], { live: true })));
+    }
+    article.append(dl);
+  }
+
+  if (step.notes) article.append(el("div", { class: "step-notes" }, inlineNode(step.notes, { live: true })));
+  for (const t of step.tables || []) article.append(renderTable(t));
+  return article;
+}
+
+/* ------------------------------------------------------------------ */
+/* search                                                              */
+/* ------------------------------------------------------------------ */
+
+const FACET_LABELS = {
+  tool: "Tool", proto: "Protocol", os: "OS", phase: "Attack phase",
+  tech: "Technique", priority: "Priority", status: "Status"
+};
+
+function facetLabel(key, value) {
+  if (key === "os" || key === "phase") {
+    return String(value).replace(/\b\w/g, c => c.toUpperCase());
+  }
+  return String(value);
+}
+
+/** Quote a query value for the parser without breaking on embedded quotes. */
+function queryLiteral(value) {
+  const v = String(value || "").trim();
+  if (!v.includes('"')) return `"${v}"`;
+  if (!v.includes("'")) return `'${v}'`;
+  return v.replace(/["']/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function setSearchValue(value) {
+  const next = String(value || "");
+  $("#search").value = next;
+  state.query = next;
+  hideSearchSuggest();
+  renderMain();
+  rememberSearch(next);
+}
+
+function navigateToStep(pageSlug, stepId) {
+  state.query = "";
+  $("#search").value = "";
+  hideSearchSuggest();
+  state.pendingStep = stepId;
+  // go() re-renders only when the hash is unchanged; otherwise the hashchange
+  // handler renders once. Calling renderMain() here too would consume the
+  // pending highlight before the second render rebuilt the DOM.
+  go({ type: "page", id: pageSlug });
+}
+
+function applyFacet(key, value) {
+  const re = new RegExp(`\\b${key}\\s*:\\s*(?:"[^"]*"|'[^']*'|[^\\s,]+)`, "gi");
+  const cleaned = state.query.replace(re, " ").replace(/\s+/g, " ").trim();
+  const next = value ? `${cleaned} ${key}:"${String(value).replace(/["']/g, "")}"`.trim() : cleaned;
+  setSearchValue(next);
+}
+
+function renderSearchFilters(parsed, facets) {
+  const wrap = el("details", { class: "search-filters" });
+  if (Object.keys(facets).length) wrap.open = true;
+  wrap.append(el("summary", {}, "Advanced filters", el("span", { class: "muted small" }, " — combine with text or quoted phrases")));
+  const grid = el("div", { class: "filter-grid" });
+  for (const key of Object.keys(FACET_LABELS)) {
+    const label = FACET_LABELS[key];
+    const select = el("select", {
+      id: `facet-${key}`,
+      "aria-label": `Filter by ${label.toLowerCase()}`,
+      onchange: e => applyFacet(key, e.target.value)
+    });
+    select.append(el("option", { value: "", text: `All ${label.toLowerCase()}` }));
+    const values = state.searchIndex?.facetValues[key] || [];
+    for (const value of values) {
+      select.append(el("option", { value, text: facetLabel(key, value) }));
+    }
+    const current = canonicalizeFacetValue(key, facets[key]?.[0] || "");
+    if (current && values.includes(current)) select.value = current;
+    grid.append(el("label", { class: "filter-field" },
+      el("span", { text: label }), select
+    ));
+  }
+  wrap.append(grid);
+  wrap.append(el("p", { class: "filter-hint muted small" },
+    "Try tool:nmap, proto:smb, os:windows, phase:pivoting, tech:privesc, cmd:\"nmap -sCV\", or an exact phrase in quotes."
+  ));
+  return wrap;
+}
+
+function renderSearchSuggest() {
+  const box = $("#searchSuggest");
+  if (!box || !state.searchIndex) return;
+  const parts = [];
+  if (state.recentSearches.length) {
+    const list = el("div", { class: "suggest-group" }, el("div", { class: "suggest-head", text: "Recent searches" }));
+    for (const query of state.recentSearches.slice(0, 5)) {
+      list.append(el("button", {
+        class: "suggest-item", type: "button", title: query,
+        onclick: () => setSearchValue(query)
+      }, el("span", { text: query.length > 64 ? `${query.slice(0, 61)}…` : query })));
+    }
+    parts.push(list);
+  }
+  const frequent = Object.entries(state.commandFrequency).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (frequent.length) {
+    const list = el("div", { class: "suggest-group" }, el("div", { class: "suggest-head", text: "Frequent commands" }));
+    for (const [template, count] of frequent) {
+      list.append(el("button", {
+        class: "suggest-item", type: "button", title: template,
+        onclick: () => setSearchValue(`cmd:${queryLiteral(template)}`)
+      },
+        el("span", { class: "suggest-command", text: template.length > 62 ? `${template.slice(0, 59)}…` : template }),
+        el("span", { class: "suggest-count", text: `×${count}` })
+      ));
+    }
+    parts.push(list);
+  }
+  if (!parts.length) {
+    parts.push(el("div", { class: "suggest-empty", text: "Type 2+ characters, or try tool:nmap / \"smbclient\"." }));
+  }
+  box.replaceChildren(...parts);
+  box.hidden = false;
+  $("#search").setAttribute("aria-expanded", "true");
+}
+
+function hideSearchSuggest() {
+  const box = $("#searchSuggest");
+  if (!box) return;
+  box.hidden = true;
+  $("#search")?.setAttribute("aria-expanded", "false");
+}
+
+function renderSearch(main) {
+  const { results, total, parsed, facets } = searchWithIndex(state.searchIndex, state.query, { limit: 300 });
+  const count = `${total} matching step${total === 1 ? "" : "s"}`;
+  main.append(el("header", { class: "page-head" },
+    el("div", { class: "page-kicker", text: "Search" }),
+    el("h1", {}, `Results for “${state.query}”`),
+    el("p", { class: "page-desc", text: `${count} across ${state.pages.length} pages${total > results.length ? ` · showing the first ${results.length}` : ""}.` })
+  ));
+
+  main.append(renderSearchFilters(parsed, facets));
+
+  if (!results.length) {
+    main.append(el("div", { class: "empty" },
+      el("p", { text: "No matches. Try a tool name, port, error message, or a quoted command phrase." }),
+      el("p", { class: "muted small", text: "Examples: tool:nmap proto:smb · phase:privesc os:windows · cmd:\"nmap -sCV\"" })
+    ));
+    return;
+  }
+
+  const list = el("div", { class: "search-results" });
+  for (const hit of results) {
+    const { page, section, step } = hit;
+    const first = step.commands?.[0];
+    const rendered = first ? applyVariables(first.code, state.values, state.aliasIndex).text : "";
+    const preview = rendered.split("\n").slice(0, 2).join("\n");
+    list.append(el("button", {
+      class: "search-hit", type: "button",
+      onclick: () => navigateToStep(page.slug, step.id)
+    },
+      el("div", { class: "hit-top" },
+        el("span", { class: "hit-page", text: `${page.icon || "📄"} ${shortTitle(page.title)}` }),
+        el("span", { class: "badge " + priorityClass(step.priority), text: step.priority }),
+        el("span", { class: "badge " + statusClass(step.status), text: step.status }),
+        hit.reasons.length ? el("span", { class: "hit-reason", text: hit.reasons.slice(0, 2).join(" · ") }) : null
+      ),
+      el("div", { class: "hit-title", text: `${step.n} · ${step.title}` }),
+      preview ? el("pre", { class: "hit-code" }, preview) : null,
+      el("div", { class: "hit-section", text: section.title }),
+      el("div", { class: "hit-nav muted small", text: "Open step →" })
+    ));
+  }
+  main.append(list);
+}
+
+/* ------------------------------------------------------------------ */
+/* command management + quick access                                   */
+/* ------------------------------------------------------------------ */
+
+const QUICK_TABS = [
+  ["favorites", "Favorites"], ["recent", "Recent"], ["custom", "Custom"],
+  ["notes", "Notes"], ["history", "History"]
+];
+
+function sensitiveValues() {
+  return state.variables.filter(v => v.sensitive && state.values[v.token]).map(v => state.values[v.token]);
+}
+
+function idLabel(id) {
+  const found = findStep(state.pages, id);
+  if (found) {
+    return {
+      label: `${found.step.n} · ${plainTitle(found.step.title)}`,
+      sub: `${shortTitle(found.page.title)} · ${found.step.id}`,
+      page: found.page.slug
+    };
+  }
+  const custom = state.customCommands.find(c => c.id === id);
+  if (custom) return { label: custom.title, sub: `Custom command · ${custom.lang}`, custom };
+  return { label: String(id), sub: "No longer available" };
+}
+
+function navigateId(id) {
+  const info = idLabel(id);
+  closeQuick();
+  if (info.page) navigateToStep(info.page, id);
+  else if (info.custom) setSearchValue(`cmd:${queryLiteral(info.custom.code)}`);
+  else toast("That item is no longer available");
+}
+
+function openQuick(tab = "favorites", noteId = null) {
+  state.quickTab = QUICK_TABS.some(([key]) => key === tab) ? tab : "favorites";
+  if (noteId) {
+    state.quickNoteId = noteId;
+    state.quickTab = "notes";
+  }
+  $("#quickPanel").hidden = false;
+  $("#quickScrim").hidden = false;
+  document.body.classList.add("drawer-open");
+  $("#openQuick").setAttribute("aria-expanded", "true");
+  renderQuick();
+  $("#closeQuick").focus();
+}
+
+function closeQuick() {
+  $("#quickPanel").hidden = true;
+  $("#quickScrim").hidden = true;
+  document.body.classList.remove("drawer-open");
+  $("#openQuick").setAttribute("aria-expanded", "false");
+}
+
+function renderQuickTabs() {
+  const tabs = $("#quickTabs");
+  tabs.replaceChildren(...QUICK_TABS.map(([key, label]) => {
+    const count = key === "favorites" ? state.favorites.length
+      : key === "custom" ? state.customCommands.length
+      : key === "notes" ? Object.keys(state.notes).length
+      : key === "history" ? state.history.length
+      : state.recentSteps.length;
+    return el("button", {
+      class: `quick-tab${state.quickTab === key ? " active" : ""}`,
+      type: "button", role: "tab", dataset: { tab: key },
+      "aria-selected": String(state.quickTab === key),
+      onclick: () => { state.quickTab = key; renderQuick(); }
+    }, el("span", { text: label }), count ? el("span", { class: "tab-count", text: String(count) }) : null);
+  }));
+}
+
+function quickEmpty(text) {
+  return el("div", { class: "quick-empty", text });
+}
+
+function quickItem(label, sub, buttons) {
+  return el("div", { class: "quick-item" },
+    el("div", { class: "quick-item-text" },
+      el("strong", { text: label }),
+      el("span", { class: "muted small", text: sub })
+    ),
+    el("div", { class: "quick-item-actions" }, buttons)
+  );
+}
+
+function renderQuick() {
+  renderQuickTabs();
+  const body = $("#quickBody");
+  body.replaceChildren();
+
+  if (state.quickTab === "favorites") {
+    if (!state.favorites.length) body.append(quickEmpty("Star any step with ☆ to pin it here."));
+    for (const id of state.favorites) {
+      const info = idLabel(id);
+      body.append(quickItem(info.label, info.sub, [
+        el("button", { class: "btn small", type: "button", onclick: () => navigateId(id) }, "Open"),
+        el("button", { class: "icon-btn", type: "button", title: "Remove favorite", "aria-label": "Remove favorite", onclick: () => toggleFavorite(id) }, "✕")
+      ]));
+    }
+    return;
+  }
+
+  if (state.quickTab === "recent") {
+    if (!state.recentSteps.length) body.append(quickEmpty("Steps you open or copy will appear here."));
+    for (const id of state.recentSteps) {
+      const info = idLabel(id);
+      body.append(quickItem(info.label, info.sub, [
+        el("button", { class: "btn small", type: "button", onclick: () => navigateId(id) }, "Open")
+      ]));
+    }
+    if (state.recentSteps.length) {
+      body.append(el("button", {
+        class: "btn ghost small", type: "button", onclick: () => {
+          state.recentSteps = []; saveManage(); renderQuick(); toast("Recent steps cleared");
+        }
+      }, "Clear recent"));
+    }
+    return;
+  }
+
+  if (state.quickTab === "custom") {
+    const title = el("input", { type: "text", id: "customTitle", placeholder: "My command", "aria-label": "Custom command title", maxlength: "80" });
+    const lang = el("select", { id: "customLang", "aria-label": "Command shell" });
+    for (const shell of ["bash", "powershell", "cmd", "text"]) lang.append(el("option", { value: shell, text: shell }));
+    const code = el("textarea", { id: "customCode", rows: "3", placeholder: "nmap -sV <TARGET_IP>", "aria-label": "Custom command template", spellcheck: "false" });
+    body.append(el("div", { class: "custom-form" },
+      el("label", {}, el("span", { text: "Title" }), title),
+      el("label", {}, el("span", { text: "Shell" }), lang),
+      el("label", { class: "custom-code-field" }, el("span", { text: "Command template" }), code),
+      el("p", { class: "muted small", text: "Use <TOKENS> for values. Literal secrets are redacted before saving." }),
+      el("button", {
+        class: "btn small", id: "addCustom", type: "button", onclick: () => {
+          const rawTitle = title.value;
+          const rawCode = code.value;
+          const item = normaliseCustomCommand(
+            { title: rawTitle, code: rawCode, lang: lang.value }, sensitiveValues(), makeCustomId()
+          );
+          if (!item) { toast("Add a title and a command"); return; }
+          state.customCommands = [item, ...state.customCommands].slice(0, 50);
+          saveManage();
+          renderQuick();
+          toast(rawTitle !== item.title || rawCode !== item.code ? "Added with secrets redacted" : "Custom command added");
+        }
+      }, "Add command")
+    ));
+
+    if (!state.customCommands.length) body.append(quickEmpty("No custom commands yet."));
+    for (const item of state.customCommands) {
+      body.append(quickItem(item.title, `${item.lang} · ${item.code}`, [
+        el("button", {
+          class: "btn small", type: "button",
+          onclick: () => copyText(item.code, null, { customId: item.id, lang: item.lang })
+        }, "Copy"),
+        el("button", {
+          class: "icon-btn", type: "button", title: "Toggle favorite", "aria-label": "Toggle favorite",
+          onclick: () => toggleFavorite(item.id)
+        }, state.favorites.includes(item.id) ? "★" : "☆"),
+        el("button", {
+          class: "icon-btn", type: "button", title: "Delete custom command", "aria-label": "Delete custom command",
+          onclick: () => deleteCustom(item.id)
+        }, "✕")
+      ]));
+    }
+    return;
+  }
+
+  if (state.quickTab === "notes") {
+    const id = state.quickNoteId && idLabel(state.quickNoteId).page !== undefined
+      ? state.quickNoteId
+      : (state.recentSteps.find(x => idLabel(x).page) || null);
+    if (!id) {
+      body.append(quickEmpty("Open a step and use its ✎ button to write a note."));
+    } else {
+      const area = el("textarea", { id: "noteEditor", rows: "6", "aria-label": `Note for ${id}`, spellcheck: "false" });
+      area.value = state.notes[id] || "";
+      body.append(el("div", { class: "note-editor" },
+        el("div", { class: "quick-item-title", text: idLabel(id).label }),
+        area,
+        el("p", { class: "muted small", text: "Notes stay in this tab unless you opt in. Secrets are redacted before saving." }),
+        el("button", { class: "btn small", id: "saveNote", type: "button", onclick: () => saveNote(id, area.value) }, "Save note")
+      ));
+    }
+    const saved = Object.keys(state.notes).filter(x => state.notes[x]);
+    if (!saved.length) {
+      if (id) body.append(el("div", { class: "quick-subhead", text: "Saved notes" }), quickEmpty("No saved notes yet."));
+    } else {
+      body.append(el("div", { class: "quick-subhead", text: "Saved notes" }));
+      for (const noteId of saved) {
+        body.append(quickItem(idLabel(noteId).label, state.notes[noteId].slice(0, 90), [
+          el("button", { class: "btn small", type: "button", onclick: () => { state.quickNoteId = noteId; renderQuick(); } }, "Edit"),
+          el("button", {
+            class: "icon-btn", type: "button", title: "Delete note", "aria-label": "Delete note",
+            onclick: () => { delete state.notes[noteId]; saveManage(); syncStepControls(); renderQuick(); }
+          }, "✕")
+        ]));
+      }
+    }
+    return;
+  }
+
+  if (!state.history.length) body.append(quickEmpty("Copied commands will appear here with a timestamp."));
+  for (const h of state.history) {
+    const when = h.at ? (new Date(h.at).toLocaleString?.() || h.at) : "unknown time";
+    body.append(quickItem(h.template.slice(0, 110), `${h.lang} · ${when}`, [
+      el("button", {
+        class: "btn small", type: "button",
+        onclick: () => copyText(h.template, null, { lang: h.lang, stepId: h.ref || undefined })
+      }, "Copy again")
+    ]));
+  }
+  if (state.history.length) {
+    body.append(el("button", {
+      class: "btn ghost small", type: "button", onclick: () => {
+        state.history = []; saveManage(); renderQuick(); toast("History cleared");
+      }
+    }, "Clear history"));
+  }
+}
+
+function syncStepControls() {
+  for (const article of document.querySelectorAll(".step[data-step]")) {
+    const id = article.dataset.step;
+    const fav = article.querySelector(".step-fav");
+    if (fav) {
+      const active = state.favorites.includes(id);
+      fav.textContent = active ? "★" : "☆";
+      fav.classList.toggle("active", active);
+      fav.title = active ? "Remove from favorites" : "Add to favorites";
+    }
+    const note = article.querySelector(".step-note");
+    if (note) {
+      note.textContent = state.notes[id] ? "✎•" : "✎";
+      note.classList.toggle("active", !!state.notes[id]);
+      note.title = state.notes[id] ? "Edit your note" : "Add a personal note";
+    }
+  }
+}
+
+function toggleFavorite(id) {
+  state.favorites = state.favorites.includes(id)
+    ? state.favorites.filter(x => x !== id)
+    : pushLimited(state.favorites, id, 100);
+  saveManage();
+  syncStepControls();
+  if (!$("#quickPanel").hidden) renderQuick();
+  toast(state.favorites.includes(id) ? "Added to favorites" : "Removed from favorites");
+}
+
+function deleteCustom(id) {
+  state.customCommands = state.customCommands.filter(c => c.id !== id);
+  state.favorites = state.favorites.filter(x => x !== id);
+  delete state.notes[id];
+  saveManage();
+  syncStepControls();
+  renderQuick();
+  toast("Custom command deleted");
+}
+
+function saveNote(id, raw) {
+  const safe = sanitizeSensitiveText(raw, sensitiveValues()).trim().slice(0, 2000);
+  if (safe) state.notes[id] = safe;
+  else delete state.notes[id];
+  saveManage();
+  syncStepControls();
+  renderQuick();
+  toast(raw !== safe ? "Saved with secrets redacted" : "Note saved");
+}
+
+function recordRecentStep(id) {
+  if (!id) return;
+  state.recentSteps = pushLimited(state.recentSteps, id, 10);
+  saveManage();
+}
+
+function recordHistory(template, lang, ref) {
+  const safe = sanitizeSensitiveText(template, sensitiveValues()).trim();
+  if (!safe) return;
+  state.history = [
+    { template: safe, lang: lang || "bash", ref: ref || "", at: new Date().toISOString() },
+    ...state.history
+  ].slice(0, 25);
+  saveManage();
+  if (!$("#quickPanel").hidden && state.quickTab === "history") renderQuick();
+}
+
+/* ------------------------------------------------------------------ */
+/* variables + drawer                                                  */
+/* ------------------------------------------------------------------ */
+
+function usedTokens() {
+  const tokens = new Set();
+  const steps = state.route.type === "service"
+    ? serviceGroups(state.pages, state.route.id).flatMap(g => g.groups.flatMap(x => x.steps))
+    : (pageBySlug(state.route.id)?.sections.flatMap(s => s.blocks.filter(b => b.type === "step")) || []);
+  for (const step of steps) {
+    for (const c of step.commands || []) {
+      for (const m of c.code.matchAll(/<([A-Z][A-Z0-9_]+)>/g)) tokens.add(m[1]);
+    }
+    for (const f of Object.values(step.fields || {})) {
+      for (const m of String(f || "").matchAll(/<([A-Z][A-Z0-9_]+)>/g)) tokens.add(m[1]);
+    }
+  }
+  return tokens;
+}
+
+function allVariables() {
+  const map = new Map(state.variables.map(v => [v.token, v]));
+  for (const c of state.custom) if (!map.has(c.token)) map.set(c.token, c);
+  return [...map.values()];
+}
+
+function afterValueChange(meta) {
+  updateAllRendered();
+  if (state.remember && !meta.sensitive) savePersisted();
+}
+
+function updateAllRendered() {
+  for (const node of document.querySelectorAll("[data-template]:not(.cmd-preview)")) {
+    const { text, missing } = applyVariables(node.dataset.template, state.values, state.aliasIndex);
+    const block = node.closest(".code-block");
+    if (node.dataset.inline === "1") node.replaceChildren(renderInline(text));
+    else node.textContent = text;
+    if (block) {
+      const m = block.querySelector(".missing");
+      if (m) showMissing(m, missing);
+    }
+  }
+  for (const panel of document.querySelectorAll(".cmd-preview:not([hidden])")) {
+    renderPreview(panel, panel.dataset.template, panel.dataset.lang);
+  }
+}
+
+function openDrawer() {
+  state.showAllVars = false;
+  renderDrawer();
+  const drawer = $("#drawer");
+  drawer.hidden = false;
+  $("#drawerScrim").hidden = false;
+  document.body.classList.add("drawer-open");
+  $("#closeInputs").focus();
+}
+
+function closeDrawer() {
+  $("#drawer").hidden = true;
+  $("#drawerScrim").hidden = true;
+  document.body.classList.remove("drawer-open");
+  $("#openInputs").focus();
+}
+
+function renderDrawer() {
+  const body = $("#drawerBody");
+  body.replaceChildren();
+  const used = usedTokens();
+  const vars = allVariables();
+  const grouped = { used: [], credentials: [], network: [], paths: [], other: [], custom: [] };
+
+  for (const v of vars) {
+    if (used.has(v.token)) grouped.used.push(v);
+    else if (v.custom || v.group === "custom") grouped.custom.push(v);
+    else (grouped[v.group] || grouped.other).push(v);
+  }
+
+  const labels = { used: "Used on this view", credentials: "Credentials", network: "Network", paths: "Files & paths", other: "Other", custom: "Custom" };
+
+  for (const [key, list] of Object.entries(grouped)) {
+    if (!list.length) continue;
+    if (!state.showAllVars && key !== "used" && key !== "custom") continue;
+    body.append(el("h3", { class: "drawer-group", text: labels[key] }));
+    for (const v of list) body.append(variableRow(v));
+  }
+
+  if (!used.size) body.append(el("p", { class: "muted small", text: "Open a page or service to see the variables it uses." }));
+
+  const showAll = el("input", { type: "checkbox", id: "showAll" });
+  showAll.checked = state.showAllVars;
+  showAll.addEventListener("change", () => { state.showAllVars = showAll.checked; renderDrawer(); });
+  body.append(el("label", { class: "check-row", for: "showAll" }, showAll, el("span", { text: "Show every variable" })));
+
+  const remember = el("input", { type: "checkbox", id: "remember" });
+  remember.checked = state.remember;
+  remember.addEventListener("change", () => {
+    state.remember = remember.checked;
+    try { localStorage.setItem(LS.remember, state.remember ? "1" : "0"); } catch { /* ignore */ }
+    if (state.remember) {
+      savePersisted();
+      persistSearchMeta();
+      saveManage();
+    } else {
+      clearValues();
+      try { localStorage.removeItem(LS.search); } catch { /* ignore */ }
+      try { localStorage.removeItem(LS.manage); } catch { /* ignore */ }
+      state.recentSearches = [];
+      state.commandFrequency = {};
+      state.favorites = [];
+      state.recentSteps = [];
+      state.customCommands = [];
+      state.notes = {};
+      state.history = [];
+      syncStepControls();
+    }
+    renderDrawer();
+  });
+  body.append(el("label", { class: "check-row", for: "remember" }, remember,
+    el("span", {}, "Remember non-secret values on this device",
+      el("em", { class: "muted small block", text: "Passwords and hashes are never stored." }))));
+
+  // add custom
+  const nameInput = el("input", { type: "text", placeholder: "NEW_VARIABLE", "aria-label": "New variable name", spellcheck: "false" });
+  const addBtn = el("button", { class: "btn small", type: "button" }, "Add");
+  const add = () => {
+    const token = nameInput.value.trim().toUpperCase();
+    if (!isValidToken(token)) { toast("Use A-Z, 0-9 and _ (start with a letter)"); return; }
+    if (allVariables().some(v => v.token === token)) { toast("That variable exists"); return; }
+    state.custom.push({ token, label: token, group: "custom", custom: true, example: "" });
+    state.values[token] = "";
+    nameInput.value = "";
+    saveCustom();
+    renderDrawer();
+    updateAllRendered();
+  };
+  addBtn.addEventListener("click", add);
+  nameInput.addEventListener("keydown", e => { if (e.key === "Enter") add(); });
+  body.append(el("h3", { class: "drawer-group", text: "Add a variable" }),
+    el("div", { class: "add-row" }, nameInput, addBtn));
+
+  const clear = el("button", { class: "btn ghost danger", type: "button" }, "Clear all values");
+  clear.addEventListener("click", () => {
+    state.values = {};
+    clearValues();
+    syncPinned();
+    updateAllRendered();
+    renderDrawer();
+    toast("Values cleared");
+  });
+  body.append(el("div", { class: "drawer-actions" }, clear));
+
+  body.append(el("p", { class: "drawer-note" },
+    "Commands are templates. Values are substituted only in this tab; nothing is sent anywhere. Copy uses the rendered command."));
+}
+
+function variableRow(v) {
+  const input = el("input", {
+    type: v.sensitive ? "password" : "text",
+    inputmode: /_IP$/.test(v.token) ? "decimal" : "text",
+    autocomplete: "off",
+    spellcheck: "false",
+    placeholder: v.sensitive ? "••••••••" : (v.example || ""),
+    "aria-label": `${v.label} (${v.token})`
+  });
+  input.value = state.values[v.token] || "";
+  const error = el("span", { class: "var-error", id: `var-error-${v.token}`, hidden: "hidden" });
+  const onValue = value => {
+    state.values[v.token] = value;
+    if (PINNED_VARIABLES.includes(v.token)) syncPinned();
+    afterValueChange(v);
+  };
+  if (isValidationToken(v.token)) {
+    bindFieldValidation(input, error, v.token, onValue);
+  } else {
+    input.addEventListener("input", () => onValue(input.value));
+  }
+  const row = el("div", { class: "var-row" },
+    el("label", { class: "var-label" },
+      el("span", { class: "var-name", text: v.label || v.token }),
+      el("code", { class: "var-token", text: `<${v.token}>` })
+    ),
+    el("div", { class: "var-input" }, input, error)
+  );
+  if (v.custom) {
+    row.append(el("button", {
+      class: "icon-btn tiny", type: "button", title: `Remove ${v.token}`, "aria-label": `Remove ${v.token}`,
+      onclick: () => {
+        state.custom = state.custom.filter(c => c.token !== v.token);
+        delete state.values[v.token];
+        saveCustom();
+        renderDrawer();
+        updateAllRendered();
+      }
+    }, "✕"));
+  }
+  return row;
+}
+
+/* ------------------------------------------------------------------ */
+/* persistence (non-secret only)                                       */
+/* ------------------------------------------------------------------ */
+
+const LS = {
+  remember: "oscp.remember", values: "oscp.values", custom: "oscp.custom",
+  search: "oscp.search", manage: "oscp.manage"
+};
+
+function loadPersisted() {
+  try {
+    state.remember = localStorage.getItem(LS.remember) === "1";
+    state.custom = JSON.parse(localStorage.getItem(LS.custom) || "[]");
+    if (state.remember) {
+      const saved = JSON.parse(localStorage.getItem(LS.values) || "{}");
+      for (const v of state.variables) {
+        if (!v.sensitive && saved[v.token]) state.values[v.token] = saved[v.token];
+      }
+      for (const c of state.custom) if (saved[c.token]) state.values[c.token] = saved[c.token];
+      const search = JSON.parse(localStorage.getItem(LS.search) || "{}");
+      state.recentSearches = Array.isArray(search.recent) ? search.recent.slice(0, 8) : [];
+      state.commandFrequency = search.frequent && typeof search.frequent === "object" && !Array.isArray(search.frequent)
+        ? search.frequent : {};
+      const manage = normaliseManage(JSON.parse(localStorage.getItem(LS.manage) || "{}"), {
+        stepIds: (state.searchIndex?.docs || []).map(d => d.id),
+        sensitiveValues: sensitiveValues()
+      });
+      state.favorites = manage.favorites;
+      state.recentSteps = manage.recent;
+      state.customCommands = manage.custom;
+      state.notes = manage.notes;
+      state.history = manage.history;
+    }
+  } catch { /* corrupt storage: ignore */ }
+}
+
+function savePersisted() {
+  try {
+    localStorage.setItem(LS.remember, "1");
+    const out = {};
+    for (const v of [...state.variables, ...state.custom]) {
+      if (!v.sensitive && state.values[v.token]) out[v.token] = state.values[v.token];
+    }
+    localStorage.setItem(LS.values, JSON.stringify(out));
+  } catch { /* storage disabled */ }
+}
+
+function clearValues() {
+  try { localStorage.removeItem(LS.values); } catch { /* ignore */ }
+}
+
+function saveCustom() {
+  try { localStorage.setItem(LS.custom, JSON.stringify(state.custom)); } catch { /* ignore */ }
+}
+
+function saveManage() {
+  if (!state.remember) return;
+  try {
+    localStorage.setItem(LS.manage, JSON.stringify({
+      favorites: state.favorites,
+      recent: state.recentSteps,
+      custom: state.customCommands,
+      notes: state.notes,
+      history: state.history
+    }));
+  } catch { /* storage disabled */ }
+}
+
+/**
+ * Only dataset-known words, facets and command templates may be remembered.
+ * Anything else (a pasted password, hash, cookie or free-text guess) becomes
+ * [redacted], and the redacted fragment is dropped by rememberSearch().
+ */
+function sanitizeQueryForStorage(raw) {
+  if (!state.searchIndex) return "";
+  const parsed = parseSearchQuery(raw);
+  const parts = [];
+  for (const command of parsed.exactCommands) {
+    const key = command.trim().toLowerCase();
+    parts.push(state.searchIndex.knownTemplates.has(key) ? `cmd:${queryLiteral(command.trim())}` : "[redacted]");
+  }
+  for (const phrase of parsed.phrases) {
+    const key = phrase.trim().toLowerCase();
+    parts.push(state.searchIndex.knownTemplates.has(key) ? queryLiteral(phrase.trim()) : "[redacted]");
+  }
+  for (const [rawKey, values] of Object.entries(parsed.filters)) {
+    const key = canonicalKey(rawKey);
+    if (!key) continue;
+    const allowed = [];
+    for (const value of values) {
+      const rawValue = String(value).trim().replace(/^['"]|['"]$/g, "");
+      const canonical = canonicalizeFacetValue(key, rawValue);
+      const known = (state.searchIndex.facetValues[key] || []).some(v => v === canonical || v.includes(canonical));
+      const shapeOk = /^[a-z0-9][a-z0-9 ._/-]{0,39}$/i.test(rawValue);
+      allowed.push(known && shapeOk ? rawValue.replace(/\s+/g, " ").slice(0, 40) : "[redacted]");
+    }
+    const kept = allowed.filter(v => v !== "[redacted]");
+    if (kept.length) parts.push(`${key}:${kept.join(",")}`);
+  }
+  for (const term of parsed.terms) {
+    parts.push(state.searchIndex.vocabulary.has(term) ? term : "[redacted]");
+  }
+  return parts.filter(p => p && p !== "[redacted]").join(" ").replace(/\s+/g, " ").trim().slice(0, 200);
+}
+
+function persistSearchMeta() {
+  if (!state.remember) return;
+  try {
+    localStorage.setItem(LS.search, JSON.stringify({
+      recent: state.recentSearches.slice(0, 8),
+      frequent: state.commandFrequency
+    }));
+  } catch { /* storage disabled */ }
+}
+
+function rememberSearch(raw) {
+  const safe = sanitizeQueryForStorage(raw);
+  if (safe.length < 2) return;
+  state.recentSearches = [safe, ...state.recentSearches.filter(q => q.toLowerCase() !== safe.toLowerCase())].slice(0, 8);
+  persistSearchMeta();
+}
+
+function recordFrequent(template) {
+  if (!state.searchIndex?.knownTemplates.has(String(template).trim().toLowerCase())) return;
+  state.commandFrequency[template] = (state.commandFrequency[template] || 0) + 1;
+  const keys = Object.keys(state.commandFrequency);
+  if (keys.length > 40) {
+    for (const key of keys.sort((a, b) => state.commandFrequency[a] - state.commandFrequency[b]).slice(0, keys.length - 40)) {
+      delete state.commandFrequency[key];
+    }
+  }
+  persistSearchMeta();
+}
+
+/* ------------------------------------------------------------------ */
+/* global events                                                       */
+/* ------------------------------------------------------------------ */
+
+function bindGlobal() {
+  $("#openInputs").addEventListener("click", () => { closeQuick(); openDrawer(); });
+  $("#closeInputs").addEventListener("click", closeDrawer);
+  $("#drawerScrim").addEventListener("click", closeDrawer);
+  $("#drawer").addEventListener("click", e => { if (e.target.id === "drawer") closeDrawer(); });
+  $("#openQuick").addEventListener("click", () => {
+    if ($("#quickPanel").hidden) { closeDrawer(); openQuick(); }
+    else closeQuick();
+  });
+  $("#closeQuick").addEventListener("click", closeQuick);
+  $("#quickScrim").addEventListener("click", closeQuick);
+  $("#referenceBtn").addEventListener("click", () => {
+    if (state.pages[0]) go({ type: "page", id: state.pages[0].slug });
+  });
+  window.addEventListener("resize", syncTopbarHeight);
+  if ("ResizeObserver" in window) {
+    const observer = new ResizeObserver(syncTopbarHeight);
+    observer.observe($(".topbar"));
+  }
+
+  let timer;
+  $("#search").addEventListener("focus", () => {
+    if (!$("#search").value.trim()) renderSearchSuggest();
+  });
+  $("#search").addEventListener("input", e => {
+    clearTimeout(timer);
+    hideSearchSuggest();
+    const value = e.target.value;
+    timer = setTimeout(() => {
+      state.query = value;
+      renderMain();
+    }, 140);
+  });
+  $("#search").addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      clearTimeout(timer);
+      state.query = e.target.value;
+      rememberSearch(state.query);
+      hideSearchSuggest();
+      renderMain();
+    }
+  });
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".search-wrap")) hideSearchSuggest();
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      hideSearchSuggest();
+      if (!$("#quickPanel").hidden) closeQuick();
+      else if (!$("#drawer").hidden) closeDrawer();
+      else if (state.query) { state.query = ""; $("#search").value = ""; renderMain(); }
+    }
+    if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+      e.preventDefault();
+      $("#search").focus();
+    }
+  });
+
+  $("#navToggle").addEventListener("click", () => {
+    const sidebar = $("#sidebar");
+    const open = sidebar.classList.toggle("open");
+    $("#scrim").hidden = !open;
+    $("#navToggle").setAttribute("aria-expanded", String(open));
+  });
+  $("#scrim").addEventListener("click", closeNav);
+
+  navigator.serviceWorker?.addEventListener("controllerchange", renderNetStatus);
+}
+
+function closeNav() {
+  $("#sidebar").classList.remove("open");
+  $("#scrim").hidden = true;
+  $("#navToggle").setAttribute("aria-expanded", "false");
+}
+
+function renderFooter() {
+  const meta = state.meta;
+  return el("footer", { class: "foot" },
+    el("p", {},
+      `${state.pages.length} pages · ${state.pages.reduce((n, p) => n + p.stepCount, 0)} steps · `,
+      `${state.pages.reduce((n, p) => n + p.commandCount, 0)} commands`,
+      meta ? ` · ${meta.warnings.length} extraction notes` : ""
+    ),
+    el("p", { class: "muted small" },
+      "Status labels: Syntax Checked means flags were verified against the installed tool. No command is marked Lab Tested — nothing here was run against a live exam target."
+    )
+  );
+}
+
+async function registerSW() {
+  if (!("serviceWorker" in navigator)) return;
+  if (!(location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))) return;
+  try {
+    await navigator.serviceWorker.register("sw.js", { scope: "./" });
+    renderNetStatus();
+  } catch (e) {
+    console.warn("Service worker registration failed", e);
+  }
+}
+
+boot();
