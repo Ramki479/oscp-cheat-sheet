@@ -288,7 +288,7 @@
       "install": "pipx install certipy-ad",
       "os": "Kali / Linux",
       "privileges": "user with a domain credential",
-      "compat": "The package is certipy-ad but the executable is certipy. Flags and output paths changed between v4 and v5 \u2014 run certipy -h. Not installed on the audit host.",
+      "compat": "The package is certipy-ad but the executable is certipy. Flags and output paths changed between v4 and v5 — run certipy -h. Not installed on the audit host.",
       "category": "ad"
     },
     {
@@ -660,7 +660,7 @@
       "install": "sudo apt install metasploit-framework",
       "os": "Kali / Linux",
       "privileges": "user",
-      "compat": "First start initialises the database and can take minutes. The exam rules restrict mass scanners and Metasploit modules \u2014 read them first.",
+      "compat": "First start initialises the database and can take minutes. The exam rules restrict mass scanners and Metasploit modules — read them first.",
       "category": "transfer"
     },
     {
@@ -926,7 +926,7 @@
       "install": "built in",
       "os": "Windows",
       "privileges": "owner or admin to change permissions",
-      "compat": "Grant syntax is /grant USER:(F) \u2014 the colon matters. Check with icacls <path> before and after.",
+      "compat": "Grant syntax is /grant USER:(F) — the colon matters. Check with icacls <path> before and after.",
       "category": "windows"
     },
     {
@@ -995,7 +995,7 @@
       "install": "built in",
       "os": "Windows (PowerShell)",
       "privileges": "user",
-      "compat": "PowerShell only \u2014 it is not a cmd.exe built-in. certutil -hashfile is the cmd.exe equivalent.",
+      "compat": "PowerShell only — it is not a cmd.exe built-in. certutil -hashfile is the cmd.exe equivalent.",
       "category": "windows"
     },
     {
@@ -1319,6 +1319,204 @@
       "os": "Kali / Linux and Windows",
       "privileges": "user for basic listing; root/System for owning PIDs",
       "compat": "Legacy tool; ss and Get-NetTCPConnection are preferred where available.",
+      "category": "transfer"
+    },
+    {
+      "id": "seatbelt",
+      "name": "Seatbelt",
+      "executable": "Seatbelt.exe",
+      "package": "GitHub: GhostPack/Seatbelt",
+      "install": "download the release binary onto the target",
+      "os": "Windows",
+      "privileges": "user",
+      "compat": "Needs .NET Framework; start with -group=system for host context.",
+      "category": "windows"
+    },
+    {
+      "id": "powerup",
+      "name": "PowerUp",
+      "executable": "PowerUp.ps1",
+      "package": "GitHub: PowerShellMafia/PowerSploit",
+      "install": "download PowerUp.ps1 and dot-source it",
+      "os": "Windows",
+      "privileges": "user",
+      "compat": "PowerShell script; a modifiable result still needs an ACL check.",
+      "category": "windows"
+    },
+    {
+      "id": "sharpup",
+      "name": "SharpUp",
+      "executable": "SharpUp.exe",
+      "package": "GitHub: GhostPack/SharpUp",
+      "install": "download the release binary onto the target",
+      "os": "Windows",
+      "privileges": "user",
+      "compat": "C# audit that works when PowerShell is restricted; needs .NET Framework.",
+      "category": "windows"
+    },
+    {
+      "id": "sharpdpapi",
+      "name": "SharpDPAPI",
+      "executable": "SharpDPAPI.exe",
+      "package": "GitHub: GhostPack/SharpDPAPI",
+      "install": "download the release binary onto the target",
+      "os": "Windows",
+      "privileges": "user",
+      "compat": "DPAPI decryption is tied to the user context that can read the master key.",
+      "category": "creds"
+    },
+    {
+      "id": "sharpchrome",
+      "name": "SharpChrome",
+      "executable": "SharpChrome.exe",
+      "package": "GitHub: GhostPack/SharpDPAPI",
+      "install": "download the release binary onto the target",
+      "os": "Windows",
+      "privileges": "user",
+      "compat": "Browser databases may be locked while the browser is running; copy first.",
+      "category": "creds"
+    },
+    {
+      "id": "sharpgpoabuse",
+      "name": "SharpGPOAbuse",
+      "executable": "SharpGPOAbuse.exe",
+      "package": "GitHub: byt3bl33d3r/SharpGPOAbuse",
+      "install": "download the release binary onto the target",
+      "os": "Windows",
+      "privileges": "GPO write access",
+      "compat": "Only works on a GPO the account can edit and that is linked to the target OU.",
+      "category": "ad"
+    },
+    {
+      "id": "watson",
+      "name": "Watson",
+      "executable": "Watson.exe",
+      "package": "GitHub: rasta-mouse/Watson",
+      "install": "download the release binary onto the target",
+      "os": "Windows",
+      "privileges": "user",
+      "compat": "Needs .NET Framework 4.0+; a missing patch is a lead, not proof.",
+      "category": "windows"
+    },
+    {
+      "id": "wesng",
+      "name": "WES-NG",
+      "executable": "wes.py",
+      "package": "PyPI: wesng",
+      "install": "pipx install wesng",
+      "os": "Kali",
+      "privileges": "user",
+      "compat": "Feed it an unedited systeminfo.txt; false positives are common on custom images.",
+      "category": "windows"
+    },
+    {
+      "id": "procdump",
+      "name": "ProcDump",
+      "executable": "procdump.exe",
+      "package": "Microsoft Sysinternals",
+      "install": "download ProcDump onto the target",
+      "os": "Windows",
+      "privileges": "SeDebugPrivilege",
+      "compat": "Use -accepteula in a non-interactive shell; Credential Guard changes what is recoverable.",
+      "category": "creds"
+    },
+    {
+      "id": "incognito",
+      "name": "Incognito",
+      "executable": "incognito.exe",
+      "package": "GitHub: SecWiki/windows-kernel-exploits (compiled)",
+      "install": "download the binary onto the target",
+      "os": "Windows",
+      "privileges": "SeImpersonatePrivilege",
+      "compat": "Lists and uses existing tokens; check the resulting integrity level.",
+      "category": "windows"
+    },
+    {
+      "id": "pipelist",
+      "name": "PipeList",
+      "executable": "pipelist.exe",
+      "package": "Microsoft Sysinternals",
+      "install": "download PipeList onto the target",
+      "os": "Windows",
+      "privileges": "user",
+      "compat": "A writable pipe is only useful if the privileged service impersonates its client.",
+      "category": "windows"
+    },
+    {
+      "id": "gpp-decrypt",
+      "name": "gpp-decrypt",
+      "executable": "gpp-decrypt",
+      "package": "Kali: gpp-decrypt",
+      "install": "preinstalled on Kali",
+      "os": "Kali",
+      "privileges": "user",
+      "compat": "Decrypts an existing cpassword; Microsoft patched new GPP writes but old values remain.",
+      "category": "creds"
+    },
+    {
+      "id": "juicypotatong",
+      "name": "JuicyPotatoNG",
+      "executable": "JuicyPotatoNG.exe",
+      "package": "GitHub: antonioCoco/JuicyPotatoNG",
+      "install": "download the release binary onto the target",
+      "os": "Windows",
+      "privileges": "SeImpersonatePrivilege",
+      "compat": "Targets newer builds where the original JuicyPotato was patched.",
+      "category": "windows"
+    },
+    {
+      "id": "uacme",
+      "name": "UACME (Akagi)",
+      "executable": "Akagi64.exe",
+      "package": "GitHub: hfiref0x/UACME",
+      "install": "download the release binary onto the target",
+      "os": "Windows",
+      "privileges": "Administrators (Medium token)",
+      "compat": "UACME IDs are build-specific; a failed ID can leave registry keys behind.",
+      "category": "windows"
+    },
+    {
+      "id": "eoploader",
+      "name": "EoPLoadDriver",
+      "executable": "EoPLoadDriver.exe",
+      "package": "GitHub: TarlogicSecurity/EoPLoadDriver",
+      "install": "download the release binary onto the target",
+      "os": "Windows",
+      "privileges": "SeLoadDriverPrivilege",
+      "compat": "The driver must be signed and not blocked by HVCI; a bad driver can crash the host.",
+      "category": "windows"
+    },
+    {
+      "id": "pypykatz",
+      "name": "pypykatz",
+      "executable": "pypykatz",
+      "package": "PyPI: pypykatz",
+      "install": "pipx install pypykatz",
+      "os": "Kali",
+      "privileges": "user",
+      "compat": "Parses an existing LSASS dump; Credential Guard limits what is recoverable.",
+      "category": "creds"
+    },
+    {
+      "id": "appcmd",
+      "name": "appcmd",
+      "executable": "appcmd.exe",
+      "package": "Windows IIS",
+      "install": "installed with the IIS role",
+      "os": "Windows",
+      "privileges": "user (some queries need admin)",
+      "compat": "Lists application pools and configuration; the binary lives under inetsrv.",
+      "category": "windows"
+    },
+    {
+      "id": "mingw",
+      "name": "MinGW-w64 cross-compiler",
+      "executable": "x86_64-w64-mingw32-gcc",
+      "package": "Debian: mingw-w64",
+      "install": "sudo apt install mingw-w64",
+      "os": "Kali",
+      "privileges": "user",
+      "compat": "Match the target architecture; compile exploits on Kali and transfer the binary.",
       "category": "transfer"
     }
   ]

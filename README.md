@@ -5,7 +5,7 @@ export. Pick a service, fill the target values once, and copy commands that are 
 rendered for your host. No Notion links are kept in the generated site.
 
 - **No backend, no database, no auth, no runtime CDN.**
-- **24 handbook pages + 1 generated tool reference · 398 steps · 420 command blocks · 58 variables · 107 tools.**
+- **24 handbook pages + 1 generated tool reference · 465 steps · 518 command blocks · 62 variables · 125 tools.**
 - Every command keeps an honest status label from a five-level vocabulary. **Nothing is marked `Lab Tested`.**
 - Values live in memory by default. Passwords and hashes are never written to storage.
 
@@ -40,6 +40,29 @@ Cypher queries, delegation, ACLs and ADCS templates. It is generated from the sa
 CSS and JS, and makes no network calls, so it works straight from disk (`file://`), offline,
 or dropped on any host as-is. Exploitation, cracking, spraying, lateral movement and dumping
 are excluded by construction and asserted by `tests/ad-page.test.mjs`.
+
+### Windows privilege escalation library
+
+The `windows-privesc` page is an 88-step local-to-domain guide organised into 11 phases:
+confirm the shell and context, automated baseline, credential hunting, service
+misconfigurations, scheduled tasks and startup, Windows-specific settings (AlwaysInstallElevated,
+UAC, token privileges), kernel and patch exploitation, application software, advanced local
+techniques, a separate Active Directory track, and proof/evidence retrieval. Every step keeps
+its original stable ID (`windows-privesc-01` … `windows-privesc-21` for the legacy steps), and
+old section anchors such as `#windows-privesc-services` still resolve to the phase that replaced
+them.
+
+Three interactive helpers live in the sidecar (`content/raw/windows-privesc.json`) so the raw
+HTML remains the single source of commands:
+
+- a **15-minute workflow** with one card per phase;
+- an **interactive decision tree** that asks about the host and opens the matching step;
+- a **Finding → next action** table with a live filter.
+
+A final **manual checklist** renders every step grouped by phase. Its checkboxes write to the
+active machine's existing progress store; with no machine selected the page explains that
+tracking needs one and offers the machine picker rather than creating a second store. Commands
+still use the shared variable engine, including `<KALI_IP>` as an alias of `<ATTACKER_IP>`.
 
 ### Pivoting and tunneling library
 
@@ -112,8 +135,8 @@ excluded from persistence even when "Remember non-secret values" is enabled.
 ## Architecture
 
 ```
-content/raw/*.html            frozen source export (24 pages, 403,077 chars)
-content/raw/*.json            page id / title metadata
+content/raw/*.html            frozen source export (24 pages, 583,994 chars)
+content/raw/*.json            page metadata and non-command UI (workflow, tree, helper, checklist)
 content/step-ids.json         stable step-ID registry (slug + exact step title)
 content/tool-registry.json    curated tool metadata (executable, package, privileges, caveats)
         │
@@ -121,7 +144,7 @@ content/tool-registry.json    curated tool metadata (executable, package, privil
                              apply stable IDs, extended fields, drop Related pages,
                              Notion links and stale Quick nav lists
 data/commands.json            pages, sections, steps, commands, fields, tags, services
-data/variables.json           58-variable registry (label, example, aliases, sensitive)
+data/variables.json           62-variable registry (label, example, aliases, sensitive)
 data/tools.json               tool registry resolved against the commands (pages that use it)
 data/meta.json                counts, source checksums, normalization warnings
         │
@@ -189,7 +212,7 @@ npm run build && npm run preview   # serves build/ on http://localhost:8000
 
 `--help` alone is never treated as `Lab Tested`, and no label is upgraded without a recorded run.
 
-Current dataset: **257 `Syntax Checked` · 130 `Documented` · 11 `Environment Dependent` · 0 `Simulated` · 0 `Lab Tested`**.
+Current dataset: **282 `Syntax Checked` · 167 `Documented` · 16 `Environment Dependent` · 0 `Simulated` · 0 `Lab Tested`**.
 18 steps are guidance/checklist steps with no command. The UI footer says this explicitly.
 `data/meta.json` lists the 3 remaining extraction warnings: two qualified priorities
 (`Core (read)`, `Core (AD labs)`) normalized to `Core`, and Machine Notes Step 01, which has
@@ -315,23 +338,33 @@ at the repository root: that serves `content/`, `tools/` and the audit trail.
 
 ### Vercel
 
+`vercel.json` pins the same contract as the table above: `npm ci`, `npm run build`,
+publish `build/`, and the service-worker/data cache headers. Import the repository
+in Vercel once; every push to `main` then deploys automatically.
+
 **Dashboard**
 
-1. Import the `oscp-cheat-sheet` repository (or upload the folder).
-2. Framework preset: **Other**.
-3. Build command: empty. Output directory: `.` (repository root).
+1. Import the `oscp-cheat-sheet` repository.
+2. Framework preset: **Other**. Root directory: repository root.
+3. Leave the build and output settings on **Use `vercel.json`** (or enter
+   `npm run build` and `build` manually).
 4. Deploy.
 
 **CLI**
 
 ```bash
 npm i -g vercel
-vercel --prod
+vercel link          # link this checkout to the Vercel project
+vercel git connect   # connect the GitHub repo so pushes deploy
+vercel --prod        # optional first production deploy
 ```
 
-Vercel serves the repository root as-is, so `build/` is not used there.
-`vercel.json` sets `no-cache` for `sw.js` and `/data/*`, and a short cache for
-`/assets/*`. HTTPS (required for the service worker) is automatic on Vercel.
+If `vercel git connect` asks for the GitHub App, install it for the
+`oscp-cheat-sheet` repository. After that, no manual deploy step is needed.
+
+Vercel applies the cache headers from `vercel.json` (`no-cache` for `sw.js` and
+`/data/*`, a short cache for `/assets/*`). HTTPS (required for the service worker)
+is automatic on Vercel.
 
 > This site has no authentication. Anything placed in `data/` is public. Never put real
 > credentials, hashes, or client data into the JSON.

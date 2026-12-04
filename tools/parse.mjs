@@ -436,10 +436,10 @@ function parseStep(rawLines, n, ctx) {
     return "\n";
   });
 
-  body = body.replace(/\*\*(Priority|Run on|Status|Initiator|Look for|Decision|Next|Common mistake|Evidence):\*\*/g, "\n$1:");
+  body = body.replace(/\*\*(Priority|Run on|Status|Initiator|Look for|Decision|Next step|Next|Common mistake|Evidence):\*\*/g, "\n$1:");
   const extendedFields = /\*\*(?:Prerequisites|Success path|Failure path):\*\*/.test(body);
   if (extendedFields) {
-    body = body.replace(/\*\*(Purpose|Prerequisites|Initiator|Look for|Success path|Failure path|Decision|Next|Common mistake|Evidence):\*\*/g, "\n$1:");
+    body = body.replace(/\*\*(Purpose|Prerequisites|Initiator|Look for|Success path|Failure path|Decision|Next step|Next|Common mistake|Evidence):\*\*/g, "\n$1:");
   }
   body = body.replace(/\n{3,}/g, "\n\n").trim();
 
@@ -466,14 +466,14 @@ function parseStep(rawLines, n, ctx) {
   }
 
   const fieldNames = extendedFields
-    ? "Purpose|Prerequisites|Initiator|Look for|Success path|Failure path|Decision|Next|Common mistake|Evidence"
-    : "Initiator|Look for|Decision|Next|Common mistake|Evidence";
+    ? "Purpose|Prerequisites|Initiator|Look for|Success path|Failure path|Decision|Next step|Next|Common mistake|Evidence"
+    : "Initiator|Look for|Decision|Next step|Next|Common mistake|Evidence";
   const fieldRe = new RegExp(`\\n?(${fieldNames}):\\s*`, "g");
-  const fields = { purpose: "", prereqs: "", initiator: "", lookFor: "", success: "", failure: "", decision: "", next: "", mistake: "", evidence: "" };
+  const fields = { purpose: "", prereqs: "", initiator: "", lookFor: "", success: "", failure: "", decision: "", nextStep: "", next: "", mistake: "", evidence: "" };
   const keyMap = {
     Purpose: "purpose", Prerequisites: "prereqs", Initiator: "initiator", "Look for": "lookFor",
     "Success path": "success", "Failure path": "failure", Decision: "decision",
-    Next: "next", "Common mistake": "mistake", Evidence: "evidence"
+    "Next step": "nextStep", Next: "next", "Common mistake": "mistake", Evidence: "evidence"
   };
   const matches = [...body.matchAll(fieldRe)];
   let notes = body;
@@ -509,6 +509,8 @@ function parseStep(rawLines, n, ctx) {
   for (const key of ["purpose", "prereqs", "initiator", "success", "failure"]) {
     if (!fields[key]) delete fields[key];
   }
+  const nextStep = oneLine(fields.nextStep || "");
+  delete fields.nextStep;
   const service = inferService(ctx.sectionTitle, ctx.title, commands.map(c => c.code).join("\n"), ctx.slug, ctx.pageTags);
 
   return {
@@ -525,6 +527,7 @@ function parseStep(rawLines, n, ctx) {
       commands,
       outputs,
       fields,
+      nextStep,
       notes,
       tables,
       service,
@@ -614,13 +617,20 @@ function parsePage(file, metaFile) {
   let intro = [];
 
   const openSection = (title) => {
-    const short = title.replace(/^[A-Z]\.\s*/, "").replace(/^\d+\.\s*/, "").trim();
-    const baseId = `${meta.slug}-${slug(short)}`;
+    const phaseM = title.match(/^Phase\s+(\d+)\s*[—–-]\s*(.+)$/i);
+    const short = phaseM
+      ? phaseM[2].trim()
+      : title.replace(/^[A-Z]\.\s*/, "").replace(/^\d+\.\s*/, "").trim();
+    const baseId = phaseM ? `${meta.slug}-phase-${Number(phaseM[1])}` : `${meta.slug}-${slug(short)}`;
     let id = baseId;
     let suffix = 2;
     while (usedSectionIds.has(id)) id = `${baseId}-${suffix++}`;
     usedSectionIds.add(id);
     current = { id, title: short, rawTitle: title, blocks: [], tables: [] };
+    if (phaseM) {
+      current.phase = Number(phaseM[1]);
+      current.phaseLabel = `Phase ${Number(phaseM[1])}`;
+    }
     sections.push(current);
   };
 
@@ -702,28 +712,55 @@ function parsePage(file, metaFile) {
   const pageMeta = PAGE_META[meta.slug] || { group: "services", icon: "📄", tags: [] };
   const introText = parseProseBlock(intro.join("\n"));
   const description = oneLine(
-    introText.filter(b => b.type === "quote" || b.type === "p")
-      .map(b => b.text.replace(/^\*\*Purpose:\*\*\s*/, ""))
-      .join(" ")
+    (introText.find(b => b.type === "quote" || b.type === "p")?.text || "")
+      .replace(/^\*\*Purpose:\*\*\s*/, "")
+      .replace(/\*\*/g, "")
   );
 
   const keptSections = stripNotionLinks(pruneStaleQuickNav(pruneDroppedLinks(
     sections.filter(section => section.title !== "Related pages")
   ), meta.slug));
-  const steps = keptSections.flatMap(s => s.blocks.filter(b => b.type === "step"));
+
+  // Non-command UI (workflow cards, decision tree, finding helper, checklist)
+  // lives in the sidecar so the raw HTML stays a single source of commands.
+  const ui = meta.ui || {};
+  const withUi = [];
+  const uiSection = (key, spec) => ({
+    id: `${meta.slug}-${key}`,
+    title: spec.title || key,
+    rawTitle: spec.title || key,
+    ui: true,
+    blocks: spec.blocks || [],
+    tables: []
+  });
+  if (ui.start) withUi.push(uiSection("start", ui.start));
+  withUi.push(...keptSections);
+  if (ui.end) withUi.push(uiSection("checklist", ui.end));
+
+  // Old section anchors (A–Q) still resolve to the phase that replaced them.
+  for (const [oldId, target] of Object.entries(ui.phaseAliases || {})) {
+    const wanted = target === "start" ? `${meta.slug}-start`
+      : target === "end" ? `${meta.slug}-checklist`
+      : `${meta.slug}-${target}`;
+    const section = withUi.find(s => s.id === wanted);
+    if (section) (section.aliases ||= []).push(oldId);
+  }
+
+  const steps = withUi.flatMap(s => s.blocks.filter(b => b.type === "step"));
 
   return {
     page: {
       id: meta.id,
       slug: meta.slug,
       title: meta.title,
+      navTitle: meta.navTitle || "",
       icon: pageMeta.icon,
       group: pageMeta.group,
       groupLabel: GROUP_LABELS[pageMeta.group] || pageMeta.group,
       tags: pageMeta.tags,
       description,
       intro: introText.filter(b => b.type !== "quote"),
-      sections: keptSections,
+      sections: withUi,
       stepCount: steps.length,
       commandCount: steps.reduce((n, s) => n + s.commands.length, 0)
     },
@@ -737,7 +774,7 @@ function parsePage(file, metaFile) {
 
 const VAR_META = {
   TARGET_IP: { label: "Target IP", group: "network", example: "10.10.10.10" },
-  ATTACKER_IP: { label: "Attack IP", group: "network", example: "10.10.14.5", aliases: ["LHOST", "ATTACK_IP"] },
+  ATTACKER_IP: { label: "Attack IP", group: "network", example: "10.10.14.5", aliases: ["LHOST", "ATTACK_IP", "KALI_IP"] },
   DOMAIN: { label: "Domain", group: "network", example: "corp.local" },
   DOMAIN_CONTROLLER_IP: { label: "Domain controller IP", group: "network", example: "10.10.10.5" },
   INTERFACE: { label: "Interface", group: "network", example: "tun0" },
@@ -797,7 +834,11 @@ const VAR_META = {
   BASELINE_SIZE: { label: "Baseline response size", group: "other", example: "1234" },
   DEFAULT_VHOST_SIZE: { label: "Default vhost size", group: "other", example: "1234" },
   WHAT: { label: "Search string", group: "other", example: "password" },
-  STEP: { label: "Step number", group: "other", example: "1" }
+  STEP: { label: "Step number", group: "other", example: "1" },
+  TASK: { label: "Scheduled task name", group: "other", example: "Updater" },
+  APP: { label: "Application directory", group: "paths", example: "Vulnerable App" },
+  SPN: { label: "Service principal name", group: "other", example: "MSSQLSvc/db01.corp.local:1433" },
+  GPO_NAME: { label: "Group Policy Object", group: "other", example: "Workstation Baseline" }
 };
 
 /** Additive validation metadata for the browser variable engine. */
@@ -814,7 +855,7 @@ const VAR_KINDS = {
   SUBDIR: "path", PATH: "path"
 };
 
-const IGNORE_TOKENS = new Set(["IP", "LM", "NT", "B64", "OBJECTIVES", "POINTS", "TASK", "MODULE", "USER"]);
+const IGNORE_TOKENS = new Set(["IP", "LM", "NT", "B64", "OBJECTIVES", "POINTS", "MODULE", "USER"]);
 
 function buildVariables(pages) {
   const counts = new Map();

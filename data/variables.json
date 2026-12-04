@@ -1,6 +1,18 @@
 {
  "variables": [
   {
+   "token": "APP",
+   "label": "Application directory",
+   "group": "paths",
+   "example": "Vulnerable App",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "description": "",
+   "occurrences": 1,
+   "inCommands": 1
+  },
+  {
    "token": "ASREP_KEY",
    "label": "AS-REP encryption key",
    "group": "credentials",
@@ -21,7 +33,8 @@
    "kind": "ip",
    "aliases": [
     "LHOST",
-    "ATTACK_IP"
+    "ATTACK_IP",
+    "KALI_IP"
    ],
    "description": "",
    "occurrences": 58,
@@ -36,8 +49,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 3,
-   "inCommands": 3
+   "occurrences": 5,
+   "inCommands": 5
   },
   {
    "token": "BASELINE_SIZE",
@@ -60,8 +73,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 5,
-   "inCommands": 5
+   "occurrences": 6,
+   "inCommands": 6
   },
   {
    "token": "CA_HOSTNAME",
@@ -72,8 +85,8 @@
    "kind": "host",
    "aliases": [],
    "description": "",
-   "occurrences": 1,
-   "inCommands": 1
+   "occurrences": 2,
+   "inCommands": 2
   },
   {
    "token": "CA_NAME",
@@ -84,8 +97,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 1,
-   "inCommands": 1
+   "occurrences": 2,
+   "inCommands": 2
   },
   {
    "token": "COOKIE_VALUE",
@@ -132,8 +145,8 @@
    "kind": "domain",
    "aliases": [],
    "description": "",
-   "occurrences": 139,
-   "inCommands": 133
+   "occurrences": 160,
+   "inCommands": 154
   },
   {
    "token": "DOMAIN_CONTROLLER_IP",
@@ -144,8 +157,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 70,
-   "inCommands": 68
+   "occurrences": 83,
+   "inCommands": 81
   },
   {
    "token": "DOMAIN_PART1",
@@ -196,6 +209,18 @@
    "inCommands": 36
   },
   {
+   "token": "GPO_NAME",
+   "label": "Group Policy Object",
+   "group": "other",
+   "example": "Workstation Baseline",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "description": "",
+   "occurrences": 2,
+   "inCommands": 2
+  },
+  {
    "token": "GROUP",
    "label": "Group",
    "group": "other",
@@ -228,8 +253,8 @@
    "kind": "port",
    "aliases": [],
    "description": "",
-   "occurrences": 4,
-   "inCommands": 3
+   "occurrences": 5,
+   "inCommands": 4
   },
   {
    "token": "INTERFACE",
@@ -276,8 +301,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 4,
-   "inCommands": 4
+   "occurrences": 5,
+   "inCommands": 5
   },
   {
    "token": "KEY_FILE",
@@ -314,8 +339,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 4,
-   "inCommands": 4
+   "occurrences": 5,
+   "inCommands": 5
   },
   {
    "token": "NTHASH",
@@ -328,8 +353,8 @@
     "HASH"
    ],
    "description": "",
-   "occurrences": 17,
-   "inCommands": 13
+   "occurrences": 19,
+   "inCommands": 15
   },
   {
    "token": "OUTPUT_DIR",
@@ -352,8 +377,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 35,
-   "inCommands": 31
+   "occurrences": 36,
+   "inCommands": 32
   },
   {
    "token": "PASSWORD",
@@ -364,8 +389,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 110,
-   "inCommands": 106
+   "occurrences": 123,
+   "inCommands": 119
   },
   {
    "token": "PATH",
@@ -462,8 +487,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 4,
-   "inCommands": 4
+   "occurrences": 23,
+   "inCommands": 23
   },
   {
    "token": "SHARE_NAME",
@@ -490,6 +515,18 @@
    "description": "",
    "occurrences": 44,
    "inCommands": 36
+  },
+  {
+   "token": "SPN",
+   "label": "Service principal name",
+   "group": "other",
+   "example": "MSSQLSvc/db01.corp.local:1433",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "description": "",
+   "occurrences": 1,
+   "inCommands": 1
   },
   {
    "token": "STEP",
@@ -536,8 +573,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 2,
-   "inCommands": 2
+   "occurrences": 5,
+   "inCommands": 5
   },
   {
    "token": "TARGET_GROUP",
@@ -572,8 +609,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 224,
-   "inCommands": 217
+   "occurrences": 229,
+   "inCommands": 222
   },
   {
    "token": "TARGET_PORT",
@@ -602,6 +639,18 @@
    "inCommands": 6
   },
   {
+   "token": "TASK",
+   "label": "Scheduled task name",
+   "group": "other",
+   "example": "Updater",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "description": "",
+   "occurrences": 5,
+   "inCommands": 5
+  },
+  {
    "token": "TEMPLATE",
    "label": "Certificate template",
    "group": "other",
@@ -610,8 +659,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 1,
-   "inCommands": 1
+   "occurrences": 3,
+   "inCommands": 3
   },
   {
    "token": "TLD",
@@ -646,8 +695,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 8,
-   "inCommands": 8
+   "occurrences": 9,
+   "inCommands": 9
   },
   {
    "token": "USERNAME",
@@ -672,8 +721,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 2,
-   "inCommands": 2
+   "occurrences": 7,
+   "inCommands": 7
   },
   {
    "token": "VERSION",

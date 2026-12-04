@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29T18:55:00.559Z",
+ "generatedAt": "2026-12-04T18:35:10.026Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -366,6 +366,7 @@
     "BloodHound — Collection and Path Analysis",
     "Post-Exploitation & Lateral Movement — NetExec and Impacket",
     "Passwords & Hashes — Complete Command Reference",
+    "Windows Privilege Escalation",
     "Shells & File Transfer — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
@@ -400,6 +401,8 @@
     "post-exploitation-11",
     "post-exploitation-12",
     "passwords-11",
+    "windows-privesc-160",
+    "windows-privesc-161",
     "shells-12",
     "shells-13",
     "tunneling-34",
@@ -462,6 +465,7 @@
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "BloodHound — Collection and Path Analysis",
     "Post-Exploitation & Lateral Movement — NetExec and Impacket",
+    "Windows Privilege Escalation",
     "Shells & File Transfer — Complete Command Reference"
    ],
    "steps": [
@@ -489,6 +493,15 @@
     "post-exploitation-17",
     "post-exploitation-18",
     "post-exploitation-19",
+    "windows-privesc-131",
+    "windows-privesc-148",
+    "windows-privesc-153",
+    "windows-privesc-154",
+    "windows-privesc-155",
+    "windows-privesc-156",
+    "windows-privesc-159",
+    "windows-privesc-160",
+    "windows-privesc-161",
     "shells-05"
    ]
   },
@@ -507,11 +520,13 @@
    "category": "ad",
    "usedBy": [
     "Active Directory — Complete Command Reference",
-    "BloodHound — Collection and Path Analysis"
+    "BloodHound — Collection and Path Analysis",
+    "Windows Privilege Escalation"
    ],
    "steps": [
     "active-directory-05",
-    "bloodhound-01"
+    "bloodhound-01",
+    "windows-privesc-151"
    ]
   },
   {
@@ -559,11 +574,13 @@
    "compat": "The package is certipy-ad but the executable is certipy. Flags and output paths changed between v4 and v5 — run certipy -h. Not installed on the audit host.",
    "category": "ad",
    "usedBy": [
-    "Active Directory — Complete Command Reference"
+    "Active Directory — Complete Command Reference",
+    "Windows Privilege Escalation"
    ],
    "steps": [
     "active-directory-19",
-    "active-directory-20"
+    "active-directory-20",
+    "windows-privesc-157"
    ]
   },
   {
@@ -577,12 +594,11 @@
    "compat": "The command was renamed from bloodyAD.py to bloodyAD in 1.x. Not installed on the audit host.",
    "category": "ad",
    "usedBy": [
-    "Active Directory — Complete Command Reference",
-    "BloodHound — Collection and Path Analysis"
+    "Windows Privilege Escalation"
    ],
    "steps": [
-    "active-directory-15",
-    "bloodhound-13"
+    "windows-privesc-155",
+    "windows-privesc-158"
    ]
   },
   {
@@ -1293,11 +1309,13 @@
    "category": "transfer",
    "usedBy": [
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
+    "Windows Privilege Escalation",
     "Tunneling & Pivoting — Complete Command Reference",
     "Exploit Research & Payload Handling — Complete Command Reference"
    ],
    "steps": [
     "bleeding-edge-10",
+    "windows-privesc-105",
     "tunneling-53",
     "tunneling-73",
     "exploit-research-03",
@@ -1317,11 +1335,13 @@
    "usedBy": [
     "FTP — Complete Command Reference",
     "Linux Privilege Escalation — Complete Command Reference",
+    "Windows Privilege Escalation",
     "Exploit Research & Payload Handling — Complete Command Reference"
    ],
    "steps": [
     "ftp-10",
     "linux-privesc-19",
+    "windows-privesc-137",
     "exploit-research-01",
     "exploit-research-02",
     "exploit-research-04"
@@ -1464,10 +1484,12 @@
    "compat": "The .exe needs .NET; SharpHound.ps1 runs where execution policy allows. Output is a zip for the BloodHound UI.",
    "category": "windows",
    "usedBy": [
-    "BloodHound — Collection and Path Analysis"
+    "BloodHound — Collection and Path Analysis",
+    "Windows Privilege Escalation"
    ],
    "steps": [
-    "bloodhound-03"
+    "bloodhound-03",
+    "windows-privesc-152"
    ]
   },
   {
@@ -1481,10 +1503,13 @@
    "compat": "Defender flags the default build; rename or rebuild. Kerberos actions need a synced clock.",
    "category": "windows",
    "usedBy": [
-    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam"
+    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
+    "Windows Privilege Escalation"
    ],
    "steps": [
-    "bleeding-edge-22"
+    "bleeding-edge-22",
+    "windows-privesc-153",
+    "windows-privesc-154"
    ]
   },
   {
@@ -1499,11 +1524,13 @@
    "category": "windows",
    "usedBy": [
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
-    "Passwords & Hashes — Complete Command Reference"
+    "Passwords & Hashes — Complete Command Reference",
+    "Windows Privilege Escalation"
    ],
    "steps": [
     "bleeding-edge-23",
-    "passwords-15"
+    "passwords-15",
+    "windows-privesc-159"
    ]
   },
   {
@@ -1517,7 +1544,7 @@
    "compat": "Works on Windows 10/Server 2016-2019; patched behaviour on newer builds, where GodPotato or a different vector is needed.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
     "windows-privesc-14"
@@ -1534,7 +1561,7 @@
    "compat": "Covers newer Windows builds where PrintSpoofer fails; still needs an impersonation privilege.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
     "windows-privesc-14"
@@ -1555,7 +1582,7 @@
    "compat": "Very noisy and often flagged by AV; read the colour-coded output, do not paste it into a report.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
     "windows-privesc-17"
@@ -1572,10 +1599,15 @@
    "compat": "Accepts the EULA only with /accepteula on first run, which silently breaks scripted checks.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
-    "windows-privesc-07"
+    "windows-privesc-07",
+    "windows-privesc-116",
+    "windows-privesc-123",
+    "windows-privesc-140",
+    "windows-privesc-146",
+    "windows-privesc-147"
    ]
   },
   {
@@ -1589,9 +1621,12 @@
    "compat": "Built in, but -urlcache -split -f is blocked or logged by some EDR products. It also hashes files (-hashfile).",
    "category": "windows",
    "usedBy": [
+    "Windows Privilege Escalation",
     "Shells & File Transfer — Complete Command Reference"
    ],
    "steps": [
+    "windows-privesc-138",
+    "windows-privesc-166",
     "shells-10",
     "shells-15"
    ]
@@ -1609,14 +1644,17 @@
    "usedBy": [
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
     "active-directory-15",
     "bloodhound-08",
     "bloodhound-09",
     "bloodhound-10",
-    "windows-privesc-03"
+    "windows-privesc-03",
+    "windows-privesc-150",
+    "windows-privesc-155",
+    "windows-privesc-167"
    ]
   },
   {
@@ -1633,12 +1671,19 @@
    "compat": "Quote the binPath value: sc create svc binPath= \"cmd /c ...\" needs the space after the equals sign.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
     "windows-privesc-04",
     "windows-privesc-05",
-    "windows-privesc-06"
+    "windows-privesc-06",
+    "windows-privesc-115",
+    "windows-privesc-117",
+    "windows-privesc-119",
+    "windows-privesc-120",
+    "windows-privesc-121",
+    "windows-privesc-165",
+    "windows-privesc-167"
    ]
   },
   {
@@ -1655,12 +1700,22 @@
    "compat": "Use reg query/save/export; PowerShell's HKLM:\\ paths are a different syntax and do not mix with reg.exe arguments.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
-    "windows-privesc-09",
     "windows-privesc-11",
-    "windows-privesc-12"
+    "windows-privesc-110",
+    "windows-privesc-118",
+    "windows-privesc-126",
+    "windows-privesc-09",
+    "windows-privesc-128",
+    "windows-privesc-129",
+    "windows-privesc-131",
+    "windows-privesc-142",
+    "windows-privesc-143",
+    "windows-privesc-144",
+    "windows-privesc-12",
+    "windows-privesc-167"
    ]
   },
   {
@@ -1695,10 +1750,14 @@
    "compat": "/ru SYSTEM requires an elevated shell; /tr quoting is the usual failure point.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
-    "windows-privesc-08"
+    "windows-privesc-08",
+    "windows-privesc-122",
+    "windows-privesc-124",
+    "windows-privesc-165",
+    "windows-privesc-167"
    ]
   },
   {
@@ -1712,11 +1771,12 @@
    "compat": "Deprecated and absent on recent builds; PowerShell CIM cmdlets replace it.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
     "windows-privesc-02",
-    "windows-privesc-04"
+    "windows-privesc-04",
+    "windows-privesc-139"
    ]
   },
   {
@@ -1730,11 +1790,18 @@
    "compat": "Grant syntax is /grant USER:(F) — the colon matters. Check with icacls <path> before and after.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
     "windows-privesc-05",
-    "windows-privesc-06"
+    "windows-privesc-06",
+    "windows-privesc-116",
+    "windows-privesc-123",
+    "windows-privesc-125",
+    "windows-privesc-132",
+    "windows-privesc-140",
+    "windows-privesc-143",
+    "windows-privesc-147"
    ]
   },
   {
@@ -1748,10 +1815,12 @@
    "compat": "Stores credentials in the user profile; /list shows them, /delete:target removes them.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
-    "windows-privesc-11"
+    "windows-privesc-11",
+    "windows-privesc-107",
+    "windows-privesc-167"
    ]
   },
   {
@@ -1765,7 +1834,7 @@
    "compat": "/q /i http://... pulls a remote MSI; /a is the administrative (extract) mode.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
     "windows-privesc-10"
@@ -1803,10 +1872,11 @@
    "compat": "Execution policy and AMSI block many one-liners; -EncodedCommand is the usual workaround and is heavily logged.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
-    "windows-privesc-18"
+    "windows-privesc-18",
+    "windows-privesc-103"
    ]
   },
   {
@@ -1820,9 +1890,11 @@
    "compat": "Takes a registry or filesystem provider path: HKLM:\\SOFTWARE\\Vendor. A cmd.exe-style HKLM:SOFTWARE path is invalid.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
+    "windows-privesc-115",
+    "windows-privesc-118",
     "windows-privesc-15"
    ]
   },
@@ -1857,7 +1929,7 @@
    "compat": "Dot-source the script first (. .\\PrivescCheck.ps1) or the cmdlet is not found. -Extended is slower and much noisier.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
     "windows-privesc-18"
@@ -2384,14 +2456,321 @@
    "compat": "Legacy tool; ss and Get-NetTCPConnection are preferred where available.",
    "category": "transfer",
    "usedBy": [
-    "Windows Privilege Escalation — Complete Command Reference",
+    "Windows Privilege Escalation",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
     "windows-privesc-16",
+    "windows-privesc-167",
     "tunneling-15",
     "tunneling-20",
     "tunneling-39"
+   ]
+  },
+  {
+   "id": "seatbelt",
+   "name": "Seatbelt",
+   "executable": "Seatbelt.exe",
+   "package": "GitHub: GhostPack/Seatbelt",
+   "install": "download the release binary onto the target",
+   "os": "Windows",
+   "privileges": "user",
+   "compat": "Needs .NET Framework; start with -group=system for host context.",
+   "category": "windows",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-102"
+   ]
+  },
+  {
+   "id": "powerup",
+   "name": "PowerUp",
+   "executable": "PowerUp.ps1",
+   "package": "GitHub: PowerShellMafia/PowerSploit",
+   "install": "download PowerUp.ps1 and dot-source it",
+   "os": "Windows",
+   "privileges": "user",
+   "compat": "PowerShell script; a modifiable result still needs an ACL check.",
+   "category": "windows",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-103"
+   ]
+  },
+  {
+   "id": "sharpup",
+   "name": "SharpUp",
+   "executable": "SharpUp.exe",
+   "package": "GitHub: GhostPack/SharpUp",
+   "install": "download the release binary onto the target",
+   "os": "Windows",
+   "privileges": "user",
+   "compat": "C# audit that works when PowerShell is restricted; needs .NET Framework.",
+   "category": "windows",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-104"
+   ]
+  },
+  {
+   "id": "sharpdpapi",
+   "name": "SharpDPAPI",
+   "executable": "SharpDPAPI.exe",
+   "package": "GitHub: GhostPack/SharpDPAPI",
+   "install": "download the release binary onto the target",
+   "os": "Windows",
+   "privileges": "user",
+   "compat": "DPAPI decryption is tied to the user context that can read the master key.",
+   "category": "creds",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-114"
+   ]
+  },
+  {
+   "id": "sharpchrome",
+   "name": "SharpChrome",
+   "executable": "SharpChrome.exe",
+   "package": "GitHub: GhostPack/SharpDPAPI",
+   "install": "download the release binary onto the target",
+   "os": "Windows",
+   "privileges": "user",
+   "compat": "Browser databases may be locked while the browser is running; copy first.",
+   "category": "creds",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-114"
+   ]
+  },
+  {
+   "id": "sharpgpoabuse",
+   "name": "SharpGPOAbuse",
+   "executable": "SharpGPOAbuse.exe",
+   "package": "GitHub: byt3bl33d3r/SharpGPOAbuse",
+   "install": "download the release binary onto the target",
+   "os": "Windows",
+   "privileges": "GPO write access",
+   "compat": "Only works on a GPO the account can edit and that is linked to the target OU.",
+   "category": "ad",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-158"
+   ]
+  },
+  {
+   "id": "watson",
+   "name": "Watson",
+   "executable": "Watson.exe",
+   "package": "GitHub: rasta-mouse/Watson",
+   "install": "download the release binary onto the target",
+   "os": "Windows",
+   "privileges": "user",
+   "compat": "Needs .NET Framework 4.0+; a missing patch is a lead, not proof.",
+   "category": "windows",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-136"
+   ]
+  },
+  {
+   "id": "wesng",
+   "name": "WES-NG",
+   "executable": "wes.py",
+   "package": "PyPI: wesng",
+   "install": "pipx install wesng",
+   "os": "Kali",
+   "privileges": "user",
+   "compat": "Feed it an unedited systeminfo.txt; false positives are common on custom images.",
+   "category": "windows",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-135"
+   ]
+  },
+  {
+   "id": "procdump",
+   "name": "ProcDump",
+   "executable": "procdump.exe",
+   "package": "Microsoft Sysinternals",
+   "install": "download ProcDump onto the target",
+   "os": "Windows",
+   "privileges": "SeDebugPrivilege",
+   "compat": "Use -accepteula in a non-interactive shell; Credential Guard changes what is recoverable.",
+   "category": "creds",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-133"
+   ]
+  },
+  {
+   "id": "incognito",
+   "name": "Incognito",
+   "executable": "incognito.exe",
+   "package": "GitHub: SecWiki/windows-kernel-exploits (compiled)",
+   "install": "download the binary onto the target",
+   "os": "Windows",
+   "privileges": "SeImpersonatePrivilege",
+   "compat": "Lists and uses existing tokens; check the resulting integrity level.",
+   "category": "windows",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-145"
+   ]
+  },
+  {
+   "id": "pipelist",
+   "name": "PipeList",
+   "executable": "pipelist.exe",
+   "package": "Microsoft Sysinternals",
+   "install": "download PipeList onto the target",
+   "os": "Windows",
+   "privileges": "user",
+   "compat": "A writable pipe is only useful if the privileged service impersonates its client.",
+   "category": "windows",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-146"
+   ]
+  },
+  {
+   "id": "gpp-decrypt",
+   "name": "gpp-decrypt",
+   "executable": "gpp-decrypt",
+   "package": "Kali: gpp-decrypt",
+   "install": "preinstalled on Kali",
+   "os": "Kali",
+   "privileges": "user",
+   "compat": "Decrypts an existing cpassword; Microsoft patched new GPP writes but old values remain.",
+   "category": "creds",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-109"
+   ]
+  },
+  {
+   "id": "juicypotatong",
+   "name": "JuicyPotatoNG",
+   "executable": "JuicyPotatoNG.exe",
+   "package": "GitHub: antonioCoco/JuicyPotatoNG",
+   "install": "download the release binary onto the target",
+   "os": "Windows",
+   "privileges": "SeImpersonatePrivilege",
+   "compat": "Targets newer builds where the original JuicyPotato was patched.",
+   "category": "windows",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-14"
+   ]
+  },
+  {
+   "id": "uacme",
+   "name": "UACME (Akagi)",
+   "executable": "Akagi64.exe",
+   "package": "GitHub: hfiref0x/UACME",
+   "install": "download the release binary onto the target",
+   "os": "Windows",
+   "privileges": "Administrators (Medium token)",
+   "compat": "UACME IDs are build-specific; a failed ID can leave registry keys behind.",
+   "category": "windows",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-129"
+   ]
+  },
+  {
+   "id": "eoploader",
+   "name": "EoPLoadDriver",
+   "executable": "EoPLoadDriver.exe",
+   "package": "GitHub: TarlogicSecurity/EoPLoadDriver",
+   "install": "download the release binary onto the target",
+   "os": "Windows",
+   "privileges": "SeLoadDriverPrivilege",
+   "compat": "The driver must be signed and not blocked by HVCI; a bad driver can crash the host.",
+   "category": "windows",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-149"
+   ]
+  },
+  {
+   "id": "pypykatz",
+   "name": "pypykatz",
+   "executable": "pypykatz",
+   "package": "PyPI: pypykatz",
+   "install": "pipx install pypykatz",
+   "os": "Kali",
+   "privileges": "user",
+   "compat": "Parses an existing LSASS dump; Credential Guard limits what is recoverable.",
+   "category": "creds",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-148"
+   ]
+  },
+  {
+   "id": "appcmd",
+   "name": "appcmd",
+   "executable": "appcmd.exe",
+   "package": "Windows IIS",
+   "install": "installed with the IIS role",
+   "os": "Windows",
+   "privileges": "user (some queries need admin)",
+   "compat": "Lists application pools and configuration; the binary lives under inetsrv.",
+   "category": "windows",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-112"
+   ]
+  },
+  {
+   "id": "mingw",
+   "name": "MinGW-w64 cross-compiler",
+   "executable": "x86_64-w64-mingw32-gcc",
+   "package": "Debian: mingw-w64",
+   "install": "sudo apt install mingw-w64",
+   "os": "Kali",
+   "privileges": "user",
+   "compat": "Match the target architecture; compile exploits on Kali and transfer the binary.",
+   "category": "transfer",
+   "usedBy": [
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "windows-privesc-137"
    ]
   }
  ]

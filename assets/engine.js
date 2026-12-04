@@ -51,7 +51,16 @@ export function tokensFromBlocks(blocks = []) {
     for (const command of block.commands || []) scan(command.code);
     for (const field of Object.values(block.fields || {})) scan(field);
     for (const header of block.headers || []) scan(header);
-    for (const row of block.rows || []) for (const cell of row) scan(cell);
+    for (const row of block.rows || []) {
+      // A table row is an array of cells; a custom UI block may reuse the
+      // "rows" name with objects, so skip anything that is not iterable cells.
+      if (!Array.isArray(row)) continue;
+      for (const cell of row) scan(cell);
+    }
+    for (const entry of block.entries || []) {
+      if (!entry || typeof entry !== "object") continue;
+      for (const value of Object.values(entry)) scan(value);
+    }
     scan(block.text);
     for (const item of block.items || []) scan(item);
   }

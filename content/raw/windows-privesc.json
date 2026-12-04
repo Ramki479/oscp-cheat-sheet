@@ -1,5 +1,374 @@
 {
   "slug": "windows-privesc",
-  "title": "Windows Privilege Escalation — Complete Command Reference",
-  "id": "4011e51238b5818fa4dbc8098f4d9a8b"
+  "title": "Windows Privilege Escalation",
+  "navTitle": "Windows PrivEsc",
+  "id": "4011e51238b5818fa4dbc8098f4d9a8b",
+  "ui": {
+    "start": {
+      "title": "Start here — workflow, decision tree and finding helper",
+      "blocks": [
+        {
+          "type": "quick-workflow",
+          "title": "Windows PrivEsc — 15 Minute Enumeration",
+          "intro": "Work top to bottom. Stop at the first finding you can actually exploit and verify it before moving on. The phases are ordered by how often they produce a shell, not by how interesting they are.",
+          "cards": [
+            {
+              "phase": 1,
+              "title": "Confirm context",
+              "goal": "Account, groups, token privileges, integrity level, patch level, AV policy.",
+              "step": "windows-privesc-01"
+            },
+            {
+              "phase": 2,
+              "title": "Automated baseline",
+              "goal": "Run winPEAS or PrivescCheck once, then triage the output into a shortlist.",
+              "step": "windows-privesc-17"
+            },
+            {
+              "phase": 3,
+              "title": "Credentials",
+              "goal": "cmdkey, unattend files, GPP cpassword, autologon, history, configs, DPAPI.",
+              "step": "windows-privesc-11"
+            },
+            {
+              "phase": 4,
+              "title": "Services",
+              "goal": "Unquoted paths, weak service ACLs, writable binaries and DLL planting.",
+              "step": "windows-privesc-04"
+            },
+            {
+              "phase": 5,
+              "title": "Tasks & startup",
+              "goal": "Writable task actions, startup folders, Run keys, WMI subscriptions.",
+              "step": "windows-privesc-08"
+            },
+            {
+              "phase": 6,
+              "title": "Windows settings",
+              "goal": "AlwaysInstallElevated, UAC filtering and dangerous token privileges.",
+              "step": "windows-privesc-09"
+            },
+            {
+              "phase": 7,
+              "title": "Kernel & patches",
+              "goal": "Match the build to an advisory; accept the crash risk before running.",
+              "step": "windows-privesc-19"
+            },
+            {
+              "phase": 8,
+              "title": "Applications",
+              "goal": "Installed software versions, writable directories, DLL search order, PATH.",
+              "step": "windows-privesc-139"
+            },
+            {
+              "phase": 9,
+              "title": "Advanced local",
+              "goal": "SAM/SYSTEM, tokens, pipes, NTFS writes, LSASS dumps, drivers.",
+              "step": "windows-privesc-12"
+            },
+            {
+              "phase": 10,
+              "title": "Active Directory",
+              "goal": "Separate track: BloodHound, roasting, ACLs, delegation, ADCS, DCSync.",
+              "step": "windows-privesc-150"
+            },
+            {
+              "phase": 11,
+              "title": "Prove the flag",
+              "goal": "Confirm the identity, read the proof, preserve the evidence chain.",
+              "step": "windows-privesc-162"
+            }
+          ]
+        },
+        {
+          "type": "decision-tree",
+          "title": "Which path should I take?",
+          "intro": "Answer the questions about the host in front of you. Each answer either asks the next question or opens the matching step.",
+          "start": "q1",
+          "nodes": {
+            "q1": {
+              "question": "Do you have an interactive or semi-interactive Windows shell?",
+              "options": [
+                {
+                  "label": "Yes",
+                  "next": "q2"
+                },
+                {
+                  "label": "No",
+                  "step": "windows-privesc-01",
+                  "note": "Get a shell first, then confirm the account and token."
+                }
+              ]
+            },
+            "q2": {
+              "question": "Does whoami /priv show SeImpersonatePrivilege or SeAssignPrimaryTokenPrivilege enabled?",
+              "options": [
+                {
+                  "label": "Yes",
+                  "step": "windows-privesc-14",
+                  "note": "Try the potato variant that matches the build."
+                },
+                {
+                  "label": "No",
+                  "next": "q3"
+                }
+              ]
+            },
+            "q3": {
+              "question": "Are you a member of Administrators but still at Medium integrity?",
+              "options": [
+                {
+                  "label": "Yes",
+                  "step": "windows-privesc-129",
+                  "note": "Confirm the build still honours the hijacked key."
+                },
+                {
+                  "label": "No",
+                  "next": "q4"
+                }
+              ]
+            },
+            "q4": {
+              "question": "Is AlwaysInstallElevated set to 1 in BOTH HKLM and HKCU?",
+              "options": [
+                {
+                  "label": "Yes",
+                  "step": "windows-privesc-10",
+                  "note": "Both hives are required; one alone is not exploitable."
+                },
+                {
+                  "label": "No",
+                  "next": "q5"
+                }
+              ]
+            },
+            "q5": {
+              "question": "Can you write to a service binary, its directory, or its configuration?",
+              "options": [
+                {
+                  "label": "Yes",
+                  "step": "windows-privesc-117",
+                  "note": "Check the ACL first and restore the original afterwards."
+                },
+                {
+                  "label": "No",
+                  "next": "q6"
+                }
+              ]
+            },
+            "q6": {
+              "question": "Does a privileged scheduled task, startup item or Run key execute a file you can write?",
+              "options": [
+                {
+                  "label": "Yes",
+                  "step": "windows-privesc-123",
+                  "note": "Back up the original before replacing it."
+                },
+                {
+                  "label": "No",
+                  "next": "q7"
+                }
+              ]
+            },
+            "q7": {
+              "question": "Is the build missing a security patch with a public local exploit?",
+              "options": [
+                {
+                  "label": "Yes",
+                  "step": "windows-privesc-135",
+                  "note": "Read the advisory and accept the crash risk before running."
+                },
+                {
+                  "label": "No",
+                  "next": "q8"
+                }
+              ]
+            },
+            "q8": {
+              "question": "Did you recover a usable credential from cmdkey, unattend, GPP, history or a config file?",
+              "options": [
+                {
+                  "label": "Yes",
+                  "step": "windows-privesc-107",
+                  "note": "Validate the credential and the resulting token."
+                },
+                {
+                  "label": "No",
+                  "next": "q9"
+                }
+              ]
+            },
+            "q9": {
+              "question": "Is the host domain-joined and do you have domain credentials?",
+              "options": [
+                {
+                  "label": "Yes",
+                  "step": "windows-privesc-151",
+                  "note": "Switch to the Phase 10 track; local Administrator is not domain Administrator."
+                },
+                {
+                  "label": "No",
+                  "step": "windows-privesc-167",
+                  "note": "Re-run the manual checks and revisit the foothold account."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "finding-helper",
+          "title": "Finding → next action",
+          "intro": "Type to filter. A scanner line is a lead, not proof: open the step, confirm the finding, then exploit it.",
+          "entries": [
+            {
+              "finding": "SeImpersonatePrivilege or SeAssignPrimaryTokenPrivilege enabled",
+              "action": "Run a potato-family exploit for the target build",
+              "step": "windows-privesc-14"
+            },
+            {
+              "finding": "SeBackupPrivilege or SeRestorePrivilege enabled",
+              "action": "Copy and dump the SAM/SYSTEM hives",
+              "step": "windows-privesc-12"
+            },
+            {
+              "finding": "SeTakeOwnershipPrivilege enabled",
+              "action": "Take ownership of a privileged file, then grant access",
+              "step": "windows-privesc-132"
+            },
+            {
+              "finding": "SeDebugPrivilege enabled",
+              "action": "Dump LSASS and parse credentials offline",
+              "step": "windows-privesc-133"
+            },
+            {
+              "finding": "SeLoadDriverPrivilege enabled",
+              "action": "Load a compatible vulnerable driver",
+              "step": "windows-privesc-149"
+            },
+            {
+              "finding": "Member of Administrators at Medium integrity",
+              "action": "Try a build-appropriate UAC bypass",
+              "step": "windows-privesc-129"
+            },
+            {
+              "finding": "AlwaysInstallElevated = 1 in both HKLM and HKCU",
+              "action": "Install a crafted MSI as SYSTEM",
+              "step": "windows-privesc-10"
+            },
+            {
+              "finding": "Unquoted service path with a writable parent directory",
+              "action": "Plant a binary in the searched path and restart",
+              "step": "windows-privesc-05"
+            },
+            {
+              "finding": "SERVICE_CHANGE_CONFIG on a privileged service",
+              "action": "Repoint binPath at your payload",
+              "step": "windows-privesc-117"
+            },
+            {
+              "finding": "Writable service directory or missing DLL",
+              "action": "Plant the DLL the service loads",
+              "step": "windows-privesc-116"
+            },
+            {
+              "finding": "Privileged task runs a writable script",
+              "action": "Back up, replace and trigger the task",
+              "step": "windows-privesc-123"
+            },
+            {
+              "finding": "Writable Run/RunOnce key",
+              "action": "Add an entry that runs at logon",
+              "step": "windows-privesc-126"
+            },
+            {
+              "finding": "Saved credential listed by cmdkey",
+              "action": "Use runas /savecred and check the new token",
+              "step": "windows-privesc-107"
+            },
+            {
+              "finding": "Password in unattend.xml or sysprep.inf",
+              "action": "Decode base64 and validate the credential",
+              "step": "windows-privesc-108"
+            },
+            {
+              "finding": "cpassword in SYSVOL Group Policy Preferences",
+              "action": "Decrypt with gpp-decrypt and validate",
+              "step": "windows-privesc-109"
+            },
+            {
+              "finding": "Old build with a matching local privilege-escalation CVE",
+              "action": "Run WES-NG, read the advisory, then the exploit",
+              "step": "windows-privesc-135"
+            },
+            {
+              "finding": "Privileged service listening only on 127.0.0.1",
+              "action": "Tunnel to the port and attack it locally",
+              "step": "windows-privesc-16"
+            },
+            {
+              "finding": "Writable PATH directory or service DLL",
+              "action": "Hijack the loaded binary or DLL",
+              "step": "windows-privesc-142"
+            },
+            {
+              "finding": "Domain-joined host with domain credentials",
+              "action": "Collect BloodHound data and find the shortest path",
+              "step": "windows-privesc-151"
+            },
+            {
+              "finding": "Kerberoastable service account with an SPN",
+              "action": "Request and crack the service ticket",
+              "step": "windows-privesc-153"
+            },
+            {
+              "finding": "ADCS ESC1 or ESC8 finding",
+              "action": "Request a certificate and authenticate",
+              "step": "windows-privesc-157"
+            },
+            {
+              "finding": "DCSync replication rights",
+              "action": "Replicate directory secrets from the DC",
+              "step": "windows-privesc-159"
+            },
+            {
+              "finding": "Nothing exploitable after the first sweep",
+              "action": "Re-run the manual checks and change the question",
+              "step": "windows-privesc-167"
+            }
+          ]
+        }
+      ]
+    },
+    "end": {
+      "title": "Manual checklist",
+      "blocks": [
+        {
+          "type": "checklist",
+          "title": "Work the page, not the scanner",
+          "intro": "Every checkbox writes to the active machine's progress. If no machine is selected, create one first — this page will not create a second progress store.",
+          "source": "page"
+        }
+      ]
+    },
+    "phaseAliases": {
+      "windows-privesc-why-manual-first": "start",
+      "windows-privesc-quick-workflow": "start",
+      "windows-privesc-decision-tree-manual-to-automated": "start",
+      "windows-privesc-identity-and-privileges": "phase-1",
+      "windows-privesc-defender-and-applocker-posture": "phase-1",
+      "windows-privesc-automated-enumeration": "phase-2",
+      "windows-privesc-credentials-on-the-box": "phase-3",
+      "windows-privesc-services": "phase-4",
+      "windows-privesc-scheduled-tasks": "phase-5",
+      "windows-privesc-install-policy": "phase-6",
+      "windows-privesc-kernel-exploits": "phase-7",
+      "windows-privesc-token-impersonation": "phase-9",
+      "windows-privesc-registry-and-permissions": "phase-9",
+      "windows-privesc-network-and-listening-services": "phase-9",
+      "windows-privesc-troubleshooting": "phase-11",
+      "windows-privesc-evidence-to-preserve": "phase-11",
+      "windows-privesc-references": "end",
+      "windows-privesc-verification-note": "end"
+    }
+  }
 }

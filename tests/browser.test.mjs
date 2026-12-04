@@ -432,6 +432,102 @@ test("Bleeding Edge page renders 23 ordered steps and non-copyable output", { sk
   await bePage.close();
 });
 
+test("Windows privesc page: phases, decision tree, finding helper and machine checklist", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.setViewport({ width: 1440, height: 1000 });
+  await t.goto(BASE, { waitUntil: "networkidle0" });
+  await t.evaluate(() => localStorage.clear());
+  await t.goto(`${BASE}#/p/windows-privesc`, { waitUntil: "networkidle0" });
+  await t.waitForSelector(".step");
+
+  // In-place upgrade: 88 steps, 11 phases, legacy IDs preserved.
+  assert.equal(await t.$$eval(".step", els => els.length), 88);
+  assert.deepEqual(await t.$$eval(".phase-kicker", els => els.map(e => e.textContent.trim())),
+    Array.from({ length: 11 }, (_, i) => `Phase ${i + 1}`));
+  assert.equal(await t.$eval("#windows-privesc-15 .step-title", e => e.textContent), "Registry key permissions");
+
+  // Sidebar uses the short navTitle instead of the long page title.
+  const nav = await t.$$eval(".nav-item.active", els => els.map(e => e.textContent.trim()));
+  assert.equal(nav.length, 1);
+  assert.match(nav[0], /Windows PrivEsc/);
+  assert.doesNotMatch(nav[0], /Complete Command Reference/);
+
+  // Workflow, decision tree and finding helper are rendered.
+  assert.equal(await t.$$eval(".workflow-card", els => els.length), 11);
+  const firstQuestion = await t.$eval(".tree-question", e => e.textContent.trim());
+  assert.match(firstQuestion, /interactive or semi-interactive Windows shell/i);
+  await t.evaluate(() => {
+    [...document.querySelectorAll(".tree-option")].find(b => b.textContent.trim() === "Yes").click();
+  });
+  await t.waitForFunction(() => /SeImpersonatePrivilege/.test(document.querySelector(".tree-question")?.textContent || ""));
+  assert.equal(await t.$$eval(".finding-row", els => els.length), 23);
+  await t.type(".finding-filter", "ADCS");
+  await wait(80);
+  assert.equal(await t.$$eval(".finding-row", els => els.length), 1);
+  await t.$eval(".finding-filter", e => { e.value = ""; e.dispatchEvent(new Event("input", { bubbles: true })); });
+
+  // The checklist refuses to create progress without a machine.
+  assert.match(await t.$eval(".check-warning p", e => e.textContent), /tracked per machine/i);
+  assert.equal(await t.$$eval(".check-box", els => els.filter(e => e.disabled).length), 88);
+  assert.equal(await t.evaluate(() => localStorage.getItem("oscp.machine")), null);
+
+  // Create a machine, then toggle a checklist box; progress lands on that machine.
+  await t.click("#openMachines");
+  await t.waitForSelector("#machineName");
+  await t.$eval("#machineName", e => { e.value = "WIN01"; });
+  await t.click("#addMachine");
+  await wait(150);
+  await t.click("#closeQuick");
+  await wait(120);
+  assert.equal(await t.$$eval(".check-box", els => els.filter(e => e.disabled).length), 0);
+  assert.ok(await t.$eval(".check-warning", e => e.hidden));
+  assert.match(await t.$eval(".check-machine", e => e.textContent), /Tracking on WIN01/);
+  await t.evaluate(() => document.querySelector(".check-box").click());
+  await wait(150);
+  assert.equal(await t.$$eval(".check-box:checked", els => els.length), 1);
+  assert.ok(await t.$eval("#windows-privesc-01 .step-done", e => e.classList.contains("active")));
+  assert.match(await t.$eval("#machineChip", e => e.textContent), /WIN01/);
+  assert.match(await t.$eval("#machineChip", e => e.textContent), /1/);
+
+  // Next action navigates to the referenced step.
+  const nextLabel = await t.$eval("#windows-privesc-01 .next-action", e => e.textContent);
+  assert.match(nextLabel, /Step 02/);
+  await t.evaluate(() => document.querySelector("#windows-privesc-01 .next-action").click());
+  await t.waitForFunction(() => document.getElementById("windows-privesc-02")?.classList.contains("flash"), { timeout: 3000 });
+
+  // KALI_IP substitutes from ATTACKER_IP through the shared variable engine.
+  await t.click("#openInputs");
+  await t.waitForSelector("#drawerBody .drawer-group");
+  const drawerText = await t.$eval("#drawerBody", e => e.innerText);
+  assert.match(drawerText, /Attack IP/);
+  assert.match(drawerText, /used on this view/i);
+  await t.$eval("#pin-ATTACKER_IP", (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, "10.10.14.9");
+  await wait(150);
+  const certutil = await t.$eval("#windows-privesc-138 code[data-template]", e => e.textContent);
+  assert.match(certutil, /10\.10\.14\.9/);
+  assert.doesNotMatch(certutil, /<KALI_IP>/);
+
+  await t.close();
+});
+
+test("legacy Windows anchors route to the upgraded page", { skip }, async () => {
+  const t = await browser.newPage();
+  await t.setViewport({ width: 1400, height: 900 });
+  await t.goto(`${BASE}#windows-privesc-services`, { waitUntil: "networkidle0" });
+  await t.waitForSelector("#windows-privesc-phase-4 .step");
+  const active = await t.$$eval(".nav-item.active", els => els.map(e => e.textContent.trim()));
+  assert.equal(active.length, 1);
+  assert.match(active[0], /Windows PrivEsc/);
+  assert.ok(await t.evaluate(() => location.hash === "#windows-privesc-services"));
+  assert.equal(await t.$eval(".section-chip.active", e => e.textContent.trim()), "Phase 4");
+
+  // A legacy step anchor resolves to the same stable step inside the page.
+  await t.goto(`${BASE}#windows-privesc-15`, { waitUntil: "networkidle0" });
+  await t.waitForSelector("#windows-privesc-15");
+  assert.equal(await t.$eval("#windows-privesc-15 .step-title", e => e.textContent), "Registry key permissions");
+  await t.close();
+});
+
 test("no third-party requests", { skip }, async () => {
   assert.deepEqual(external, []);
   const notionLinks = await page.$$eval('a[href*="notion"]', els => els.map(a => a.href));

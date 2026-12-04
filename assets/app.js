@@ -224,7 +224,29 @@ function parseHash() {
   const h = location.hash.replace(/^#/, "");
   if (h.startsWith("/p/")) return { type: "page", id: decodeURIComponent(h.slice(3)) };
   if (h.startsWith("/s/")) return { type: "service", id: decodeURIComponent(h.slice(3)) };
+  // Legacy section and step anchors (for example #windows-privesc-services)
+  // predate the /p/<slug> router. Resolve them to the page that owns the id.
+  const target = findHashTarget(h);
+  if (target) return { type: "page", id: target.page, anchor: decodeURIComponent(h) };
   return { type: "service", id: "smb" };
+}
+
+function findHashTarget(hash) {
+  const id = decodeURIComponent(String(hash || ""));
+  if (!id) return null;
+  for (const page of state.pages) {
+    for (const section of page.sections) {
+      if (section.id === id || (section.aliases || []).includes(id)) {
+        return { page: page.slug, kind: "section", id: section.id };
+      }
+      for (const block of section.blocks) {
+        if (block.type === "step" && block.id === id) {
+          return { page: page.slug, kind: "step", id: block.id };
+        }
+      }
+    }
+  }
+  return null;
 }
 
 function routeExists(route) {
@@ -250,6 +272,11 @@ function pageBySlug(slug) {
 
 function shortTitle(title) {
   return title.split(" — ")[0];
+}
+
+/** Sidebar label: a page may supply a shorter navTitle than its full title. */
+function navLabel(page) {
+  return page?.navTitle || shortTitle(page?.title || "");
 }
 
 // Titles come from the source export and a few still carry Markdown link or
@@ -393,7 +420,7 @@ function renderSidebar() {
         onclick: () => go({ type: "page", id: page.slug })
       },
         el("span", { class: "nav-icon", "aria-hidden": "true", text: page.icon || "•" }),
-        el("span", { class: "nav-text", text: shortTitle(page.title) }),
+        el("span", { class: "nav-text", text: navLabel(page) }),
         el("span", { class: "nav-count", text: String(page.stepCount) })
       );
       group.append(btn);
@@ -453,6 +480,20 @@ function renderMain() {
       target.scrollIntoView({ behavior: "smooth", block: "start" });
       target.classList.add("flash");
       setTimeout(() => target.classList.remove("flash"), 1600);
+    }
+  }
+  if (state.route.anchor) {
+    const target = findHashTarget(state.route.anchor);
+    state.route.anchor = null;
+    if (target?.kind === "step") {
+      const step = document.getElementById(target.id);
+      if (step) {
+        step.scrollIntoView({ behavior: "smooth", block: "start" });
+        step.classList.add("flash");
+        setTimeout(() => step.classList.remove("flash"), 1600);
+      }
+    } else if (target?.kind === "section") {
+      scrollToSection(target.id);
     }
   }
 }
@@ -552,23 +593,39 @@ function renderPage(main, slug) {
   const bar = filterBar(all.length, visible.length, all.length > 0);
 
   // Command pages jump between numbered command sections. Prose/reference pages
-  // (and workflow pages with mixed content) expose every section.
+  // (and workflow pages with mixed content) expose every section. UI sections
+  // (workflow cards, decision tree, checklist) are always exposed.
   const useAllSections = page.group === "workflow" || page.stepCount === 0;
   // The pivoting page uses table-only decision/troubleshooting/reference
   // sections. They have no step IDs, but their section IDs are stable anchors.
   const navEntries = rendered
-    .filter(x => useAllSections || x.blocks.some(b => b.type === "step") ||
+    .filter(x => useAllSections || x.section.ui || x.blocks.some(b => b.type === "step") ||
       (page.slug === "tunneling" && x.blocks.some(b => b.type === "table")))
-    .map(x => ({ id: x.section.id, label: x.section.rawTitle || x.section.title }));
+    .map(x => ({
+      id: x.section.id,
+      label: x.section.phaseLabel ? x.section.phaseLabel : (x.section.rawTitle || x.section.title),
+      title: x.section.rawTitle || x.section.title
+    }));
   const nav = sectionNav(navEntries);
   if (nav) main.append(nav);
 
   if (bar) main.append(bar);
 
+  for (const b of page.intro || []) main.append(renderBlock(b, { page }));
+
   for (const { section, blocks } of rendered) {
-    const sec = el("section", { class: "section", id: section.id },
-      el("h2", { class: "section-title" }, section.title)
-    );
+    const sec = el("section", { class: "section" + (section.ui ? " ui-section" : ""), id: section.id });
+    for (const alias of section.aliases || []) {
+      sec.append(el("span", { class: "anchor-alias", id: alias, "aria-hidden": "true" }));
+    }
+    if (section.phase) {
+      sec.append(el("div", { class: "phase-head" },
+        el("span", { class: "phase-kicker", text: section.phaseLabel }),
+        el("h2", { class: "section-title" }, section.title)
+      ));
+    } else {
+      sec.append(el("h2", { class: "section-title" }, section.title));
+    }
     for (const block of blocks) sec.append(renderBlock(block, { page }));
     main.append(sec);
   }
@@ -834,9 +891,10 @@ function scrollToSection(id, chip) {
     c.classList.remove("active");
     c.removeAttribute("aria-current");
   });
-  if (chip) {
-    chip.classList.add("active");
-    chip.setAttribute("aria-current", "location");
+  const activeChip = chip || document.querySelector(`.section-chip[data-section="${id}"]`);
+  if (activeChip) {
+    activeChip.classList.add("active");
+    activeChip.setAttribute("aria-current", "location");
   }
 }
 
@@ -849,7 +907,8 @@ function sectionNav(entries) {
   for (const e of entries) {
     const label = counts[e.label] > 1 && e.pageLabel ? `${e.pageLabel} · ${e.label}` : e.label;
     const chip = el("button", {
-      class: "section-chip", type: "button", title: `Jump to ${label}`,
+      class: "section-chip", type: "button", title: `Jump to ${e.title || label}`,
+      "data-section": e.id,
       onclick: () => scrollToSection(e.id, chip)
     }, label);
     chip.dataset.target = e.id;
@@ -873,8 +932,207 @@ function renderBlock(block, ctx) {
     case "code": return codeBlock(block.lang, block.code, null);
     case "output": return outputBlock(block);
     case "h3": return el("h3", { class: "subhead" }, inlineNode(block.text));
+    case "quick-workflow": return renderQuickWorkflow(block, ctx);
+    case "decision-tree": return renderDecisionTree(block, ctx);
+    case "finding-helper": return renderFindingHelper(block, ctx);
+    case "checklist": return renderChecklist(block, ctx);
     default: return el("div");
   }
+}
+
+function pageStep(page, ref) {
+  if (!page || ref === undefined || ref === null || ref === "") return null;
+  const text = String(ref);
+  const numeric = /^\d+$/.test(text);
+  for (const section of page.sections) {
+    for (const block of section.blocks) {
+      if (block.type !== "step") continue;
+      if (numeric ? Number(block.n) === Number(text) : block.id === text) return block;
+    }
+  }
+  return null;
+}
+
+function uiStepLink(page, stepId, label) {
+  const step = pageStep(page, stepId);
+  return el("button", {
+    class: "btn ghost small ui-step-link", type: "button",
+    title: step ? `Step ${step.n} — ${plainTitle(step.title)}` : stepId,
+    onclick: () => { if (step) navigateToStep(page.slug, step.id); }
+  }, label || (step ? `Step ${step.n} →` : "Open step →"));
+}
+
+function renderQuickWorkflow(block, ctx) {
+  const wrap = el("div", { class: "ui-block quick-workflow" });
+  if (block.title) wrap.append(el("h3", { class: "ui-title" }, block.title));
+  if (block.intro) wrap.append(el("p", { class: "prose ui-intro" }, inlineNode(block.intro, { live: true })));
+  const grid = el("div", { class: "workflow-grid" });
+  for (const card of block.cards || []) {
+    const step = pageStep(ctx.page, card.step);
+    grid.append(el("button", {
+      class: "workflow-card", type: "button",
+      title: step ? `Step ${step.n} — ${plainTitle(step.title)}` : "",
+      onclick: () => { if (step) navigateToStep(ctx.page.slug, step.id); }
+    },
+      el("span", { class: "workflow-phase", text: `Phase ${card.phase}` }),
+      el("span", { class: "workflow-name", text: card.title }),
+      el("span", { class: "workflow-goal", text: card.goal }),
+      el("span", { class: "workflow-link", text: step ? `Step ${step.n} →` : "Open →" })
+    ));
+  }
+  wrap.append(grid);
+  return wrap;
+}
+
+function renderDecisionTree(block, ctx) {
+  const wrap = el("div", { class: "ui-block decision-tree" });
+  if (block.title) wrap.append(el("h3", { class: "ui-title" }, block.title));
+  if (block.intro) wrap.append(el("p", { class: "prose ui-intro" }, inlineNode(block.intro, { live: true })));
+  const panel = el("div", { class: "tree-panel" });
+  const draw = (key) => {
+    const node = block.nodes?.[key];
+    panel.replaceChildren();
+    if (!node) {
+      panel.append(el("p", { class: "muted" }, "This branch is not defined."));
+      return;
+    }
+    if (node.result) {
+      panel.append(el("div", { class: "tree-result" },
+        el("p", {}, inlineNode(node.result, { live: true })),
+        node.step ? uiStepLink(ctx.page, node.step, "Open the matching step →") : null,
+        el("button", { class: "link-btn", type: "button", onclick: () => draw(block.start) }, "Start over")
+      ));
+      return;
+    }
+    panel.append(el("p", { class: "tree-question" }, inlineNode(node.question, { live: true })));
+    const options = el("div", { class: "tree-options" });
+    for (const option of node.options || []) {
+      options.append(el("button", {
+        class: "btn tree-option", type: "button",
+        onclick: () => {
+          if (option.next) draw(option.next);
+          else if (option.step) {
+            panel.replaceChildren(el("div", { class: "tree-result" },
+              el("p", {}, inlineNode(option.note || "Open the matching step to confirm the finding.", { live: true })),
+              uiStepLink(ctx.page, option.step, "Open step →"),
+              el("button", { class: "link-btn", type: "button", onclick: () => draw(block.start) }, "Start over")
+            ));
+          }
+        }
+      }, option.label));
+    }
+    panel.append(options);
+    panel.append(el("button", { class: "link-btn", type: "button", onclick: () => draw(block.start) }, "Start over"));
+  };
+  draw(block.start);
+  wrap.append(panel);
+  return wrap;
+}
+
+function renderFindingHelper(block, ctx) {
+  const wrap = el("div", { class: "ui-block finding-helper" });
+  if (block.title) wrap.append(el("h3", { class: "ui-title" }, block.title));
+  if (block.intro) wrap.append(el("p", { class: "prose ui-intro" }, inlineNode(block.intro, { live: true })));
+  const input = el("input", {
+    type: "search", class: "finding-filter",
+    placeholder: "Filter findings — e.g. SeImpersonate, writable, ADCS",
+    "aria-label": "Filter findings"
+  });
+  const body = el("div", { class: "finding-rows" });
+  const draw = (query) => {
+    const needle = String(query || "").trim().toLowerCase();
+    body.replaceChildren();
+    const rows = (block.entries || []).filter(row =>
+      !needle || `${row.finding} ${row.action}`.toLowerCase().includes(needle));
+    if (!rows.length) {
+      body.append(el("p", { class: "muted" }, "No finding matches that filter."));
+      return;
+    }
+    for (const row of rows) {
+      const step = pageStep(ctx.page, row.step);
+      body.append(el("div", { class: "finding-row" },
+        el("div", { class: "finding-cell" },
+          el("span", { class: "finding-label", text: "Finding" }),
+          el("span", { class: "finding-text", text: row.finding })),
+        el("div", { class: "finding-cell" },
+          el("span", { class: "finding-label", text: "Next action" }),
+          el("span", { class: "finding-text", text: row.action })),
+        el("button", {
+          class: "btn ghost small", type: "button",
+          onclick: () => { if (step) navigateToStep(ctx.page.slug, step.id); }
+        }, step ? `Step ${step.n} →` : "Open →")
+      ));
+    }
+  };
+  input.addEventListener("input", () => draw(input.value));
+  draw("");
+  wrap.append(input, body);
+  return wrap;
+}
+
+function renderChecklist(block, ctx) {
+  const wrap = el("div", { class: "ui-block checklist" });
+  if (block.title) wrap.append(el("h3", { class: "ui-title" }, block.title));
+  if (block.intro) wrap.append(el("p", { class: "prose ui-intro" }, inlineNode(block.intro, { live: true })));
+  const machine = activeMachine();
+  const warning = el("div", { class: "check-warning" },
+    el("p", {}, "Progress is tracked per machine. Select or create a machine to enable these checkboxes — this page will not create a second progress store."),
+    el("button", { class: "btn", type: "button", onclick: () => openQuick("machines") }, "Select a machine")
+  );
+  warning.hidden = !!machine;
+  wrap.append(warning);
+  const note = el("p", {
+    class: "check-machine muted small",
+    text: machine ? `Tracking on ${machine.name} — ${machine.done.length} steps done` : ""
+  });
+  note.hidden = !machine;
+  wrap.append(note);
+  const groups = ctx.page.sections
+    .filter(section => section.phase)
+    .map(section => ({ section, steps: section.blocks.filter(b => b.type === "step") }))
+    .filter(group => group.steps.length);
+  for (const { section, steps } of groups) {
+    const group = el("div", { class: "check-group" });
+    group.append(el("h3", { class: "check-group-title" }, `${section.phaseLabel} — ${section.title}`));
+    for (const step of steps) {
+      const done = !!machine?.done.includes(step.id);
+      const box = el("input", { type: "checkbox", class: "check-box", "data-step": step.id, "aria-label": `Done ${step.id}` });
+      box.checked = done;
+      box.disabled = !machine;
+      box.addEventListener("change", () => {
+        if (!state.activeMachineId) {
+          box.checked = false;
+          openQuick("machines");
+          toast("Select a machine first");
+          return;
+        }
+        toggleStepDone(step.id);
+      });
+      group.append(el("label", { class: "check-item" + (done ? " done" : "") },
+        box,
+        el("span", { class: "check-num", text: step.n }),
+        el("span", { class: "check-title", text: plainTitle(step.title) }),
+        el("span", { class: `badge ${priorityClass(step.priority)}`, text: step.priority })
+      ));
+    }
+    wrap.append(group);
+  }
+  return wrap;
+}
+
+function syncChecklistControls() {
+  const machine = activeMachine();
+  document.querySelectorAll(".checklist .check-box[data-step]").forEach(box => {
+    const done = !!machine?.done.includes(box.dataset.step);
+    box.checked = done;
+    box.disabled = !machine;
+    box.closest(".check-item")?.classList.toggle("done", done);
+  });
+  document.querySelectorAll(".checklist .check-warning").forEach(w => { w.hidden = !!machine; });
+  document.querySelectorAll(".checklist .check-machine").forEach(note => {
+    note.hidden = !machine;
+    if (machine) note.textContent = `Tracking on ${machine.name} — ${machine.done.length} steps done`;
+  });
 }
 
 function renderTable(table) {
@@ -1097,6 +1355,16 @@ function renderStep(step, ctx) {
       dl.append(el("dd", {}, inlineNode(step.fields[key], { live: true })));
     }
     article.append(dl);
+  }
+
+  const nextStep = step.nextStep ? pageStep(ctx?.page, step.nextStep) : null;
+  if (nextStep) {
+    article.append(el("div", { class: "step-next" },
+      el("button", {
+        class: "btn next-action", type: "button",
+        onclick: () => navigateToStep(ctx.page.slug, nextStep.id)
+      }, `Next action → Step ${nextStep.n} · ${plainTitle(nextStep.title)}`)
+    ));
   }
 
   if (step.notes) article.append(el("div", { class: "step-notes" }, inlineNode(step.notes, { live: true })));
@@ -1638,6 +1906,7 @@ function setActiveMachine(id) {
   state.activeMachineId = id || null;
   saveMachines();
   syncStepControls();
+  syncChecklistControls();
   renderServiceBar();
   if (!$("#quickPanel").hidden) renderQuick();
 }
@@ -1653,6 +1922,7 @@ function toggleStepDone(stepId) {
   );
   saveMachines();
   syncStepControls();
+  syncChecklistControls();
   renderServiceBar();
   if (!$("#quickPanel").hidden && state.quickTab === "machines") renderQuick();
 }
@@ -1923,7 +2193,14 @@ function usedTokens() {
   const blocks = state.route.type === "service"
     ? serviceGroups(state.pages, state.route.id).flatMap(g => g.groups.flatMap(x => x.steps))
     : (pageBySlug(state.route.id)?.sections.flatMap(s => s.blocks) || []);
-  return tokensFromBlocks(blocks);
+  const tokens = tokensFromBlocks(blocks);
+  // A command may use an alias such as <KALI_IP>; surface its canonical input
+  // so the drawer offers the field the user actually needs to fill.
+  for (const token of [...tokens]) {
+    const canonical = state.aliasIndex?.[token];
+    if (canonical) tokens.add(canonical);
+  }
+  return tokens;
 }
 
 function allVariables() {

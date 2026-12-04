@@ -744,3 +744,92 @@ kbd {
   .step, .section { break-inside: avoid; page-break-inside: avoid; }
   pre, code { white-space: pre-wrap; word-break: break-word; }
 }
+
+/* ---------------- Windows privesc: phases and UI blocks ---------------- */
+.anchor-alias { display: block; height: 0; position: relative; top: calc(-1 * (var(--topbar-h, 64px) + var(--sticky-bar-h, 46px))); }
+
+.phase-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.phase-kicker {
+  font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--amber); border: 1px solid #4b3a1e; border-radius: 999px;
+  padding: 2px 9px; white-space: nowrap;
+}
+.phase-head .section-title { margin: 0; }
+
+.ui-section { border-top: 1px solid var(--line); padding-top: 18px; }
+.ui-block { margin: 10px 0 22px; }
+.ui-title { font-size: 15px; margin: 0 0 6px; color: var(--text); }
+.ui-intro { margin-top: 0; }
+
+/* workflow cards */
+.workflow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.workflow-card {
+  display: flex; flex-direction: column; gap: 5px; text-align: left;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 13px; cursor: pointer; color: var(--text);
+  transition: border-color .15s ease, transform .15s ease;
+}
+.workflow-card:hover, .workflow-card:focus-visible { border-color: var(--amber-dim); transform: translateY(-1px); }
+.workflow-phase { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--amber); }
+.workflow-name { font-weight: 650; }
+.workflow-goal { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.workflow-link { font-size: 12px; color: var(--blue); margin-top: 2px; }
+
+/* decision tree */
+.decision-tree { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.tree-panel { min-height: 96px; }
+.tree-question { font-size: 15px; font-weight: 600; margin: 2px 0 12px; }
+.tree-options { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.tree-option { border-color: var(--line-2); }
+.tree-option:hover { border-color: var(--amber-dim); color: var(--amber); }
+.tree-result { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.tree-result p { margin: 0; }
+
+/* finding helper */
+.finding-helper { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.finding-filter {
+  width: 100%; margin: 4px 0 12px; padding: 8px 10px;
+  background: var(--bg-soft); color: var(--text);
+  border: 1px solid var(--line-2); border-radius: 8px; font: inherit;
+}
+.finding-filter:focus { outline: none; border-color: var(--amber-dim); }
+.finding-rows { display: flex; flex-direction: column; gap: 8px; }
+.finding-row {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
+  gap: 10px; align-items: center;
+  padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft);
+}
+.finding-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.finding-label { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.finding-text { font-size: 13px; }
+.finding-row .btn { white-space: nowrap; }
+
+/* checklist */
+.checklist { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.check-warning { border: 1px solid #4b3a1e; background: #1c1710; border-radius: 8px; padding: 10px 12px; margin: 6px 0 14px; }
+.check-warning p { margin: 0 0 9px; color: var(--amber); font-size: 13px; }
+.check-group { margin: 12px 0 16px; }
+.check-group-title { font-size: 13px; margin: 0 0 6px; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 5px; }
+.check-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: 13px;
+}
+.check-item:hover { background: var(--panel-2); }
+.check-item.done .check-title { color: var(--dim); text-decoration: line-through; }
+.check-box { accent-color: var(--amber); width: 15px; height: 15px; flex: none; }
+.check-num { font-family: var(--mono); font-size: 11px; color: var(--dim); min-width: 22px; }
+.check-title { flex: 1; min-width: 0; }
+
+/* next action */
+.step-next { margin: 10px 0 4px; max-width: 100%; }
+.next-action {
+  border-color: #24503c; color: var(--green);
+  max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere;
+}
+.next-action:hover { border-color: var(--green); color: var(--green); }
+
+@media (max-width: 760px) {
+  .finding-row { grid-template-columns: 1fr; align-items: start; }
+  .finding-row .btn { justify-self: start; }
+  .workflow-grid { grid-template-columns: 1fr; }
+}

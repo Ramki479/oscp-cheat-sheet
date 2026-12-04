@@ -1,11 +1,11 @@
 {
- "generatedAt": "2026-11-29T18:55:00.559Z",
+ "generatedAt": "2026-12-04T18:35:10.026Z",
  "pageCount": 25,
  "source": {
   "pages": 24,
-  "steps": 398,
-  "commands": 420,
-  "rawBytes": 509170,
+  "steps": 465,
+  "commands": 518,
+  "rawBytes": 584122,
   "checksums": {
    "active-directory.html": "49ede3bb088db36d",
    "attack-workflow.html": "bd2c7e63cf9bf827",
@@ -30,7 +30,7 @@
    "ssh.html": "50effbf7b6f40d1d",
    "troubleshooting.html": "0383d0017451184e",
    "tunneling.html": "ecf2e3e81816fc37",
-   "windows-privesc.html": "c3434bbce34340ed"
+   "windows-privesc.html": "459b611df2e5ba26"
   }
  },
  "statuses": [
