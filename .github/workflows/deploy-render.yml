@@ -1,0 +1,66 @@
+name: Deploy
+
+# Render hosts the site at https://oscp-cheat-sheet.onrender.com.
+#
+# The service was created from the public repo URL, so Render has no GitHub
+# webhook and cannot autodeploy on push by itself. This workflow supplies that
+# trigger through the Render API, and only after CI on main has passed.
+#
+# If the Render GitHub App is ever connected to this repository, either turn
+# autoDeploy off on the service or remove this workflow, otherwise every push
+# deploys twice.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-deploy
+  cancel-in-progress: false
+
+jobs:
+  trigger:
+    name: Trigger Render deploy
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      RENDER_SERVICE_ID: srv-dbi3kdafngtc73c6rv1g
+    steps:
+      - name: Ask Render to build the latest main
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: |
+          if [ -z "${RENDER_API_KEY}" ]; then
+            echo "::error::RENDER_API_KEY repository secret is missing."
+            exit 1
+          fi
+
+          response=$(curl -sS --fail-with-body -X POST \
+            -H "Authorization: Bearer ${RENDER_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -H "Accept: application/json" \
+            -d '{"clearCache":"do_not_clear"}' \
+            "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys")
+
+          echo "${response}" | jq -r '
+            "deploy \(.deploy.id) queued for commit \(.deploy.commit.id[0:7]) (\(.deploy.commit.message | split("\n")[0]))"'
+
+      - name: Summarize
+        if: always()
+        run: |
+          {
+            echo "### Render deploy"
+            echo
+            echo "- Service: https://dashboard.render.com/static/${RENDER_SERVICE_ID}"
+            echo "- Site: https://oscp-cheat-sheet.onrender.com"
+          } >> "$GITHUB_STEP_SUMMARY"

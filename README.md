@@ -329,18 +329,32 @@ serves that folder locally so you can check what actually deploys.
 
 ### Render
 
-`render.yaml` in the repository root is a blueprint with those settings baked
-in, so a Render Blueprint deploy needs no dashboard edits — it also applies the
-`no-cache` rules for `/sw.js` and `/data/*`. A static site created from the
-dashboard keeps Render's default `npm install; npm run build` and gets no custom
-headers, so prefer the blueprint. Either way, never point the publish directory
-at the repository root: that serves `content/`, `tools/` and the audit trail.
+Live at **https://oscp-cheat-sheet.onrender.com** as the static site
+`srv-dbi3kdafngtc73c6rv1g`, built from `main` with `npm ci && npm run build`
+and published from `build/`.
 
-### Vercel
+The service was imported from the public repository URL, so Render has no
+GitHub webhook and cannot react to a push by itself. `.github/workflows/deploy-render.yml`
+closes that gap: when the `CI` workflow succeeds on `main` it calls
+`POST /v1/services/<id>/deploys`, so a deploy happens only for a commit that
+already passed build, validation and the test suite. It needs the
+`RENDER_API_KEY` repository secret (Settings → Secrets and variables → Actions).
 
-`vercel.json` pins the same contract as the table above: `npm ci`, `npm run build`,
-publish `build/`, and the service-worker/data cache headers. Import the repository
-in Vercel once; every push to `main` then deploys automatically.
+If the Render GitHub App is connected to the repository later, either set the
+service's autoDeploy to **off** or delete `deploy-render.yml`; otherwise every
+push deploys twice.
+
+Cache headers are set on the service itself (`/sw.js` and `/data/*` are
+`no-cache`, `/assets/*` is cached for an hour) through the Render headers API.
+`render.yaml` still describes the same service for a fresh Blueprint deploy —
+Blueprint-managed services take the headers from that file instead. Never point
+the publish directory at the repository root: that would serve `content/`,
+`tools/` and the audit trail.
+
+### Vercel (unused)
+
+The earlier Vercel configuration is kept in `vercel.json` for portability; the
+deployment target is Render.
 
 **Dashboard**
 
