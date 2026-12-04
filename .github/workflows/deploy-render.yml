@@ -52,8 +52,16 @@ jobs:
             -d '{"clearCache":"do_not_clear"}' \
             "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys")
 
-          echo "${response}" | jq -r '
-            "deploy \(.deploy.id) queued for commit \(.deploy.commit.id[0:7]) (\(.deploy.commit.message | split("\n")[0]))"'
+          # POST /deploys returns the deploy object; the list endpoint wraps it
+          # in { "deploy": ... }. Accept either shape.
+          deploy=$(echo "${response}" | jq -r '(.deploy // .) | "\(.id) \(.commit.id[0:7]) \(.commit.message // "" | split("\n")[0])"')
+          deploy_id=${deploy%% *}
+          if [ -z "${deploy_id}" ] || [ "${deploy_id}" = "null" ]; then
+            echo "::error::Render did not return a deploy id."
+            echo "${response}"
+            exit 1
+          fi
+          echo "deploy ${deploy_id} queued: ${deploy#* }"
 
       - name: Summarize
         if: always()
