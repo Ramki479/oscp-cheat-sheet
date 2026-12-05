@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-05T06:20:12.196Z",
- "pageCount": 35,
+ "generatedAt": "2026-12-05T06:31:01.562Z",
+ "pageCount": 38,
  "sectorCount": 9,
  "sectors": [
   {
@@ -29,9 +29,9 @@
    "icon": "📡",
    "order": 30,
    "description": "One page per service: detect it, try anonymous access, enumerate it, exploit the misconfiguration and record the result.",
-   "pageCount": 15,
-   "stepCount": 138,
-   "commandCount": 152
+   "pageCount": 18,
+   "stepCount": 157,
+   "commandCount": 174
   },
   {
    "id": "web",
@@ -95,10 +95,10 @@
   }
  ],
  "source": {
-  "pages": 34,
-  "steps": 535,
-  "commands": 601,
-  "rawBytes": 661803,
+  "pages": 37,
+  "steps": 554,
+  "commands": 623,
+  "rawBytes": 682661,
   "checksums": {
    "attack-workflow.html": "bd2c7e63cf9bf827",
    "exam-rules.html": "49c63bc77f4a5741",
@@ -123,6 +123,9 @@
    "tftp.md": "7dfa294f5117584e",
    "pop3-imap.md": "d7c56061e7c95e02",
    "oracle-tns.md": "4f07b668f90242f4",
+   "rsync.md": "ff0e5171bfbe3481",
+   "r-services.md": "207720becca3115a",
+   "vnc-x11.md": "c69392482dcbed83",
    "http.html": "13edea1d22a87aae",
    "exploit-research.html": "256514b7d7457ba7",
    "shells.html": "e27f88621ec1374a",

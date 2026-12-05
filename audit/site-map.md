@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-05T06:20:12.196Z from content/sectors.json and the page sidecars.
+Generated 2026-12-05T06:31:01.562Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 35 pages · 535 steps · 601 commands**
+**9 sectors · 38 pages · 554 steps · 623 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -297,6 +297,34 @@ One page per service: detect it, try anonymous access, enumerate it, exploit the
   - Evidence
   - References
   - Verification note
+- [Rsync — Complete Command Reference](`#/p/rsync`) — service · 6 steps · 8 commands
+  - Detect Rsync (1 steps)
+  - Anonymous access (3 steps)
+  - Exploit (2 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [r-services — rlogin, rsh & rexec](`#/p/r-services`) — service · 6 steps · 7 commands
+  - Detect r-services (1 steps)
+  - Anonymous access (3 steps)
+  - Enumerate (1 steps)
+  - Exploit (1 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [VNC & X11 — Complete Command Reference](`#/p/vnc-x11`) — service · 7 steps · 7 commands
+  - Detect VNC and X11 (1 steps)
+  - Anonymous access (2 steps)
+  - Enumerate (4 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 
 ## 🕸️ Web Attacks — `#/g/web`
 
@@ -506,6 +534,10 @@ Generated lookup material that stays in sync with the commands: tools, packages,
 - POP3 — `#/s/pop3`
 - IMAP — `#/s/imap`
 - Oracle TNS — `#/s/oracle`
+- Rsync — `#/s/rsync`
+- r-services — `#/s/rservices`
+- VNC — `#/s/vnc`
+- X11 — `#/s/x11`
 - Impacket — `#/s/impacket`
 - NetExec — `#/s/netexec`
 - BloodHound — `#/s/bloodhound`

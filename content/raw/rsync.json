@@ -1,0 +1,10 @@
+{
+  "slug": "rsync",
+  "title": "Rsync — Complete Command Reference",
+  "sector": "network",
+  "order": 160,
+  "icon": "🔄",
+  "kind": "service",
+  "tags": ["rsync"],
+  "reviewed": "2026-12-05"
+}

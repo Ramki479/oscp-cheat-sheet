@@ -100,6 +100,7 @@ const SERVICES = [
   ["snmp", "SNMP"], ["mysql", "MySQL"], ["mssql", "MSSQL"], ["postgres", "PostgreSQL"],
   ["rdp", "RDP"], ["winrm", "WinRM"], ["ipmi", "IPMI"], ["ad", "Active Directory"],
   ["tftp", "TFTP"], ["pop3", "POP3"], ["imap", "IMAP"], ["oracle", "Oracle TNS"],
+  ["rsync", "Rsync"], ["rservices", "r-services"], ["vnc", "VNC"], ["x11", "X11"],
   ["impacket", "Impacket"], ["netexec", "NetExec"], ["bloodhound", "BloodHound"],
   ["passwords", "Passwords & Hashes"], ["linux", "Linux PrivEsc"],
   ["windows", "Windows PrivEsc"], ["privesc", "PrivEsc"],
@@ -331,6 +332,7 @@ const SINGLE_SERVICE = {
   nmap: "nmap", smb: "smb", ftp: "ftp", dns: "dns", http: "http", ssh: "ssh",
   nfs: "nfs", smtp: "smtp", snmp: "snmp", rdp: "rdp", winrm: "winrm",
   ipmi: "ipmi", "debug-ports": "node", tftp: "tftp", "oracle-tns": "oracle",
+  rsync: "rsync", "r-services": "rservices",
   bloodhound: "bloodhound", passwords: "passwords", "linux-privesc": "linux",
   "windows-privesc": "windows", shells: "shells", tunneling: "pivoting",
   "exploit-research": "exploitation", "directory-vhost": "http", "machine-notes": "notes"
@@ -347,6 +349,9 @@ function inferService(sectionTitle, stepTitle, code, slug, pageTags) {
   }
   if (slug === "pop3-imap") {
     return /imap|143|993|select inbox|capability/i.test(hay) ? "imap" : "pop3";
+  }
+  if (slug === "vnc-x11") {
+    return /x11|6000|xdpyinfo|xwd|xwininfo/i.test(hay) ? "x11" : "vnc";
   }
   if (slug === "active-directory") {
     return /kerberos|kerberoast|as-rep|getTGT|getST|ticket|spn/i.test(hay) ? "kerberos" : "ad";

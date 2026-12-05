@@ -1,0 +1,10 @@
+{
+  "slug": "r-services",
+  "title": "r-services — rlogin, rsh & rexec",
+  "sector": "network",
+  "order": 170,
+  "icon": "🖧",
+  "kind": "service",
+  "tags": ["rservices"],
+  "reviewed": "2026-12-05"
+}

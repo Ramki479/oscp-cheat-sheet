@@ -84,7 +84,8 @@ test("network service pages follow the service contract", () => {
   const expected = {
     nfs: 50, smtp: 60, snmp: 70, databases: 80,
     rdp: 90, winrm: 100, ipmi: 110, "debug-ports": 120,
-    tftp: 130, "pop3-imap": 140, "oracle-tns": 150
+    tftp: 130, "pop3-imap": 140, "oracle-tns": 150,
+    rsync: 160, "r-services": 170, "vnc-x11": 180
   };
   for (const [slug, order] of Object.entries(expected)) {
     const page = data.pages.find(p => p.slug === slug);

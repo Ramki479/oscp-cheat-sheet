@@ -1,0 +1,10 @@
+{
+  "slug": "vnc-x11",
+  "title": "VNC & X11 — Complete Command Reference",
+  "sector": "network",
+  "order": 180,
+  "icon": "🖼️",
+  "kind": "service",
+  "tags": ["vnc", "x11"],
+  "reviewed": "2026-12-05"
+}

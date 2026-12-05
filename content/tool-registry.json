@@ -1650,6 +1650,61 @@
       "privileges": "user",
       "compat": "Raw TCP client; nc is a drop-in replacement when telnet is not installed.",
       "category": "enumeration"
+    },
+    {
+      "id": "rsync",
+      "name": "rsync",
+      "executable": "rsync",
+      "package": "rsync",
+      "install": "sudo apt install rsync",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "Daemon mode uses TCP 873; rsync over SSH uses port 22 and is a different path.",
+      "category": "enumeration"
+    },
+    {
+      "id": "r-services",
+      "name": "Berkeley r-services",
+      "executable": "rlogin",
+      "binaries": [
+        "rsh",
+        "rcp",
+        "rexec",
+        "rwho",
+        "rusers"
+      ],
+      "package": "rsh-client and rwho",
+      "install": "sudo apt install rsh-client rwho",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "Host trust is controlled by ~/.rhosts and /etc/hosts.equiv; clients are absent from a default Kali install.",
+      "category": "enumeration"
+    },
+    {
+      "id": "vncviewer",
+      "name": "TigerVNC viewer",
+      "executable": "vncviewer",
+      "package": "tigervnc-viewer",
+      "install": "sudo apt install tigervnc-viewer",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "Display :0 is TCP 5900; prefer a password file over putting the password on the command line.",
+      "category": "enumeration"
+    },
+    {
+      "id": "x11-utils",
+      "name": "X11 utilities",
+      "executable": "xdpyinfo",
+      "binaries": [
+        "xwd",
+        "xwininfo"
+      ],
+      "package": "x11-utils",
+      "install": "sudo apt install x11-utils",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "Display :0 maps to TCP 6000; access depends on the server xhost and authority policy.",
+      "category": "enumeration"
     }
   ]
 }
