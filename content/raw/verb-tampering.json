@@ -1,0 +1,10 @@
+{
+  "slug": "verb-tampering",
+  "title": "Security Filters & HTTP Verb Tampering",
+  "sector": "web",
+  "order": 100,
+  "icon": "🚦",
+  "kind": "web",
+  "tags": ["bypass"],
+  "reviewed": "2026-12-05"
+}

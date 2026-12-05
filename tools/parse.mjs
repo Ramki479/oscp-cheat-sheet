@@ -102,7 +102,7 @@ const SERVICES = [
   ["tftp", "TFTP"], ["pop3", "POP3"], ["imap", "IMAP"], ["oracle", "Oracle TNS"],
   ["rsync", "Rsync"], ["rservices", "r-services"], ["vnc", "VNC"], ["x11", "X11"],
   ["sqli", "SQL Injection"], ["xss", "XSS"], ["lfi", "File Inclusion"], ["cmdi", "Command Injection"],
-  ["upload", "File Upload"], ["idor", "IDOR"], ["xxe", "XXE"], ["apps", "Common Apps"],
+  ["upload", "File Upload"], ["idor", "IDOR"], ["xxe", "XXE"], ["apps", "Common Apps"], ["bypass", "Filter Bypass"],
   ["impacket", "Impacket"], ["netexec", "NetExec"], ["bloodhound", "BloodHound"],
   ["passwords", "Passwords & Hashes"], ["linux", "Linux PrivEsc"],
   ["windows", "Windows PrivEsc"], ["privesc", "PrivEsc"],
@@ -336,7 +336,7 @@ const SINGLE_SERVICE = {
   ipmi: "ipmi", "debug-ports": "node", tftp: "tftp", "oracle-tns": "oracle",
   rsync: "rsync", "r-services": "rservices",
   "sql-injection": "sqli", xss: "xss", "file-inclusion": "lfi", "command-injection": "cmdi",
-  "file-upload": "upload", idor: "idor", xxe: "xxe", "common-apps": "apps",
+  "file-upload": "upload", idor: "idor", xxe: "xxe", "common-apps": "apps", "verb-tampering": "bypass",
   bloodhound: "bloodhound", passwords: "passwords", "linux-privesc": "linux",
   "windows-privesc": "windows", shells: "shells", tunneling: "pivoting",
   "exploit-research": "exploitation", "directory-vhost": "http", "machine-notes": "notes"

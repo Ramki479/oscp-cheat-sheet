@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-05T16:34:22.343Z from content/sectors.json and the page sidecars.
+Generated 2026-12-05T16:39:47.313Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 46 pages · 612 steps · 690 commands**
+**9 sectors · 47 pages · 618 steps · 696 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -421,6 +421,14 @@ The web surface in the order you meet it: directories, logins, injection, file h
   - Evidence
   - References
   - Verification note
+- [Security Filters & HTTP Verb Tampering](`#/p/verb-tampering`) — web · 6 steps · 6 commands
+  - Detect the filter (2 steps)
+  - Bypass the filter (4 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 
 ## 💥 Exploitation & Payloads — `#/g/exploitation`
 
@@ -619,6 +627,7 @@ Generated lookup material that stays in sync with the commands: tools, packages,
 - IDOR — `#/s/idor`
 - XXE — `#/s/xxe`
 - Common Apps — `#/s/apps`
+- Filter Bypass — `#/s/bypass`
 - Impacket — `#/s/impacket`
 - NetExec — `#/s/netexec`
 - BloodHound — `#/s/bloodhound`

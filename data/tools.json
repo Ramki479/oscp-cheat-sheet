@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05T16:34:22.343Z",
+ "generatedAt": "2026-12-05T16:39:47.313Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -810,6 +810,7 @@
     "IDOR — Insecure Direct Object References",
     "XXE — XML External Entity Injection",
     "Common Web Applications — WordPress, Tomcat, Jenkins & More",
+    "Security Filters & HTTP Verb Tampering",
     "Shells & File Transfer — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
@@ -885,6 +886,12 @@
     "common-apps-12",
     "common-apps-13",
     "common-apps-14",
+    "verb-tampering-01",
+    "verb-tampering-02",
+    "verb-tampering-03",
+    "verb-tampering-04",
+    "verb-tampering-05",
+    "verb-tampering-06",
     "shells-08",
     "tunneling-01",
     "tunneling-02",
