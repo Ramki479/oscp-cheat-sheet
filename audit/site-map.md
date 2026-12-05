@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-05T16:26:41.187Z from content/sectors.json and the page sidecars.
+Generated 2026-12-05T16:34:22.343Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 45 pages · 598 steps · 675 commands**
+**9 sectors · 46 pages · 612 steps · 690 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -407,6 +407,20 @@ The web surface in the order you meet it: directories, logins, injection, file h
   - Evidence
   - References
   - Verification note
+- [Common Web Applications — WordPress, Tomcat, Jenkins & More](`#/p/common-apps`) — web · 14 steps · 15 commands
+  - Detect the application (1 steps)
+  - WordPress (2 steps)
+  - Joomla (2 steps)
+  - Drupal (2 steps)
+  - Tomcat (2 steps)
+  - Jenkins (2 steps)
+  - Splunk (2 steps)
+  - PRTG (1 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 
 ## 💥 Exploitation & Payloads — `#/g/exploitation`
 
@@ -604,6 +618,7 @@ Generated lookup material that stays in sync with the commands: tools, packages,
 - File Upload — `#/s/upload`
 - IDOR — `#/s/idor`
 - XXE — `#/s/xxe`
+- Common Apps — `#/s/apps`
 - Impacket — `#/s/impacket`
 - NetExec — `#/s/netexec`
 - BloodHound — `#/s/bloodhound`

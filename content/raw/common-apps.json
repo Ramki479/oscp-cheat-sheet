@@ -1,0 +1,10 @@
+{
+  "slug": "common-apps",
+  "title": "Common Web Applications — WordPress, Tomcat, Jenkins & More",
+  "sector": "web",
+  "order": 90,
+  "icon": "🧰",
+  "kind": "web",
+  "tags": ["apps"],
+  "reviewed": "2026-12-05"
+}

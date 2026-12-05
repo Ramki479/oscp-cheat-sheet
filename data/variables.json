@@ -37,8 +37,8 @@
     "KALI_IP"
    ],
    "description": "",
-   "occurrences": 75,
-   "inCommands": 69
+   "occurrences": 79,
+   "inCommands": 73
   },
   {
    "token": "BASE64_BLOB",
@@ -351,8 +351,8 @@
     "LPORT"
    ],
    "description": "",
-   "occurrences": 149,
-   "inCommands": 132
+   "occurrences": 154,
+   "inCommands": 137
   },
   {
    "token": "NEW_PASSWORD",
@@ -413,8 +413,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 178,
-   "inCommands": 174
+   "occurrences": 180,
+   "inCommands": 176
   },
   {
    "token": "PATH",
@@ -633,8 +633,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 584,
-   "inCommands": 576
+   "occurrences": 628,
+   "inCommands": 620
   },
   {
    "token": "TARGET_PORT",
@@ -707,8 +707,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 1,
-   "inCommands": 1
+   "occurrences": 2,
+   "inCommands": 2
   },
   {
    "token": "USERLIST",
@@ -733,8 +733,8 @@
     "USER"
    ],
    "description": "",
-   "occurrences": 236,
-   "inCommands": 233
+   "occurrences": 239,
+   "inCommands": 236
   },
   {
    "token": "VENDOR",
@@ -757,8 +757,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 1,
-   "inCommands": 1
+   "occurrences": 3,
+   "inCommands": 2
   },
   {
    "token": "WHAT",
@@ -781,8 +781,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 58,
-   "inCommands": 58
+   "occurrences": 59,
+   "inCommands": 59
   }
  ]
 }

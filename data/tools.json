@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05T16:26:41.187Z",
+ "generatedAt": "2026-12-05T16:34:22.343Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -84,6 +84,7 @@
     "r-services — rlogin, rsh & rexec",
     "VNC & X11 — Complete Command Reference",
     "HTTP & HTTPS — Complete Command Reference",
+    "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Active Directory — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
@@ -142,6 +143,8 @@
     "vnc-x11-05",
     "vnc-x11-06",
     "http-01",
+    "common-apps-08",
+    "common-apps-12",
     "active-directory-01",
     "tunneling-34",
     "tunneling-09",
@@ -806,6 +809,7 @@
     "File Upload — Complete Command Reference",
     "IDOR — Insecure Direct Object References",
     "XXE — XML External Entity Injection",
+    "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Shells & File Transfer — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
@@ -868,6 +872,19 @@
     "xxe-04",
     "xxe-05",
     "xxe-06",
+    "common-apps-01",
+    "common-apps-02",
+    "common-apps-03",
+    "common-apps-04",
+    "common-apps-05",
+    "common-apps-06",
+    "common-apps-07",
+    "common-apps-08",
+    "common-apps-09",
+    "common-apps-10",
+    "common-apps-12",
+    "common-apps-13",
+    "common-apps-14",
     "shells-08",
     "tunneling-01",
     "tunneling-02",
@@ -929,10 +946,12 @@
    "compat": "Checked on 0.6.4. -a sets aggression; default is passive.",
    "category": "web",
    "usedBy": [
-    "HTTP & HTTPS — Complete Command Reference"
+    "HTTP & HTTPS — Complete Command Reference",
+    "Common Web Applications — WordPress, Tomcat, Jenkins & More"
    ],
    "steps": [
-    "http-02"
+    "http-02",
+    "common-apps-01"
    ]
   },
   {
@@ -1277,6 +1296,7 @@
     "VNC & X11 — Complete Command Reference",
     "File Inclusion — LFI, RFI & Wrappers",
     "Command Injection — Complete Command Reference",
+    "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Exploit Research & Payload Handling — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
@@ -1297,6 +1317,8 @@
     "vnc-x11-02",
     "file-inclusion-07",
     "command-injection-06",
+    "common-apps-09",
+    "common-apps-13",
     "exploit-research-10",
     "exploit-research-12",
     "shells-06",
@@ -1460,10 +1482,12 @@
    "compat": "Payload and encoder names change between releases (x64/x86 sha1 encoders are gone); msfvenom -l payloads is authoritative.",
    "category": "transfer",
    "usedBy": [
+    "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Exploit Research & Payload Handling — Complete Command Reference",
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam"
    ],
    "steps": [
+    "common-apps-09",
     "exploit-research-06",
     "exploit-research-07",
     "exploit-research-08",
@@ -1484,6 +1508,7 @@
    "usedBy": [
     "RDP — Complete Command Reference",
     "IPMI — Complete Command Reference",
+    "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Exploit Research & Payload Handling — Complete Command Reference",
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "Windows Privilege Escalation",
@@ -1492,6 +1517,8 @@
    "steps": [
     "rdp-07",
     "ipmi-04",
+    "common-apps-07",
+    "common-apps-14",
     "exploit-research-03",
     "exploit-research-11",
     "bleeding-edge-10",
@@ -1513,6 +1540,7 @@
    "usedBy": [
     "FTP — Complete Command Reference",
     "SMTP — Complete Command Reference",
+    "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Exploit Research & Payload Handling — Complete Command Reference",
     "Linux Privilege Escalation — Complete Command Reference",
     "Windows Privilege Escalation"
@@ -1520,6 +1548,8 @@
    "steps": [
     "ftp-10",
     "smtp-07",
+    "common-apps-05",
+    "common-apps-07",
     "exploit-research-01",
     "exploit-research-02",
     "exploit-research-04",
