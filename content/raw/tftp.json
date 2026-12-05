@@ -1,0 +1,10 @@
+{
+  "slug": "tftp",
+  "title": "TFTP — Complete Command Reference",
+  "sector": "network",
+  "order": 130,
+  "icon": "📦",
+  "kind": "service",
+  "tags": ["tftp"],
+  "reviewed": "2026-12-05"
+}

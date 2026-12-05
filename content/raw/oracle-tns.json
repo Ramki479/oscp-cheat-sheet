@@ -1,0 +1,10 @@
+{
+  "slug": "oracle-tns",
+  "title": "Oracle TNS — Complete Command Reference",
+  "sector": "network",
+  "order": 150,
+  "icon": "🅾️",
+  "kind": "service",
+  "tags": ["oracle"],
+  "reviewed": "2026-12-05"
+}

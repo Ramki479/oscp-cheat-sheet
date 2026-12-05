@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05T06:12:31.429Z",
+ "generatedAt": "2026-12-05T06:20:12.196Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -77,6 +77,9 @@
     "RDP — Complete Command Reference",
     "WinRM — Complete Command Reference",
     "IPMI — Complete Command Reference",
+    "TFTP — Complete Command Reference",
+    "POP3 & IMAP — Complete Command Reference",
+    "Oracle TNS — Complete Command Reference",
     "HTTP & HTTPS — Complete Command Reference",
     "Active Directory — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
@@ -125,6 +128,10 @@
     "rdp-08",
     "winrm-01",
     "ipmi-01",
+    "tftp-01",
+    "tftp-03",
+    "pop3-imap-01",
+    "oracle-tns-01",
     "http-01",
     "active-directory-01",
     "tunneling-34",
@@ -388,6 +395,7 @@
     "NFS — Complete Command Reference",
     "SNMP — Complete Command Reference",
     "WinRM — Complete Command Reference",
+    "POP3 & IMAP — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
@@ -405,6 +413,7 @@
     "snmp-08",
     "winrm-02",
     "winrm-04",
+    "pop3-imap-08",
     "shells-12",
     "shells-13",
     "active-directory-01",
@@ -666,11 +675,13 @@
    "usedBy": [
     "Databases — MySQL, MSSQL & PostgreSQL",
     "RDP — Complete Command Reference",
+    "POP3 & IMAP — Complete Command Reference",
     "Passwords & Hashes — Complete Command Reference"
    ],
    "steps": [
     "databases-05",
     "rdp-03",
+    "pop3-imap-06",
     "passwords-12"
    ]
   },
@@ -774,6 +785,8 @@
     "FTP — Complete Command Reference",
     "WinRM — Complete Command Reference",
     "Debug Ports — Node Inspector & Friends",
+    "POP3 & IMAP — Complete Command Reference",
+    "Oracle TNS — Complete Command Reference",
     "HTTP & HTTPS — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
@@ -787,6 +800,9 @@
     "ftp-02",
     "winrm-01",
     "debug-ports-02",
+    "pop3-imap-07",
+    "oracle-tns-06",
+    "oracle-tns-07",
     "http-03",
     "http-04",
     "http-05",
@@ -1025,11 +1041,13 @@
    "category": "web",
    "usedBy": [
     "SMTP — Complete Command Reference",
+    "POP3 & IMAP — Complete Command Reference",
     "HTTP & HTTPS — Complete Command Reference",
     "Linux Privilege Escalation — Complete Command Reference"
    ],
    "steps": [
     "smtp-06",
+    "pop3-imap-07",
     "http-06",
     "linux-privesc-12",
     "linux-privesc-13"
@@ -1048,6 +1066,7 @@
    "usedBy": [
     "SSH — Complete Command Reference",
     "NFS — Complete Command Reference",
+    "POP3 & IMAP — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
@@ -1056,6 +1075,7 @@
     "ssh-12",
     "ssh-11",
     "nfs-09",
+    "pop3-imap-08",
     "tunneling-01",
     "tunneling-02",
     "tunneling-03",
@@ -1182,6 +1202,7 @@
     "FTP — Complete Command Reference",
     "SMTP — Complete Command Reference",
     "Debug Ports — Node Inspector & Friends",
+    "POP3 & IMAP — Complete Command Reference",
     "Exploit Research & Payload Handling — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
@@ -1194,6 +1215,8 @@
     "smtp-07",
     "smtp-08",
     "debug-ports-04",
+    "pop3-imap-01",
+    "pop3-imap-02",
     "exploit-research-10",
     "exploit-research-12",
     "shells-06",
@@ -2999,6 +3022,83 @@
    "steps": [
     "smtp-02",
     "windows-privesc-144"
+   ]
+  },
+  {
+   "id": "tftp",
+   "name": "tftp client",
+   "executable": "tftp",
+   "package": "tftp-hpa",
+   "install": "sudo apt install tftp-hpa",
+   "os": "Kali / Linux",
+   "privileges": "user",
+   "compat": "UDP only; the non-interactive -c form must put -c last on the command line.",
+   "category": "enumeration",
+   "usedBy": [
+    "TFTP — Complete Command Reference"
+   ],
+   "steps": [
+    "tftp-02",
+    "tftp-03",
+    "tftp-05"
+   ]
+  },
+  {
+   "id": "odat",
+   "name": "Oracle Database Attacking Tool",
+   "executable": "odat.py",
+   "package": "GitHub: quentinhardy/odat",
+   "install": "git clone https://github.com/quentinhardy/odat",
+   "os": "Kali / Linux",
+   "privileges": "user",
+   "compat": "Needs a valid SID and the Python dependencies from the project README; modules differ by target version.",
+   "category": "enumeration",
+   "usedBy": [
+    "Oracle TNS — Complete Command Reference"
+   ],
+   "steps": [
+    "oracle-tns-02",
+    "oracle-tns-03",
+    "oracle-tns-04",
+    "oracle-tns-05",
+    "oracle-tns-06",
+    "oracle-tns-07"
+   ]
+  },
+  {
+   "id": "sqlplus",
+   "name": "SQL*Plus",
+   "executable": "sqlplus",
+   "package": "Oracle Instant Client",
+   "install": "install Oracle Instant Client plus the SQL*Plus package",
+   "os": "Kali / Linux",
+   "privileges": "user with database credentials",
+   "compat": "Client major version must be supported by the server; very old clients fail against 19c and later.",
+   "category": "enumeration",
+   "usedBy": [
+    "Oracle TNS — Complete Command Reference"
+   ],
+   "steps": [
+    "oracle-tns-03"
+   ]
+  },
+  {
+   "id": "telnet",
+   "name": "telnet",
+   "executable": "telnet",
+   "package": "telnet",
+   "install": "sudo apt install telnet",
+   "os": "Kali / Linux",
+   "privileges": "user",
+   "compat": "Raw TCP client; nc is a drop-in replacement when telnet is not installed.",
+   "category": "enumeration",
+   "usedBy": [
+    "POP3 & IMAP — Complete Command Reference"
+   ],
+   "steps": [
+    "pop3-imap-02",
+    "pop3-imap-03",
+    "pop3-imap-04"
    ]
   }
  ]

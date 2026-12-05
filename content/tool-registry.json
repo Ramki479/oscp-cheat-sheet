@@ -1606,6 +1606,50 @@
       "privileges": "user",
       "compat": "Lightweight resolver query; use dig when you need the full answer section.",
       "category": "enumeration"
+    },
+    {
+      "id": "tftp",
+      "name": "tftp client",
+      "executable": "tftp",
+      "package": "tftp-hpa",
+      "install": "sudo apt install tftp-hpa",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "UDP only; the non-interactive -c form must put -c last on the command line.",
+      "category": "enumeration"
+    },
+    {
+      "id": "odat",
+      "name": "Oracle Database Attacking Tool",
+      "executable": "odat.py",
+      "package": "GitHub: quentinhardy/odat",
+      "install": "git clone https://github.com/quentinhardy/odat",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "Needs a valid SID and the Python dependencies from the project README; modules differ by target version.",
+      "category": "enumeration"
+    },
+    {
+      "id": "sqlplus",
+      "name": "SQL*Plus",
+      "executable": "sqlplus",
+      "package": "Oracle Instant Client",
+      "install": "install Oracle Instant Client plus the SQL*Plus package",
+      "os": "Kali / Linux",
+      "privileges": "user with database credentials",
+      "compat": "Client major version must be supported by the server; very old clients fail against 19c and later.",
+      "category": "enumeration"
+    },
+    {
+      "id": "telnet",
+      "name": "telnet",
+      "executable": "telnet",
+      "package": "telnet",
+      "install": "sudo apt install telnet",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "Raw TCP client; nc is a drop-in replacement when telnet is not installed.",
+      "category": "enumeration"
     }
   ]
 }

@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-05T06:12:31.429Z from content/sectors.json and the page sidecars.
+Generated 2026-12-05T06:20:12.196Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 32 pages · 515 steps · 574 commands**
+**9 sectors · 35 pages · 535 steps · 601 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -269,6 +269,34 @@ One page per service: detect it, try anonymous access, enumerate it, exploit the
   - Evidence
   - References
   - Verification note
+- [TFTP — Complete Command Reference](`#/p/tftp`) — service · 5 steps · 7 commands
+  - Detect TFTP (2 steps)
+  - Anonymous access (2 steps)
+  - Exploit (1 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [POP3 & IMAP — Complete Command Reference](`#/p/pop3-imap`) — service · 8 steps · 12 commands
+  - Detect POP3 and IMAP (1 steps)
+  - Anonymous access (4 steps)
+  - Exploit (3 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [Oracle TNS — Complete Command Reference](`#/p/oracle-tns`) — service · 7 steps · 8 commands
+  - Detect Oracle TNS (1 steps)
+  - Enumerate (1 steps)
+  - Anonymous access (2 steps)
+  - Exploit (3 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 
 ## 🕸️ Web Attacks — `#/g/web`
 
@@ -474,6 +502,10 @@ Generated lookup material that stays in sync with the commands: tools, packages,
 - WinRM — `#/s/winrm`
 - IPMI — `#/s/ipmi`
 - Active Directory — `#/s/ad`
+- TFTP — `#/s/tftp`
+- POP3 — `#/s/pop3`
+- IMAP — `#/s/imap`
+- Oracle TNS — `#/s/oracle`
 - Impacket — `#/s/impacket`
 - NetExec — `#/s/netexec`
 - BloodHound — `#/s/bloodhound`

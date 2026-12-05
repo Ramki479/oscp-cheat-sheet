@@ -1,0 +1,10 @@
+{
+  "slug": "pop3-imap",
+  "title": "POP3 & IMAP — Complete Command Reference",
+  "sector": "network",
+  "order": 140,
+  "icon": "📬",
+  "kind": "service",
+  "tags": ["pop3", "imap"],
+  "reviewed": "2026-12-05"
+}
