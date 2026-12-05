@@ -36,7 +36,10 @@ test("every source code fence survives into the dataset byte-for-byte", () => {
   // fence, corrupting `</dev/null`, `<python3>` and `<TARGET_COMPUTER$>`.
   for (const p of pages) {
     if (p.generated) continue; // the tool reference has no source export
-    const raw = decodeEntities(fs.readFileSync(path.join(ROOT, "content/raw", `${p.slug}.html`), "utf8"));
+    const base = path.join(ROOT, "content/raw", p.slug);
+    const source = [".html", ".md"].map(ext => base + ext).find(f => fs.existsSync(f));
+    assert.ok(source, `no source export for ${p.slug}`);
+    const raw = decodeEntities(fs.readFileSync(source, "utf8"));
     const fences = [];
     for (const m of raw.matchAll(/```[a-zA-Z0-9+#-]*\n([\s\S]*?)```/g)) {
       fences.push(m[1].replace(/\s+$/, ""));
@@ -185,7 +188,7 @@ test("AUD-14: steps that need an uncommon tool say so and offer a way forward", 
     "active-directory-19": /certipy-ad/,
     "active-directory-20": /certipy-ad/,
     "bloodhound-13": /bloodyAD/,
-    "other-services-11": /ipmitool/,
+    "ipmi-02": /ipmitool/,
     "passwords-08": /best64\.rule/,
     "bleeding-edge-07": /impacket-rpcdump/,
     "bleeding-edge-18": /impacket-secretsdump/

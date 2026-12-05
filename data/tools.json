@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05T05:46:41.847Z",
+ "generatedAt": "2026-12-05T06:12:31.429Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -70,7 +70,13 @@
     "SSH — Complete Command Reference",
     "SMB — Complete Command Reference",
     "DNS — Complete Command Reference",
-    "Other Services — Complete Command Reference",
+    "NFS — Complete Command Reference",
+    "SMTP — Complete Command Reference",
+    "SNMP — Complete Command Reference",
+    "Databases — MySQL, MSSQL & PostgreSQL",
+    "RDP — Complete Command Reference",
+    "WinRM — Complete Command Reference",
+    "IPMI — Complete Command Reference",
     "HTTP & HTTPS — Complete Command Reference",
     "Active Directory — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
@@ -106,7 +112,19 @@
     "smb-03",
     "smb-21",
     "dns-01",
-    "other-services-11",
+    "nfs-01",
+    "nfs-02",
+    "smtp-01",
+    "smtp-02",
+    "smtp-05",
+    "snmp-01",
+    "databases-01",
+    "databases-06",
+    "rdp-01",
+    "rdp-02",
+    "rdp-08",
+    "winrm-01",
+    "ipmi-01",
     "http-01",
     "active-directory-01",
     "tunneling-34",
@@ -128,6 +146,7 @@
     "Troubleshooting — Complete Command Reference",
     "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
     "DNS — Complete Command Reference",
+    "SMTP — Complete Command Reference",
     "Active Directory — Complete Command Reference"
    ],
    "steps": [
@@ -138,6 +157,7 @@
     "dns-04",
     "dns-05",
     "dns-09",
+    "smtp-02",
     "active-directory-01"
    ]
   },
@@ -186,11 +206,15 @@
    "compat": "Needs the community string; v1/v2c flags differ from v3 (-v 3 -l authPriv).",
    "category": "enumeration",
    "usedBy": [
-    "Other Services — Complete Command Reference"
+    "SNMP — Complete Command Reference"
    ],
    "steps": [
-    "other-services-05",
-    "other-services-06"
+    "snmp-03",
+    "snmp-04",
+    "snmp-05",
+    "snmp-06",
+    "snmp-07",
+    "snmp-08"
    ]
   },
   {
@@ -204,10 +228,10 @@
    "compat": "UDP only; does not traverse a SOCKS proxy.",
    "category": "enumeration",
    "usedBy": [
-    "Other Services — Complete Command Reference"
+    "SNMP — Complete Command Reference"
    ],
    "steps": [
-    "other-services-06"
+    "snmp-02"
    ]
   },
   {
@@ -221,10 +245,10 @@
    "compat": "VRFY/RCPT/EXPN support depends on the server; modern MTAs usually refuse all three.",
    "category": "enumeration",
    "usedBy": [
-    "Other Services — Complete Command Reference"
+    "SMTP — Complete Command Reference"
    ],
    "steps": [
-    "other-services-04"
+    "smtp-04"
    ]
   },
   {
@@ -258,11 +282,11 @@
    "compat": "-e lists exports; mounting needs root and the matching nfs kernel module.",
    "category": "enumeration",
    "usedBy": [
-    "Other Services — Complete Command Reference",
+    "NFS — Complete Command Reference",
     "Linux Privilege Escalation — Complete Command Reference"
    ],
    "steps": [
-    "other-services-01",
+    "nfs-02",
     "linux-privesc-15"
    ]
   },
@@ -361,6 +385,9 @@
    "category": "smb",
    "usedBy": [
     "SMB — Complete Command Reference",
+    "NFS — Complete Command Reference",
+    "SNMP — Complete Command Reference",
+    "WinRM — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
@@ -374,6 +401,10 @@
     "smb-07",
     "smb-14",
     "smb-20",
+    "nfs-09",
+    "snmp-08",
+    "winrm-02",
+    "winrm-04",
     "shells-12",
     "shells-13",
     "active-directory-01",
@@ -460,7 +491,9 @@
    "compat": "Kali and Debian install impacket-<module> wrappers; a source checkout or upstream pip install gives <module>.py. The arguments are identical.",
    "category": "smb",
    "usedBy": [
-    "Other Services — Complete Command Reference",
+    "NFS — Complete Command Reference",
+    "Databases — MySQL, MSSQL & PostgreSQL",
+    "RDP — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
@@ -469,7 +502,9 @@
     "Windows Privilege Escalation"
    ],
    "steps": [
-    "other-services-08",
+    "nfs-09",
+    "databases-06",
+    "rdp-08",
     "shells-05",
     "active-directory-08",
     "active-directory-09",
@@ -629,9 +664,13 @@
    "compat": "Rate limits and account lockout are real; check the password policy before spraying.",
    "category": "creds",
    "usedBy": [
+    "Databases — MySQL, MSSQL & PostgreSQL",
+    "RDP — Complete Command Reference",
     "Passwords & Hashes — Complete Command Reference"
    ],
    "steps": [
+    "databases-05",
+    "rdp-03",
     "passwords-12"
    ]
   },
@@ -686,10 +725,12 @@
    "compat": "Rule files ship in hashcat-data and the set differs by release: best64.rule is absent on the audit host while other rules are present. Check ls /usr/share/hashcat/rules before using -r.",
    "category": "creds",
    "usedBy": [
+    "IPMI — Complete Command Reference",
     "Active Directory — Complete Command Reference",
     "Passwords & Hashes — Complete Command Reference"
    ],
    "steps": [
+    "ipmi-04",
     "active-directory-10",
     "passwords-03",
     "passwords-04",
@@ -731,6 +772,8 @@
     "Troubleshooting — Complete Command Reference",
     "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
     "FTP — Complete Command Reference",
+    "WinRM — Complete Command Reference",
+    "Debug Ports — Node Inspector & Friends",
     "HTTP & HTTPS — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
@@ -742,6 +785,8 @@
     "directory-vhost-15",
     "directory-vhost-16",
     "ftp-02",
+    "winrm-01",
+    "debug-ports-02",
     "http-03",
     "http-04",
     "http-05",
@@ -979,10 +1024,12 @@
    "compat": "Checked on 3.6.3. s_client needs </dev/null and -servername for SNI; without the redirect the pipe to x509 hangs.",
    "category": "web",
    "usedBy": [
+    "SMTP — Complete Command Reference",
     "HTTP & HTTPS — Complete Command Reference",
     "Linux Privilege Escalation — Complete Command Reference"
    ],
    "steps": [
+    "smtp-06",
     "http-06",
     "linux-privesc-12",
     "linux-privesc-13"
@@ -1000,6 +1047,7 @@
    "category": "transfer",
    "usedBy": [
     "SSH — Complete Command Reference",
+    "NFS — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
@@ -1007,6 +1055,7 @@
     "ssh-03",
     "ssh-12",
     "ssh-11",
+    "nfs-09",
     "tunneling-01",
     "tunneling-02",
     "tunneling-03",
@@ -1082,12 +1131,16 @@
    "compat": "Needs 5985/5986 and the account in Remote Management Users or Administrators.",
    "category": "transfer",
    "usedBy": [
-    "Other Services — Complete Command Reference",
+    "RDP — Complete Command Reference",
+    "WinRM — Complete Command Reference",
     "Active Directory — Complete Command Reference",
     "Post-Exploitation & Lateral Movement — NetExec and Impacket"
    ],
    "steps": [
-    "other-services-10",
+    "rdp-08",
+    "winrm-03",
+    "winrm-04",
+    "winrm-07",
     "active-directory-21",
     "active-directory-22",
     "post-exploitation-20"
@@ -1107,10 +1160,11 @@
    "compat": "Kali now ships the FreeRDP 3 binary; /cert:ignore and /dynamic-resolution replaced the old /sec:tls flags.",
    "category": "transfer",
    "usedBy": [
-    "Other Services — Complete Command Reference"
+    "RDP — Complete Command Reference"
    ],
    "steps": [
-    "other-services-09"
+    "rdp-04",
+    "rdp-05"
    ]
   },
   {
@@ -1126,7 +1180,8 @@
    "usedBy": [
     "Troubleshooting — Complete Command Reference",
     "FTP — Complete Command Reference",
-    "Other Services — Complete Command Reference",
+    "SMTP — Complete Command Reference",
+    "Debug Ports — Node Inspector & Friends",
     "Exploit Research & Payload Handling — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
@@ -1134,7 +1189,11 @@
    "steps": [
     "troubleshooting-03",
     "ftp-03",
-    "other-services-03",
+    "smtp-01",
+    "smtp-03",
+    "smtp-07",
+    "smtp-08",
+    "debug-ports-04",
     "exploit-research-10",
     "exploit-research-12",
     "shells-06",
@@ -1250,6 +1309,8 @@
    "compat": "python3 -m http.server is the transfer server; the pty module gives a stable shell.",
    "category": "transfer",
    "usedBy": [
+    "SMTP — Complete Command Reference",
+    "RDP — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
@@ -1258,6 +1319,8 @@
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "smtp-08",
+    "rdp-07",
     "shells-01",
     "shells-04",
     "active-directory-26",
@@ -1308,12 +1371,16 @@
    "compat": "First start initialises the database and can take minutes. The exam rules restrict mass scanners and Metasploit modules — read them first.",
    "category": "transfer",
    "usedBy": [
+    "RDP — Complete Command Reference",
+    "IPMI — Complete Command Reference",
     "Exploit Research & Payload Handling — Complete Command Reference",
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "Windows Privilege Escalation",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "rdp-07",
+    "ipmi-04",
     "exploit-research-03",
     "exploit-research-11",
     "bleeding-edge-10",
@@ -1334,12 +1401,14 @@
    "category": "transfer",
    "usedBy": [
     "FTP — Complete Command Reference",
+    "SMTP — Complete Command Reference",
     "Exploit Research & Payload Handling — Complete Command Reference",
     "Linux Privilege Escalation — Complete Command Reference",
     "Windows Privilege Escalation"
    ],
    "steps": [
     "ftp-10",
+    "smtp-07",
     "exploit-research-01",
     "exploit-research-02",
     "exploit-research-04",
@@ -1395,10 +1464,13 @@
    "compat": "Not installed on the audit host. Default credentials (ADMIN/ADMIN, root/calvin) are worth one attempt on IPMI 2.0.",
    "category": "enumeration",
    "usedBy": [
-    "Other Services — Complete Command Reference"
+    "IPMI — Complete Command Reference"
    ],
    "steps": [
-    "other-services-11"
+    "ipmi-02",
+    "ipmi-03",
+    "ipmi-05",
+    "ipmi-06"
    ]
   },
   {
@@ -1429,10 +1501,12 @@
    "compat": "MariaDB and MySQL clients differ in some flags; --protocol=TCP forces the network path.",
    "category": "enumeration",
    "usedBy": [
-    "Other Services — Complete Command Reference"
+    "Databases — MySQL, MSSQL & PostgreSQL"
    ],
    "steps": [
-    "other-services-07"
+    "databases-02",
+    "databases-03",
+    "databases-05"
    ]
   },
   {
@@ -1642,11 +1716,15 @@
    "compat": "net user/group/localgroup are local; net rpc ... on Kali is Samba's client, a different tool with the same name.",
    "category": "windows",
    "usedBy": [
+    "RDP — Complete Command Reference",
+    "WinRM — Complete Command Reference",
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
     "Windows Privilege Escalation"
    ],
    "steps": [
+    "rdp-06",
+    "winrm-06",
     "active-directory-15",
     "bloodhound-08",
     "bloodhound-09",
@@ -1671,9 +1749,11 @@
    "compat": "Quote the binPath value: sc create svc binPath= \"cmd /c ...\" needs the space after the equals sign.",
    "category": "windows",
    "usedBy": [
+    "RDP — Complete Command Reference",
     "Windows Privilege Escalation"
    ],
    "steps": [
+    "rdp-06",
     "windows-privesc-04",
     "windows-privesc-05",
     "windows-privesc-06",
@@ -1700,9 +1780,11 @@
    "compat": "Use reg query/save/export; PowerShell's HKLM:\\ paths are a different syntax and do not mix with reg.exe arguments.",
    "category": "windows",
    "usedBy": [
+    "RDP — Complete Command Reference",
     "Windows Privilege Escalation"
    ],
    "steps": [
+    "rdp-05",
     "windows-privesc-11",
     "windows-privesc-110",
     "windows-privesc-118",
@@ -2369,11 +2451,13 @@
    "category": "transfer",
    "usedBy": [
     "Troubleshooting — Complete Command Reference",
+    "Debug Ports — Node Inspector & Friends",
     "Linux Privilege Escalation — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
     "troubleshooting-04",
+    "debug-ports-01",
     "linux-privesc-17",
     "tunneling-15",
     "tunneling-01",
@@ -2456,10 +2540,14 @@
    "compat": "Legacy tool; ss and Get-NetTCPConnection are preferred where available.",
    "category": "transfer",
    "usedBy": [
+    "WinRM — Complete Command Reference",
+    "Debug Ports — Node Inspector & Friends",
     "Windows Privilege Escalation",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "winrm-06",
+    "debug-ports-01",
     "windows-privesc-16",
     "windows-privesc-167",
     "tunneling-15",
@@ -2771,6 +2859,146 @@
    ],
    "steps": [
     "windows-privesc-137"
+   ]
+  },
+  {
+   "id": "rpcinfo",
+   "name": "rpcinfo",
+   "executable": "rpcinfo",
+   "package": "rpcbind",
+   "install": "sudo apt install rpcbind",
+   "os": "Kali / Linux",
+   "privileges": "user",
+   "compat": "Queries the portmapper; the server may hide programs behind a firewall even when 111 is open.",
+   "category": "enumeration",
+   "usedBy": [
+    "NFS — Complete Command Reference"
+   ],
+   "steps": [
+    "nfs-01"
+   ]
+  },
+  {
+   "id": "swaks",
+   "name": "swaks",
+   "executable": "swaks",
+   "package": "swaks",
+   "install": "sudo apt install swaks",
+   "os": "Kali / Linux",
+   "privileges": "user with mail credentials for authenticated tests",
+   "compat": "Supports STARTTLS and implicit TLS; port 465 needs -tls-on-connect.",
+   "category": "enumeration",
+   "usedBy": [
+    "SMTP — Complete Command Reference"
+   ],
+   "steps": [
+    "smtp-05",
+    "smtp-06"
+   ]
+  },
+  {
+   "id": "braa",
+   "name": "braa",
+   "executable": "braa",
+   "package": "braa",
+   "install": "sudo apt install braa",
+   "os": "Kali / Linux",
+   "privileges": "user",
+   "compat": "Fast SNMP subtree walker; one community string per target.",
+   "category": "enumeration",
+   "usedBy": [
+    "SNMP — Complete Command Reference"
+   ],
+   "steps": [
+    "snmp-02"
+   ]
+  },
+  {
+   "id": "mysqldump",
+   "name": "mysqldump",
+   "executable": "mysqldump",
+   "package": "default-mysql-client",
+   "install": "sudo apt install default-mysql-client",
+   "os": "Kali / Linux",
+   "privileges": "user with database credentials",
+   "compat": "Requires SELECT and LOCK TABLES for a consistent dump; --single-transaction avoids locking InnoDB.",
+   "category": "enumeration",
+   "usedBy": [
+    "Databases — MySQL, MSSQL & PostgreSQL"
+   ],
+   "steps": [
+    "databases-05"
+   ]
+  },
+  {
+   "id": "psql",
+   "name": "psql",
+   "executable": "psql",
+   "package": "postgresql-client",
+   "install": "sudo apt install postgresql-client",
+   "os": "Kali / Linux",
+   "privileges": "user with database credentials",
+   "compat": "Version mismatch with the server is usually tolerated; -d is required by some configurations.",
+   "category": "enumeration",
+   "usedBy": [
+    "Databases — MySQL, MSSQL & PostgreSQL"
+   ],
+   "steps": [
+    "databases-11"
+   ]
+  },
+  {
+   "id": "sqsh",
+   "name": "sqsh",
+   "executable": "sqsh",
+   "package": "sqsh",
+   "install": "sudo apt install sqsh",
+   "os": "Kali / Linux",
+   "privileges": "user with database credentials",
+   "compat": "FreeTDS client for MSSQL; -h suppresses headers and keeps output copy-friendly.",
+   "category": "enumeration",
+   "usedBy": [
+    "Databases — MySQL, MSSQL & PostgreSQL"
+   ],
+   "steps": [
+    "databases-06"
+   ]
+  },
+  {
+   "id": "node",
+   "name": "Node.js",
+   "executable": "node",
+   "package": "nodejs",
+   "install": "sudo apt install nodejs",
+   "os": "Kali / Linux",
+   "privileges": "user",
+   "compat": "The inspector client ships with Node; the remote target must expose --inspect.",
+   "category": "enumeration",
+   "usedBy": [
+    "Debug Ports — Node Inspector & Friends"
+   ],
+   "steps": [
+    "debug-ports-02",
+    "debug-ports-03"
+   ]
+  },
+  {
+   "id": "host",
+   "name": "host",
+   "executable": "host",
+   "package": "bind9-dnsutils",
+   "install": "sudo apt install bind9-dnsutils",
+   "os": "Kali / Linux",
+   "privileges": "user",
+   "compat": "Lightweight resolver query; use dig when you need the full answer section.",
+   "category": "enumeration",
+   "usedBy": [
+    "SMTP — Complete Command Reference",
+    "Windows Privilege Escalation"
+   ],
+   "steps": [
+    "smtp-02",
+    "windows-privesc-144"
    ]
   }
  ]

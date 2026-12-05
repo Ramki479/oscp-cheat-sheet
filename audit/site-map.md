@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-05T05:46:41.847Z from content/sectors.json and the page sidecars.
+Generated 2026-12-05T06:12:31.429Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 25 pages · 465 steps · 518 commands**
+**9 sectors · 32 pages · 515 steps · 574 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -195,18 +195,78 @@ One page per service: detect it, try anonymous access, enumerate it, exploit the
   - Evidence to preserve
   - References
   - Verification note
-- [Other Services — Complete Command Reference](`#/p/other-services`) — service · 12 steps · 15 commands
-  - First move per service
-  - NFS (2 steps)
-  - SMTP (2 steps)
-  - SNMP (2 steps)
-  - Databases (2 steps)
-  - Remote access (2 steps)
-  - IPMI (1 steps)
-  - Exposed debug ports (1 steps)
+- [NFS — Complete Command Reference](`#/p/nfs`) — service · 9 steps · 9 commands
+  - Detect NFS (2 steps)
+  - Anonymous access (2 steps)
+  - Enumerate (2 steps)
+  - Exploit (3 steps)
   - Decision tree
   - Troubleshooting
-  - Evidence to preserve
+  - Evidence
+  - References
+  - Verification note
+- [SMTP — Complete Command Reference](`#/p/smtp`) — service · 8 steps · 9 commands
+  - Detect SMTP (2 steps)
+  - Anonymous access (4 steps)
+  - Exploit (2 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [SNMP — Complete Command Reference](`#/p/snmp`) — service · 8 steps · 8 commands
+  - Detect SNMP (1 steps)
+  - Anonymous access (2 steps)
+  - Enumerate (5 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [Databases — MySQL, MSSQL & PostgreSQL](`#/p/databases`) — service · 12 steps · 18 commands
+  - Detect databases (1 steps)
+  - MySQL (4 steps)
+  - MSSQL (5 steps)
+  - PostgreSQL (2 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [RDP — Complete Command Reference](`#/p/rdp`) — service · 8 steps · 8 commands
+  - Detect RDP (2 steps)
+  - Anonymous access (2 steps)
+  - Exploit (4 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [WinRM — Complete Command Reference](`#/p/winrm`) — service · 7 steps · 7 commands
+  - Detect WinRM (2 steps)
+  - Anonymous access (2 steps)
+  - Enumerate (3 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [IPMI — Complete Command Reference](`#/p/ipmi`) — service · 6 steps · 6 commands
+  - Detect IPMI (1 steps)
+  - Anonymous access (2 steps)
+  - Exploit (3 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [Debug Ports — Node Inspector & Friends](`#/p/debug-ports`) — service · 4 steps · 6 commands
+  - Detect a debug port (1 steps)
+  - Anonymous access (1 steps)
+  - Exploit (2 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
   - References
   - Verification note
 
@@ -409,6 +469,7 @@ Generated lookup material that stays in sync with the commands: tools, packages,
 - SNMP — `#/s/snmp`
 - MySQL — `#/s/mysql`
 - MSSQL — `#/s/mssql`
+- PostgreSQL — `#/s/postgres`
 - RDP — `#/s/rdp`
 - WinRM — `#/s/winrm`
 - IPMI — `#/s/ipmi`

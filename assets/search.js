@@ -24,14 +24,18 @@ const KEY_RE_SOURCE = "\\b(tool|tools|proto|protocol|protocols|os|operatingsyste
 
 const PROTOCOLS = [
   "smb", "ftp", "http", "https", "dns", "ssh", "kerberos", "rdp", "smtp",
-  "snmp", "mssql", "mysql", "nfs", "ipmi", "winrm", "ldap", "tcp", "udp", "icmp"
+  "snmp", "mssql", "mysql", "postgres", "nfs", "ipmi", "winrm", "ldap",
+  "tcp", "udp", "icmp"
 ];
 const PROTOCOL_SET = new Set(PROTOCOLS);
 const PROTOCOL_RE = new RegExp(`\\b(${PROTOCOLS.join("|")})\\b`, "g");
 
 const PHASE_BY_SLUG = {
   nmap: "Recon", smb: "Enumeration", ftp: "Enumeration", dns: "Enumeration",
-  http: "Enumeration", "other-services": "Enumeration", "active-directory": "Enumeration",
+  http: "Enumeration", "active-directory": "Enumeration",
+  nfs: "Enumeration", smtp: "Enumeration", snmp: "Enumeration",
+  databases: "Enumeration", rdp: "Lateral movement", winrm: "Lateral movement",
+  ipmi: "Enumeration", "debug-ports": "Privilege escalation",
   bloodhound: "Enumeration", "directory-vhost": "Enumeration", ssh: "Enumeration",
   passwords: "Credential access", "linux-privesc": "Privilege escalation",
   "windows-privesc": "Privilege escalation", shells: "Shells & transfer",

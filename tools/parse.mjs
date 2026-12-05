@@ -97,8 +97,8 @@ function pruneDroppedLinks(sections) {
 const SERVICES = [
   ["nmap", "Nmap"], ["smb", "SMB"], ["ftp", "FTP"], ["dns", "DNS"],
   ["http", "HTTP / HTTPS"], ["ssh", "SSH"], ["nfs", "NFS"], ["smtp", "SMTP"],
-  ["snmp", "SNMP"], ["mysql", "MySQL"], ["mssql", "MSSQL"], ["rdp", "RDP"],
-  ["winrm", "WinRM"], ["ipmi", "IPMI"], ["ad", "Active Directory"],
+  ["snmp", "SNMP"], ["mysql", "MySQL"], ["mssql", "MSSQL"], ["postgres", "PostgreSQL"],
+  ["rdp", "RDP"], ["winrm", "WinRM"], ["ipmi", "IPMI"], ["ad", "Active Directory"],
   ["impacket", "Impacket"], ["netexec", "NetExec"], ["bloodhound", "BloodHound"],
   ["passwords", "Passwords & Hashes"], ["linux", "Linux PrivEsc"],
   ["windows", "Windows PrivEsc"], ["privesc", "PrivEsc"],
@@ -328,6 +328,8 @@ function normRunOn(raw) {
 
 const SINGLE_SERVICE = {
   nmap: "nmap", smb: "smb", ftp: "ftp", dns: "dns", http: "http", ssh: "ssh",
+  nfs: "nfs", smtp: "smtp", snmp: "snmp", rdp: "rdp", winrm: "winrm",
+  ipmi: "ipmi", "debug-ports": "node",
   bloodhound: "bloodhound", passwords: "passwords", "linux-privesc": "linux",
   "windows-privesc": "windows", shells: "shells", tunneling: "pivoting",
   "exploit-research": "exploitation", "directory-vhost": "http", "machine-notes": "notes"
@@ -337,17 +339,10 @@ function inferService(sectionTitle, stepTitle, code, slug, pageTags) {
   const hay = `${sectionTitle} ${stepTitle} ${code}`;
   if (SINGLE_SERVICE[slug]) return SINGLE_SERVICE[slug];
 
-  if (slug === "other-services") {
-    if (/nfs|showmount|mount -t nfs/i.test(hay)) return "nfs";
-    if (/smtp|vrfy|rcpt|swaks/i.test(hay)) return "smtp";
-    if (/snmp|onesixtyone|community/i.test(hay)) return "snmp";
-    if (/mysql|mariadb/i.test(hay)) return "mysql";
-    if (/mssql|xp_cmdshell|sqlserver/i.test(hay)) return "mssql";
-    if (/winrm|evil-winrm/i.test(hay)) return "winrm";
-    if (/rdp|xfreerdp|rdesktop/i.test(hay)) return "rdp";
-    if (/ipmi|bmc/i.test(hay)) return "ipmi";
-    if (/inspector|9229|node inspect/i.test(hay)) return "node";
-    return "services";
+  if (slug === "databases") {
+    if (/postgres|psql|5432|pg_read_file|pg_ls_dir/i.test(hay)) return "postgres";
+    if (/mssql|sqlcmd|sqsh|1433|xp_cmdshell|sysadmin/i.test(hay)) return "mssql";
+    return "mysql";
   }
   if (slug === "active-directory") {
     return /kerberos|kerberoast|as-rep|getTGT|getST|ticket|spn/i.test(hay) ? "kerberos" : "ad";
@@ -806,7 +801,9 @@ const VAR_META = {
   TASK: { label: "Scheduled task name", group: "other", example: "Updater" },
   APP: { label: "Application directory", group: "paths", example: "Vulnerable App" },
   SPN: { label: "Service principal name", group: "other", example: "MSSQLSvc/db01.corp.local:1433" },
-  GPO_NAME: { label: "Group Policy Object", group: "other", example: "Workstation Baseline" }
+  GPO_NAME: { label: "Group Policy Object", group: "other", example: "Workstation Baseline" },
+  COMMUNITY: { label: "SNMP community string", group: "credentials", example: "public" },
+  DATABASE: { label: "Database name", group: "other", example: "appdb" }
 };
 
 /** Additive validation metadata for the browser variable engine. */

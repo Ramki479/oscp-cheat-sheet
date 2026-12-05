@@ -77,3 +77,53 @@ test("README stats block matches the generated dataset", async () => {
     stdio: "pipe"
   });
 });
+
+test("network service pages follow the service contract", () => {
+  // Batch 1: `other-services` was split into one page per protocol. Orders are
+  // fixed so the sector hub keeps a predictable reading order.
+  const expected = {
+    nfs: 50, smtp: 60, snmp: 70, databases: 80,
+    rdp: 90, winrm: 100, ipmi: 110, "debug-ports": 120
+  };
+  for (const [slug, order] of Object.entries(expected)) {
+    const page = data.pages.find(p => p.slug === slug);
+    assert.ok(page, `${slug} page is missing`);
+    assert.equal(page.sector, "network", `${slug} sector`);
+    assert.equal(page.order, order, `${slug} order`);
+    assert.equal(page.kind, "service", `${slug} kind`);
+    assert.ok(page.tags.length, `${slug} tags`);
+
+    // Every page is authored as Markdown, so the parser must read .md bodies.
+    assert.ok(fs.existsSync(path.join(ROOT, "content", "raw", `${slug}.md`)), `${slug} body is not .md`);
+    assert.equal(fs.existsSync(path.join(ROOT, "content", "raw", `${slug}.html`)), false, `${slug} has a stale .html body`);
+
+    const headings = page.sections.map(s => s.title.toLowerCase());
+    for (const required of ["decision tree", "troubleshooting", "evidence"]) {
+      assert.ok(headings.some(h => h.includes(required)), `${slug} has no ${required} section`);
+    }
+    assert.ok(headings.some(h => h.includes("detect")), `${slug} has no Detect section`);
+
+    const steps = page.sections.flatMap(s => s.blocks.filter(b => b.type === "step"));
+    assert.ok(steps.length >= 4, `${slug} has too few steps`);
+    for (const step of steps) {
+      // Imported material is documented, never claimed as lab-tested.
+      assert.equal(step.status, "Documented", `${step.id} status`);
+      assert.ok(step.fields.next, `${step.id} has no Next action`);
+      assert.ok(step.fields.evidence, `${step.id} has no Evidence line`);
+    }
+  }
+});
+
+test("retired other-services anchors resolve to live pages", () => {
+  const src = fs.readFileSync(path.join(ROOT, "assets", "app.js"), "utf8");
+  assert.match(src, /id === "other-services"\) return \{ type: "sector", id: "network" \}/);
+  const block = src.match(/LEGACY_STEP_ALIASES = \{([\s\S]*?)\};/);
+  assert.ok(block, "legacy alias map is missing");
+  const pairs = [...block[1].matchAll(/"([^"]+)":\s*"([^"]+)"/g)];
+  assert.equal(pairs.length, 12);
+  const liveIds = new Set(data.pages.flatMap(p => p.sections.flatMap(s => s.blocks.filter(b => b.type === "step").map(b => b.id))));
+  for (const [, oldId, newId] of pairs) {
+    assert.match(oldId, /^other-services-\d\d$/);
+    assert.ok(liveIds.has(newId), `${oldId} points at missing ${newId}`);
+  }
+});

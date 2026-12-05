@@ -1,0 +1,10 @@
+{
+  "slug": "snmp",
+  "title": "SNMP — Complete Command Reference",
+  "sector": "network",
+  "order": 70,
+  "icon": "📊",
+  "kind": "service",
+  "tags": ["snmp"],
+  "reviewed": "2026-12-05"
+}

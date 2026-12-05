@@ -1518,6 +1518,94 @@
       "privileges": "user",
       "compat": "Match the target architecture; compile exploits on Kali and transfer the binary.",
       "category": "transfer"
+    },
+    {
+      "id": "rpcinfo",
+      "name": "rpcinfo",
+      "executable": "rpcinfo",
+      "package": "rpcbind",
+      "install": "sudo apt install rpcbind",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "Queries the portmapper; the server may hide programs behind a firewall even when 111 is open.",
+      "category": "enumeration"
+    },
+    {
+      "id": "swaks",
+      "name": "swaks",
+      "executable": "swaks",
+      "package": "swaks",
+      "install": "sudo apt install swaks",
+      "os": "Kali / Linux",
+      "privileges": "user with mail credentials for authenticated tests",
+      "compat": "Supports STARTTLS and implicit TLS; port 465 needs -tls-on-connect.",
+      "category": "enumeration"
+    },
+    {
+      "id": "braa",
+      "name": "braa",
+      "executable": "braa",
+      "package": "braa",
+      "install": "sudo apt install braa",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "Fast SNMP subtree walker; one community string per target.",
+      "category": "enumeration"
+    },
+    {
+      "id": "mysqldump",
+      "name": "mysqldump",
+      "executable": "mysqldump",
+      "package": "default-mysql-client",
+      "install": "sudo apt install default-mysql-client",
+      "os": "Kali / Linux",
+      "privileges": "user with database credentials",
+      "compat": "Requires SELECT and LOCK TABLES for a consistent dump; --single-transaction avoids locking InnoDB.",
+      "category": "enumeration"
+    },
+    {
+      "id": "psql",
+      "name": "psql",
+      "executable": "psql",
+      "package": "postgresql-client",
+      "install": "sudo apt install postgresql-client",
+      "os": "Kali / Linux",
+      "privileges": "user with database credentials",
+      "compat": "Version mismatch with the server is usually tolerated; -d is required by some configurations.",
+      "category": "enumeration"
+    },
+    {
+      "id": "sqsh",
+      "name": "sqsh",
+      "executable": "sqsh",
+      "package": "sqsh",
+      "install": "sudo apt install sqsh",
+      "os": "Kali / Linux",
+      "privileges": "user with database credentials",
+      "compat": "FreeTDS client for MSSQL; -h suppresses headers and keeps output copy-friendly.",
+      "category": "enumeration"
+    },
+    {
+      "id": "node",
+      "name": "Node.js",
+      "executable": "node",
+      "package": "nodejs",
+      "install": "sudo apt install nodejs",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "The inspector client ships with Node; the remote target must expose --inspect.",
+      "category": "enumeration"
+    },
+    {
+      "id": "host",
+      "name": "host",
+      "executable": "host",
+      "package": "bind9-dnsutils",
+      "install": "sudo apt install bind9-dnsutils",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "Lightweight resolver query; use dig when you need the full answer section.",
+      "category": "enumeration"
     }
   ]
 }

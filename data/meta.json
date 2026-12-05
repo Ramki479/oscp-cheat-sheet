@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-05T05:46:41.847Z",
- "pageCount": 25,
+ "generatedAt": "2026-12-05T06:12:31.429Z",
+ "pageCount": 32,
  "sectorCount": 9,
  "sectors": [
   {
@@ -29,9 +29,9 @@
    "icon": "📡",
    "order": 30,
    "description": "One page per service: detect it, try anonymous access, enumerate it, exploit the misconfiguration and record the result.",
-   "pageCount": 5,
-   "stepCount": 68,
-   "commandCount": 69
+   "pageCount": 12,
+   "stepCount": 118,
+   "commandCount": 125
   },
   {
    "id": "web",
@@ -95,10 +95,10 @@
   }
  ],
  "source": {
-  "pages": 24,
-  "steps": 465,
-  "commands": 518,
-  "rawBytes": 584122,
+  "pages": 31,
+  "steps": 515,
+  "commands": 574,
+  "rawBytes": 638347,
   "checksums": {
    "attack-workflow.html": "bd2c7e63cf9bf827",
    "exam-rules.html": "49c63bc77f4a5741",
@@ -112,7 +112,14 @@
    "ssh.html": "50effbf7b6f40d1d",
    "smb.html": "3f145c2e409258b1",
    "dns.html": "b6ac22f8f77ff231",
-   "other-services.html": "a0b202b0e89cd2d1",
+   "nfs.md": "21e890706d82b8b7",
+   "smtp.md": "538bf4cd87e836af",
+   "snmp.md": "244ec0fa5801e14c",
+   "databases.md": "b1623024c8bef896",
+   "rdp.md": "fd9e9c204eb47916",
+   "winrm.md": "5e8370de71d9ebbb",
+   "ipmi.md": "d75a73d45ccd5a4b",
+   "debug-ports.md": "0fc4d5589adc6c14",
    "http.html": "13edea1d22a87aae",
    "exploit-research.html": "256514b7d7457ba7",
    "shells.html": "e27f88621ec1374a",

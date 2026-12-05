@@ -113,20 +113,6 @@
       "Connect with legacy algorithms when required": "ssh-11",
       "Connect using the private key": "ssh-12"
     },
-    "other-services": {
-      "List exports": "other-services-01",
-      "Mount the export": "other-services-02",
-      "Manual probe": "other-services-03",
-      "Enumerate users": "other-services-04",
-      "Walk with a community string": "other-services-05",
-      "Targeted values and community brute force": "other-services-06",
-      "MySQL": "other-services-07",
-      "MSSQL": "other-services-08",
-      "RDP from Linux": "other-services-09",
-      "WinRM shell": "other-services-10",
-      "Version probe": "other-services-11",
-      "Node.js inspector": "other-services-12"
-    },
     "active-directory": {
       "Identify the DC and the domain": "active-directory-01",
       "Make names resolve": "active-directory-02",

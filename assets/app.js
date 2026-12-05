@@ -239,7 +239,13 @@ function parseHash() {
   // The explicit home route is #/ and is reachable from the sidebar and logo.
   if (!h) return { type: "service", id: "smb" };
   if (h === "/") return { type: "home" };
-  if (h.startsWith("/p/")) return { type: "page", id: decodeURIComponent(h.slice(3)) };
+  if (h.startsWith("/p/")) {
+    const id = decodeURIComponent(h.slice(3));
+    // Batch 1 replaced the combined `other-services` page with one page per
+    // protocol. Keep old bookmarks working by landing them on the hub.
+    if (id === "other-services") return { type: "sector", id: "network" };
+    return { type: "page", id };
+  }
   if (h.startsWith("/g/")) return { type: "sector", id: decodeURIComponent(h.slice(3)) };
   if (h.startsWith("/s/")) return { type: "service", id: decodeURIComponent(h.slice(3)) };
   // Legacy section and step anchors (for example #windows-privesc-services)
@@ -249,9 +255,28 @@ function parseHash() {
   return { type: "service", id: "smb" };
 }
 
+/* Legacy step anchors from the retired `other-services` page. */
+const LEGACY_STEP_ALIASES = {
+  "other-services-01": "nfs-02",
+  "other-services-02": "nfs-03",
+  "other-services-03": "smtp-03",
+  "other-services-04": "smtp-04",
+  "other-services-05": "snmp-03",
+  "other-services-06": "snmp-05",
+  "other-services-07": "databases-02",
+  "other-services-08": "databases-06",
+  "other-services-09": "rdp-04",
+  "other-services-10": "winrm-03",
+  "other-services-11": "ipmi-01",
+  "other-services-12": "debug-ports-03"
+};
+
 function findHashTarget(hash) {
-  const id = decodeURIComponent(String(hash || ""));
+  let id = decodeURIComponent(String(hash || ""));
   if (!id) return null;
+  // Old combined-page step anchors (published before the Batch 1 split) map to
+  // the step that now covers the same move.
+  id = LEGACY_STEP_ALIASES[id] || id;
   for (const page of state.pages) {
     for (const section of page.sections) {
       if (section.id === id || (section.aliases || []).includes(id)) {

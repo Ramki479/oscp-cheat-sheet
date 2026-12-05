@@ -1,0 +1,10 @@
+{
+  "slug": "rdp",
+  "title": "RDP — Complete Command Reference",
+  "sector": "network",
+  "order": 90,
+  "icon": "🖥️",
+  "kind": "service",
+  "tags": ["rdp"],
+  "reviewed": "2026-12-05"
+}

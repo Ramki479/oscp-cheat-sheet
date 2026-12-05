@@ -37,8 +37,8 @@
     "KALI_IP"
    ],
    "description": "",
-   "occurrences": 58,
-   "inCommands": 52
+   "occurrences": 62,
+   "inCommands": 56
   },
   {
    "token": "BASE64_BLOB",
@@ -101,6 +101,18 @@
    "inCommands": 2
   },
   {
+   "token": "COMMUNITY",
+   "label": "SNMP community string",
+   "group": "credentials",
+   "example": "public",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "description": "",
+   "occurrences": 17,
+   "inCommands": 17
+  },
+  {
    "token": "COOKIE_VALUE",
    "label": "Cookie value",
    "group": "other",
@@ -111,6 +123,18 @@
    "description": "",
    "occurrences": 1,
    "inCommands": 1
+  },
+  {
+   "token": "DATABASE",
+   "label": "Database name",
+   "group": "other",
+   "example": "appdb",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "description": "",
+   "occurrences": 5,
+   "inCommands": 5
   },
   {
    "token": "DC_HOSTNAME",
@@ -145,8 +169,8 @@
    "kind": "domain",
    "aliases": [],
    "description": "",
-   "occurrences": 160,
-   "inCommands": 154
+   "occurrences": 179,
+   "inCommands": 174
   },
   {
    "token": "DOMAIN_CONTROLLER_IP",
@@ -205,8 +229,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 41,
-   "inCommands": 36
+   "occurrences": 47,
+   "inCommands": 42
   },
   {
    "token": "GPO_NAME",
@@ -241,8 +265,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 15,
-   "inCommands": 15
+   "occurrences": 16,
+   "inCommands": 16
   },
   {
    "token": "HTTP_PORT",
@@ -327,8 +351,8 @@
     "LPORT"
    ],
    "description": "",
-   "occurrences": 139,
-   "inCommands": 122
+   "occurrences": 144,
+   "inCommands": 127
   },
   {
    "token": "NEW_PASSWORD",
@@ -339,8 +363,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 5,
-   "inCommands": 5
+   "occurrences": 7,
+   "inCommands": 7
   },
   {
    "token": "NTHASH",
@@ -353,8 +377,8 @@
     "HASH"
    ],
    "description": "",
-   "occurrences": 19,
-   "inCommands": 15
+   "occurrences": 24,
+   "inCommands": 20
   },
   {
    "token": "OUTPUT_DIR",
@@ -377,8 +401,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 36,
-   "inCommands": 32
+   "occurrences": 39,
+   "inCommands": 35
   },
   {
    "token": "PASSWORD",
@@ -389,8 +413,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 123,
-   "inCommands": 119
+   "occurrences": 166,
+   "inCommands": 162
   },
   {
    "token": "PATH",
@@ -415,8 +439,8 @@
     "PIVOT_HOST"
    ],
    "description": "",
-   "occurrences": 37,
-   "inCommands": 29
+   "occurrences": 38,
+   "inCommands": 30
   },
   {
    "token": "PRODUCT",
@@ -501,8 +525,8 @@
     "SHARE"
    ],
    "description": "",
-   "occurrences": 9,
-   "inCommands": 8
+   "occurrences": 12,
+   "inCommands": 11
   },
   {
    "token": "SOCKS_PORT",
@@ -597,8 +621,8 @@
    "kind": "host",
    "aliases": [],
    "description": "",
-   "occurrences": 3,
-   "inCommands": 3
+   "occurrences": 5,
+   "inCommands": 5
   },
   {
    "token": "TARGET_IP",
@@ -609,8 +633,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 229,
-   "inCommands": 222
+   "occurrences": 351,
+   "inCommands": 343
   },
   {
    "token": "TARGET_PORT",
@@ -623,8 +647,8 @@
     "PORT"
    ],
    "description": "",
-   "occurrences": 65,
-   "inCommands": 61
+   "occurrences": 66,
+   "inCommands": 62
   },
   {
    "token": "TARGET_USER",
@@ -695,8 +719,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 9,
-   "inCommands": 9
+   "occurrences": 17,
+   "inCommands": 17
   },
   {
    "token": "USERNAME",
@@ -709,8 +733,8 @@
     "USER"
    ],
    "description": "",
-   "occurrences": 153,
-   "inCommands": 148
+   "occurrences": 205,
+   "inCommands": 202
   },
   {
    "token": "VENDOR",
@@ -757,8 +781,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 47,
-   "inCommands": 47
+   "occurrences": 51,
+   "inCommands": 51
   }
  ]
 }

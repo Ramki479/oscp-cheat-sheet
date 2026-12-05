@@ -1,0 +1,10 @@
+{
+  "slug": "databases",
+  "title": "Databases — MySQL, MSSQL & PostgreSQL",
+  "sector": "network",
+  "order": 80,
+  "icon": "🗄️",
+  "kind": "service",
+  "tags": ["databases"],
+  "reviewed": "2026-12-05"
+}

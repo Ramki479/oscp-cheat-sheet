@@ -1,0 +1,10 @@
+{
+  "slug": "ipmi",
+  "title": "IPMI — Complete Command Reference",
+  "sector": "network",
+  "order": 110,
+  "icon": "🔧",
+  "kind": "service",
+  "tags": ["ipmi"],
+  "reviewed": "2026-12-05"
+}

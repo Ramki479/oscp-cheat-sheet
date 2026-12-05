@@ -1,0 +1,10 @@
+{
+  "slug": "winrm",
+  "title": "WinRM — Complete Command Reference",
+  "sector": "network",
+  "order": 100,
+  "icon": "🔌",
+  "kind": "service",
+  "tags": ["winrm"],
+  "reviewed": "2026-12-05"
+}

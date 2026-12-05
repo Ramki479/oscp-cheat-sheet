@@ -1,0 +1,10 @@
+{
+  "slug": "nfs",
+  "title": "NFS — Complete Command Reference",
+  "sector": "network",
+  "order": 50,
+  "icon": "🗂️",
+  "kind": "service",
+  "tags": ["nfs"],
+  "reviewed": "2026-12-05"
+}

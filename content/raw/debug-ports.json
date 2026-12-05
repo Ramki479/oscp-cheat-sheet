@@ -1,0 +1,10 @@
+{
+  "slug": "debug-ports",
+  "title": "Debug Ports — Node Inspector & Friends",
+  "sector": "network",
+  "order": 120,
+  "icon": "🐛",
+  "kind": "service",
+  "tags": ["debug-ports"],
+  "reviewed": "2026-12-05"
+}

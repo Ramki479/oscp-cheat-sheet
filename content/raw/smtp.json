@@ -1,0 +1,10 @@
+{
+  "slug": "smtp",
+  "title": "SMTP — Complete Command Reference",
+  "sector": "network",
+  "order": 60,
+  "icon": "✉️",
+  "kind": "service",
+  "tags": ["smtp"],
+  "reviewed": "2026-12-05"
+}
