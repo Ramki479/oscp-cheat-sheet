@@ -1,0 +1,10 @@
+{
+  "slug": "idor",
+  "title": "IDOR — Insecure Direct Object References",
+  "sector": "web",
+  "order": 70,
+  "icon": "🔢",
+  "kind": "web",
+  "tags": ["idor"],
+  "reviewed": "2026-12-05"
+}

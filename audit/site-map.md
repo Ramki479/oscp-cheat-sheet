@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-05T06:47:45.465Z from content/sectors.json and the page sidecars.
+Generated 2026-12-05T16:26:41.187Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 42 pages · 580 steps · 656 commands**
+**9 sectors · 45 pages · 598 steps · 675 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -382,6 +382,31 @@ The web surface in the order you meet it: directories, logins, injection, file h
   - Evidence
   - References
   - Verification note
+- [File Upload — Complete Command Reference](`#/p/file-upload`) — web · 6 steps · 6 commands
+  - Detect the upload surface (1 steps)
+  - Baseline (1 steps)
+  - Exploit (4 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [IDOR — Insecure Direct Object References](`#/p/idor`) — web · 6 steps · 6 commands
+  - Detect IDOR (5 steps)
+  - Exploit (1 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [XXE — XML External Entity Injection](`#/p/xxe`) — web · 6 steps · 7 commands
+  - Detect XXE (1 steps)
+  - Exploit (5 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 
 ## 💥 Exploitation & Payloads — `#/g/exploitation`
 
@@ -576,6 +601,9 @@ Generated lookup material that stays in sync with the commands: tools, packages,
 - XSS — `#/s/xss`
 - File Inclusion — `#/s/lfi`
 - Command Injection — `#/s/cmdi`
+- File Upload — `#/s/upload`
+- IDOR — `#/s/idor`
+- XXE — `#/s/xxe`
 - Impacket — `#/s/impacket`
 - NetExec — `#/s/netexec`
 - BloodHound — `#/s/bloodhound`

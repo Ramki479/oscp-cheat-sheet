@@ -26,6 +26,7 @@ const PROTOCOLS = [
   "smb", "ftp", "tftp", "http", "https", "dns", "ssh", "kerberos", "rdp", "smtp",
   "pop3", "imap", "snmp", "mssql", "mysql", "postgres", "oracle", "nfs", "ipmi",
   "winrm", "rsync", "rservices", "vnc", "x11", "sqli", "xss", "lfi", "cmdi",
+  "upload", "idor", "xxe",
   "ldap", "tcp", "udp", "icmp"
 ];
 const PROTOCOL_SET = new Set(PROTOCOLS);
@@ -41,6 +42,7 @@ const PHASE_BY_SLUG = {
   rsync: "Enumeration", "r-services": "Lateral movement", "vnc-x11": "Lateral movement",
   "sql-injection": "Exploitation", xss: "Exploitation",
   "file-inclusion": "Exploitation", "command-injection": "Exploitation",
+  "file-upload": "Exploitation", idor: "Exploitation", xxe: "Exploitation",
   bloodhound: "Enumeration", "directory-vhost": "Enumeration", ssh: "Enumeration",
   passwords: "Credential access", "linux-privesc": "Privilege escalation",
   "windows-privesc": "Privilege escalation", shells: "Shells & transfer",

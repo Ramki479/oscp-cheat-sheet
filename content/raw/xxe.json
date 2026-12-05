@@ -1,0 +1,10 @@
+{
+  "slug": "xxe",
+  "title": "XXE — XML External Entity Injection",
+  "sector": "web",
+  "order": 80,
+  "icon": "📜",
+  "kind": "web",
+  "tags": ["xxe"],
+  "reviewed": "2026-12-05"
+}

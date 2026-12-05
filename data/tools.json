@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05T06:47:45.465Z",
+ "generatedAt": "2026-12-05T16:26:41.187Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -803,6 +803,9 @@
     "Cross-Site Scripting — Complete Command Reference",
     "File Inclusion — LFI, RFI & Wrappers",
     "Command Injection — Complete Command Reference",
+    "File Upload — Complete Command Reference",
+    "IDOR — Insecure Direct Object References",
+    "XXE — XML External Entity Injection",
     "Shells & File Transfer — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
@@ -848,6 +851,23 @@
     "command-injection-04",
     "command-injection-05",
     "command-injection-06",
+    "file-upload-01",
+    "file-upload-02",
+    "file-upload-03",
+    "file-upload-04",
+    "file-upload-05",
+    "file-upload-06",
+    "idor-01",
+    "idor-02",
+    "idor-03",
+    "idor-04",
+    "idor-06",
+    "xxe-01",
+    "xxe-02",
+    "xxe-03",
+    "xxe-04",
+    "xxe-05",
+    "xxe-06",
     "shells-08",
     "tunneling-01",
     "tunneling-02",
@@ -944,7 +964,9 @@
    "category": "web",
    "usedBy": [
     "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
-    "HTTP & HTTPS — Complete Command Reference"
+    "HTTP & HTTPS — Complete Command Reference",
+    "File Upload — Complete Command Reference",
+    "IDOR — Insecure Direct Object References"
    ],
    "steps": [
     "directory-vhost-03",
@@ -958,7 +980,9 @@
     "directory-vhost-12",
     "directory-vhost-14",
     "directory-vhost-16",
-    "http-08"
+    "http-08",
+    "file-upload-01",
+    "idor-05"
    ]
   },
   {
@@ -1393,6 +1417,7 @@
     "Cross-Site Scripting — Complete Command Reference",
     "File Inclusion — LFI, RFI & Wrappers",
     "Command Injection — Complete Command Reference",
+    "XXE — XML External Entity Injection",
     "Shells & File Transfer — Complete Command Reference",
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
@@ -1406,6 +1431,7 @@
     "xss-05",
     "file-inclusion-06",
     "command-injection-05",
+    "xxe-04",
     "shells-01",
     "shells-04",
     "active-directory-26",

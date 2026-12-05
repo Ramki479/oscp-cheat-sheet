@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-05T06:47:45.465Z",
- "pageCount": 42,
+ "generatedAt": "2026-12-05T16:26:41.187Z",
+ "pageCount": 45,
  "sectorCount": 9,
  "sectors": [
   {
@@ -39,9 +39,9 @@
    "icon": "🕸️",
    "order": 40,
    "description": "The web surface in the order you meet it: directories, logins, injection, file handling and the app that is already installed.",
-   "pageCount": 5,
-   "stepCount": 42,
-   "commandCount": 46
+   "pageCount": 8,
+   "stepCount": 60,
+   "commandCount": 65
   },
   {
    "id": "exploitation",
@@ -95,10 +95,10 @@
   }
  ],
  "source": {
-  "pages": 41,
-  "steps": 580,
-  "commands": 656,
-  "rawBytes": 718435,
+  "pages": 44,
+  "steps": 598,
+  "commands": 675,
+  "rawBytes": 744109,
   "checksums": {
    "attack-workflow.html": "bd2c7e63cf9bf827",
    "exam-rules.html": "49c63bc77f4a5741",
@@ -131,6 +131,9 @@
    "xss.md": "96218dd251571850",
    "file-inclusion.md": "c646d6be3d6deb1c",
    "command-injection.md": "ac732fc1703d1a14",
+   "file-upload.md": "9b94ebecae8bac53",
+   "idor.md": "85cd31fa68ffa93c",
+   "xxe.md": "8345f5e46b58f492",
    "exploit-research.html": "256514b7d7457ba7",
    "shells.html": "e27f88621ec1374a",
    "active-directory.html": "49ede3bb088db36d",

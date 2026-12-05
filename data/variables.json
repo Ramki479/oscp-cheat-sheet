@@ -37,8 +37,8 @@
     "KALI_IP"
    ],
    "description": "",
-   "occurrences": 73,
-   "inCommands": 67
+   "occurrences": 75,
+   "inCommands": 69
   },
   {
    "token": "BASE64_BLOB",
@@ -121,8 +121,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 4,
-   "inCommands": 4
+   "occurrences": 17,
+   "inCommands": 17
   },
   {
    "token": "DATABASE",
@@ -229,8 +229,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 52,
-   "inCommands": 47
+   "occurrences": 53,
+   "inCommands": 48
   },
   {
    "token": "GPO_NAME",
@@ -363,8 +363,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 7,
-   "inCommands": 7
+   "occurrences": 8,
+   "inCommands": 8
   },
   {
    "token": "NTHASH",
@@ -413,8 +413,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 177,
-   "inCommands": 173
+   "occurrences": 178,
+   "inCommands": 174
   },
   {
    "token": "PATH",
@@ -425,8 +425,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 88,
-   "inCommands": 88
+   "occurrences": 112,
+   "inCommands": 112
   },
   {
    "token": "PIVOT_IP",
@@ -633,8 +633,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 536,
-   "inCommands": 528
+   "occurrences": 584,
+   "inCommands": 576
   },
   {
    "token": "TARGET_PORT",
@@ -733,8 +733,8 @@
     "USER"
    ],
    "description": "",
-   "occurrences": 234,
-   "inCommands": 231
+   "occurrences": 236,
+   "inCommands": 233
   },
   {
    "token": "VENDOR",
@@ -781,8 +781,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 57,
-   "inCommands": 57
+   "occurrences": 58,
+   "inCommands": 58
   }
  ]
 }

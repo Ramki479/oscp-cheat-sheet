@@ -120,7 +120,8 @@ test("web attack pages follow the web contract", () => {
   // Batch 4: the web sector grows from the HTTP baseline into one page per
   // attack class. Orders keep the hub in a teaching sequence.
   const expected = {
-    http: 10, "sql-injection": 20, xss: 30, "file-inclusion": 40, "command-injection": 50
+    http: 10, "sql-injection": 20, xss: 30, "file-inclusion": 40, "command-injection": 50,
+    "file-upload": 60, idor: 70, xxe: 80
   };
   for (const [slug, order] of Object.entries(expected)) {
     const page = data.pages.find(p => p.slug === slug);

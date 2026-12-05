@@ -13,8 +13,9 @@ const { pages } = read("commands.json");
 const steps = pages.flatMap(p => p.sections.flatMap(s => s.blocks.filter(b => b.type === "step")));
 
 const decodeEntities = (s) => s
-  .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-  .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+  // Numeric refs are left intact: code fences may legitimately contain them
+  // (e.g. &#x25; inside an XXE DTD payload). Named refs are what the Notion
+  // HTML export uses for <, >, &, quotes and spaces.
   .replace(/&nbsp;/g, " ")
   .replace(/&quot;/g, "\"")
   .replace(/&apos;/g, "'")

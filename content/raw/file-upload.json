@@ -1,0 +1,10 @@
+{
+  "slug": "file-upload",
+  "title": "File Upload — Complete Command Reference",
+  "sector": "web",
+  "order": 60,
+  "icon": "📤",
+  "kind": "web",
+  "tags": ["upload"],
+  "reviewed": "2026-12-05"
+}
