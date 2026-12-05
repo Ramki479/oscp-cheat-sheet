@@ -1,0 +1,10 @@
+{
+  "slug": "metasploit",
+  "title": "Metasploit Framework — Search, Exploit, Session",
+  "sector": "exploitation",
+  "order": 30,
+  "icon": "💥",
+  "kind": "workflow",
+  "tags": ["metasploit"],
+  "reviewed": "2026-12-05"
+}

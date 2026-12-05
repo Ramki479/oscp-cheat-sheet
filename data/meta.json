@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-05T16:39:47.313Z",
- "pageCount": 47,
+ "generatedAt": "2026-12-05T16:49:51.818Z",
+ "pageCount": 50,
  "sectorCount": 9,
  "sectors": [
   {
@@ -39,9 +39,9 @@
    "icon": "🕸️",
    "order": 40,
    "description": "The web surface in the order you meet it: directories, logins, injection, file handling and the app that is already installed.",
-   "pageCount": 10,
-   "stepCount": 80,
-   "commandCount": 86
+   "pageCount": 12,
+   "stepCount": 93,
+   "commandCount": 99
   },
   {
    "id": "exploitation",
@@ -49,9 +49,9 @@
    "icon": "💥",
    "order": 50,
    "description": "Turn a vulnerability into a shell: research, frameworks, payloads and getting files onto the target.",
-   "pageCount": 2,
-   "stepCount": 29,
-   "commandCount": 31
+   "pageCount": 3,
+   "stepCount": 36,
+   "commandCount": 40
   },
   {
    "id": "ad",
@@ -95,10 +95,10 @@
   }
  ],
  "source": {
-  "pages": 46,
-  "steps": 618,
-  "commands": 696,
-  "rawBytes": 770458,
+  "pages": 49,
+  "steps": 638,
+  "commands": 718,
+  "rawBytes": 797472,
   "checksums": {
    "attack-workflow.html": "bd2c7e63cf9bf827",
    "exam-rules.html": "49c63bc77f4a5741",
@@ -136,8 +136,11 @@
    "xxe.md": "8345f5e46b58f492",
    "common-apps.md": "d891923d4b8289a8",
    "verb-tampering.md": "6fe5cfa0d93a0cba",
+   "login-bruteforce.md": "0c592213ba4d42c5",
+   "web-proxies.md": "782de2b49f96f99b",
    "exploit-research.html": "256514b7d7457ba7",
    "shells.html": "e27f88621ec1374a",
+   "metasploit.md": "1c35b370b87974e3",
    "active-directory.html": "49ede3bb088db36d",
    "bloodhound.html": "69c019b145cabbb4",
    "bleeding-edge.html": "c145a7c74f45b3ae",

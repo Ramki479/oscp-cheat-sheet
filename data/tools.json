@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05T16:39:47.313Z",
+ "generatedAt": "2026-12-05T16:49:51.818Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -408,6 +408,7 @@
     "SNMP — Complete Command Reference",
     "WinRM — Complete Command Reference",
     "POP3 & IMAP — Complete Command Reference",
+    "Login Brute Forcing — Hydra & Medusa",
     "Shells & File Transfer — Complete Command Reference",
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
@@ -426,6 +427,7 @@
     "winrm-02",
     "winrm-04",
     "pop3-imap-08",
+    "login-bruteforce-06",
     "shells-12",
     "shells-13",
     "active-directory-01",
@@ -689,6 +691,7 @@
     "RDP — Complete Command Reference",
     "POP3 & IMAP — Complete Command Reference",
     "VNC & X11 — Complete Command Reference",
+    "Login Brute Forcing — Hydra & Medusa",
     "Passwords & Hashes — Complete Command Reference"
    ],
    "steps": [
@@ -696,6 +699,9 @@
     "rdp-03",
     "pop3-imap-06",
     "vnc-x11-04",
+    "login-bruteforce-02",
+    "login-bruteforce-04",
+    "login-bruteforce-05",
     "passwords-12"
    ]
   },
@@ -811,6 +817,8 @@
     "XXE — XML External Entity Injection",
     "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Security Filters & HTTP Verb Tampering",
+    "Login Brute Forcing — Hydra & Medusa",
+    "Web Proxies — Burp Suite & ZAP",
     "Shells & File Transfer — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
@@ -892,6 +900,16 @@
     "verb-tampering-04",
     "verb-tampering-05",
     "verb-tampering-06",
+    "login-bruteforce-01",
+    "login-bruteforce-02",
+    "login-bruteforce-03",
+    "login-bruteforce-06",
+    "web-proxies-01",
+    "web-proxies-02",
+    "web-proxies-03",
+    "web-proxies-04",
+    "web-proxies-06",
+    "web-proxies-07",
     "shells-08",
     "tunneling-01",
     "tunneling-02",
@@ -992,7 +1010,8 @@
     "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
     "HTTP & HTTPS — Complete Command Reference",
     "File Upload — Complete Command Reference",
-    "IDOR — Insecure Direct Object References"
+    "IDOR — Insecure Direct Object References",
+    "Web Proxies — Burp Suite & ZAP"
    ],
    "steps": [
     "directory-vhost-03",
@@ -1008,7 +1027,9 @@
     "directory-vhost-16",
     "http-08",
     "file-upload-01",
-    "idor-05"
+    "idor-05",
+    "web-proxies-05",
+    "web-proxies-06"
    ]
   },
   {
@@ -1134,12 +1155,14 @@
     "SMTP — Complete Command Reference",
     "POP3 & IMAP — Complete Command Reference",
     "HTTP & HTTPS — Complete Command Reference",
+    "Web Proxies — Burp Suite & ZAP",
     "Linux Privilege Escalation — Complete Command Reference"
    ],
    "steps": [
     "smtp-06",
     "pop3-imap-07",
     "http-06",
+    "web-proxies-02",
     "linux-privesc-12",
     "linux-privesc-13"
    ]
@@ -1229,10 +1252,12 @@
    "compat": "Not installed on the audit host and not part of a minimal Debian install. For one known credential, not a wordlist loop.",
    "category": "transfer",
    "usedBy": [
-    "SSH — Complete Command Reference"
+    "SSH — Complete Command Reference",
+    "Login Brute Forcing — Hydra & Medusa"
    ],
    "steps": [
-    "ssh-04"
+    "ssh-04",
+    "login-bruteforce-06"
    ]
   },
   {
@@ -1491,6 +1516,7 @@
    "usedBy": [
     "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Exploit Research & Payload Handling — Complete Command Reference",
+    "Metasploit Framework — Search, Exploit, Session",
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam"
    ],
    "steps": [
@@ -1499,6 +1525,7 @@
     "exploit-research-07",
     "exploit-research-08",
     "exploit-research-09",
+    "metasploit-04",
     "bleeding-edge-08"
    ]
   },
@@ -1517,6 +1544,7 @@
     "IPMI — Complete Command Reference",
     "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Exploit Research & Payload Handling — Complete Command Reference",
+    "Metasploit Framework — Search, Exploit, Session",
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "Windows Privilege Escalation",
     "Tunneling & Pivoting — Complete Command Reference"
@@ -1528,6 +1556,8 @@
     "common-apps-14",
     "exploit-research-03",
     "exploit-research-11",
+    "metasploit-01",
+    "metasploit-04",
     "bleeding-edge-10",
     "windows-privesc-105",
     "tunneling-53",
@@ -1549,6 +1579,7 @@
     "SMTP — Complete Command Reference",
     "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Exploit Research & Payload Handling — Complete Command Reference",
+    "Metasploit Framework — Search, Exploit, Session",
     "Linux Privilege Escalation — Complete Command Reference",
     "Windows Privilege Escalation"
    ],
@@ -1560,6 +1591,7 @@
     "exploit-research-01",
     "exploit-research-02",
     "exploit-research-04",
+    "metasploit-01",
     "linux-privesc-19",
     "windows-privesc-137"
    ]
@@ -2600,12 +2632,15 @@
    "usedBy": [
     "Troubleshooting — Complete Command Reference",
     "Debug Ports — Node Inspector & Friends",
+    "Web Proxies — Burp Suite & ZAP",
     "Linux Privilege Escalation — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
     "troubleshooting-04",
     "debug-ports-01",
+    "web-proxies-01",
+    "web-proxies-07",
     "linux-privesc-17",
     "tunneling-15",
     "tunneling-01",
@@ -3329,11 +3364,13 @@
    "compat": "Automates injection detection and dumping. Prefer manual proof first; --batch stops interactive prompts, and --os-shell changes target state.",
    "category": "web",
    "usedBy": [
-    "SQL Injection — Complete Command Reference"
+    "SQL Injection — Complete Command Reference",
+    "Web Proxies — Burp Suite & ZAP"
    ],
    "steps": [
     "sql-injection-06",
-    "sql-injection-07"
+    "sql-injection-07",
+    "web-proxies-06"
    ]
   }
  ]

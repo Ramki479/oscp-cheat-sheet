@@ -103,6 +103,7 @@ const SERVICES = [
   ["rsync", "Rsync"], ["rservices", "r-services"], ["vnc", "VNC"], ["x11", "X11"],
   ["sqli", "SQL Injection"], ["xss", "XSS"], ["lfi", "File Inclusion"], ["cmdi", "Command Injection"],
   ["upload", "File Upload"], ["idor", "IDOR"], ["xxe", "XXE"], ["apps", "Common Apps"], ["bypass", "Filter Bypass"],
+  ["bruteforce", "Login Brute Force"], ["proxy", "Web Proxy"], ["metasploit", "Metasploit"],
   ["impacket", "Impacket"], ["netexec", "NetExec"], ["bloodhound", "BloodHound"],
   ["passwords", "Passwords & Hashes"], ["linux", "Linux PrivEsc"],
   ["windows", "Windows PrivEsc"], ["privesc", "PrivEsc"],
@@ -337,6 +338,7 @@ const SINGLE_SERVICE = {
   rsync: "rsync", "r-services": "rservices",
   "sql-injection": "sqli", xss: "xss", "file-inclusion": "lfi", "command-injection": "cmdi",
   "file-upload": "upload", idor: "idor", xxe: "xxe", "common-apps": "apps", "verb-tampering": "bypass",
+  "login-bruteforce": "bruteforce", "web-proxies": "proxy", metasploit: "metasploit",
   bloodhound: "bloodhound", passwords: "passwords", "linux-privesc": "linux",
   "windows-privesc": "windows", shells: "shells", tunneling: "pivoting",
   "exploit-research": "exploitation", "directory-vhost": "http", "machine-notes": "notes"
@@ -789,6 +791,7 @@ const VAR_META = {
   EDB_ID: { label: "Exploit-DB ID", group: "other", example: "50383" },
   KEYWORD: { label: "Keyword", group: "other", example: "password" },
   COOKIE_VALUE: { label: "Cookie value", group: "other", sensitive: true, example: "session=..." },
+  ENGAGEMENT: { label: "Engagement workspace", group: "other", example: "acme" },
   TOKEN: { label: "Token", group: "other", sensitive: true, example: "..." },
   BASE64_BLOB: { label: "Base64 blob", group: "other", example: "..." },
   RID: { label: "RID", group: "other", example: "500" },

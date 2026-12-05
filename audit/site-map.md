@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-05T16:39:47.313Z from content/sectors.json and the page sidecars.
+Generated 2026-12-05T16:49:51.818Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 47 pages · 618 steps · 696 commands**
+**9 sectors · 50 pages · 638 steps · 718 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -429,6 +429,23 @@ The web surface in the order you meet it: directories, logins, injection, file h
   - Evidence
   - References
   - Verification note
+- [Login Brute Forcing — Hydra & Medusa](`#/p/login-bruteforce`) — web · 6 steps · 6 commands
+  - Detect the login surface (3 steps)
+  - Attack the login (3 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [Web Proxies — Burp Suite & ZAP](`#/p/web-proxies`) — web · 7 steps · 7 commands
+  - Detect and scope the target (2 steps)
+  - Intercept and modify (2 steps)
+  - Automate and route tools (3 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 
 ## 💥 Exploitation & Payloads — `#/g/exploitation`
 
@@ -455,6 +472,14 @@ Turn a vulnerability into a shell: research, frameworks, payloads and getting fi
   - Decision tree
   - Troubleshooting
   - Evidence to preserve
+  - References
+  - Verification note
+- [Metasploit Framework — Search, Exploit, Session](`#/p/metasploit`) — workflow · 7 steps · 9 commands
+  - Search and inspect (4 steps)
+  - Use the session (3 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
   - References
   - Verification note
 
@@ -628,6 +653,9 @@ Generated lookup material that stays in sync with the commands: tools, packages,
 - XXE — `#/s/xxe`
 - Common Apps — `#/s/apps`
 - Filter Bypass — `#/s/bypass`
+- Login Brute Force — `#/s/bruteforce`
+- Web Proxy — `#/s/proxy`
+- Metasploit — `#/s/metasploit`
 - Impacket — `#/s/impacket`
 - NetExec — `#/s/netexec`
 - BloodHound — `#/s/bloodhound`

@@ -1,0 +1,10 @@
+{
+  "slug": "web-proxies",
+  "title": "Web Proxies — Burp Suite & ZAP",
+  "sector": "web",
+  "order": 120,
+  "icon": "🕸️",
+  "kind": "web",
+  "tags": ["proxy"],
+  "reviewed": "2026-12-05"
+}

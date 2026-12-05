@@ -37,8 +37,8 @@
     "KALI_IP"
    ],
    "description": "",
-   "occurrences": 79,
-   "inCommands": 73
+   "occurrences": 83,
+   "inCommands": 77
   },
   {
    "token": "BASE64_BLOB",
@@ -121,8 +121,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 17,
-   "inCommands": 17
+   "occurrences": 18,
+   "inCommands": 18
   },
   {
    "token": "DATABASE",
@@ -219,6 +219,18 @@
    "description": "",
    "occurrences": 3,
    "inCommands": 3
+  },
+  {
+   "token": "ENGAGEMENT",
+   "label": "Engagement workspace",
+   "group": "other",
+   "example": "acme",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "description": "",
+   "occurrences": 1,
+   "inCommands": 1
   },
   {
    "token": "FILE",
@@ -351,8 +363,8 @@
     "LPORT"
    ],
    "description": "",
-   "occurrences": 154,
-   "inCommands": 137
+   "occurrences": 158,
+   "inCommands": 141
   },
   {
    "token": "NEW_PASSWORD",
@@ -413,8 +425,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 180,
-   "inCommands": 176
+   "occurrences": 183,
+   "inCommands": 179
   },
   {
    "token": "PATH",
@@ -633,8 +645,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 646,
-   "inCommands": 638
+   "occurrences": 682,
+   "inCommands": 673
   },
   {
    "token": "TARGET_PORT",
@@ -733,8 +745,8 @@
     "USER"
    ],
    "description": "",
-   "occurrences": 239,
-   "inCommands": 236
+   "occurrences": 242,
+   "inCommands": 239
   },
   {
    "token": "VENDOR",

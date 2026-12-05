@@ -1,0 +1,10 @@
+{
+  "slug": "login-bruteforce",
+  "title": "Login Brute Forcing — Hydra & Medusa",
+  "sector": "web",
+  "order": 110,
+  "icon": "🔑",
+  "kind": "web",
+  "tags": ["bruteforce"],
+  "reviewed": "2026-12-05"
+}
