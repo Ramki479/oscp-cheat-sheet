@@ -1,5 +1,14 @@
 {
   "slug": "shells",
   "title": "Shells & File Transfer — Complete Command Reference",
-  "id": "4011e51238b581f6ac9af76979de40a7"
+  "id": "4011e51238b581f6ac9af76979de40a7",
+  "sector": "exploitation",
+  "order": 20,
+  "icon": "🐚",
+  "kind": "workflow",
+  "tags": [
+    "shells",
+    "transfer"
+  ],
+  "reviewed": "2026-12-05"
 }

@@ -1,46 +1,85 @@
 #!/usr/bin/env node
-/** Data contract checks. Run after `npm run build`. */
+/**
+ * Data contract checks. Run after `npm run build`.
+ *
+ * There is deliberately no fixed page count here. The manifest in
+ * content/sectors.json plus one sidecar per page is the only source of truth;
+ * this file checks that the generated dataset agrees with it.
+ */
 import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, "data", p), "utf8"));
-const { pages, services } = read("commands.json");
+const { pages, services, sectors } = read("commands.json");
 const { variables } = read("variables.json");
 const meta = read("meta.json");
 
 const STATUSES = new Set(["Lab Tested", "Simulated", "Syntax Checked", "Environment Dependent", "Documented"]);
 const PRIORITIES = new Set(["Core", "Conditional", "Advanced"]);
+const KINDS = new Set(["service", "web", "ad", "privesc", "workflow", "reference"]);
 const errors = [];
 const notes = [];
 
 const fail = (m) => errors.push(m);
 
-// 24 parsed source pages plus the generated tool reference.
-if (pages.length !== 25) fail(`expected 24 source pages + 1 generated tool reference, got ${pages.length}`);
-if (meta.pageCount !== pages.length) fail("meta.pageCount does not match the page list");
-const steps = pages.flatMap(p => p.sections.flatMap(s => s.blocks.filter(b => b.type === "step")));
-if (steps.length < 280) fail(`suspiciously few steps: ${steps.length}`);
+/* sectors ------------------------------------------------------------- */
+if (!Array.isArray(sectors) || !sectors.length) fail("commands.json has no sectors");
+const sectorIds = new Set();
+const sectorOrders = new Set();
+for (const sector of sectors || []) {
+  if (!sector.id || !sector.label) fail(`sector missing id/label: ${JSON.stringify(sector)}`);
+  if (sectorIds.has(sector.id)) fail(`duplicate sector id: ${sector.id}`);
+  sectorIds.add(sector.id);
+  if (!Number.isInteger(sector.order)) fail(`sector ${sector.id} order is not an integer`);
+  if (sectorOrders.has(sector.order)) fail(`duplicate sector order: ${sector.order}`);
+  sectorOrders.add(sector.order);
+  if (sector.pageCount === 0) notes.push(`sector "${sector.id}" has no pages yet`);
+}
+if (meta.sectorCount !== sectors.length) fail("meta.sectorCount does not match the sector list");
+if (meta.sectors?.length !== sectors.length) fail("meta.sectors does not match the sector list");
 
-const ids = new Set();
+/* pages --------------------------------------------------------------- */
+const slugs = new Set();
+const pageOrders = new Set();
 for (const p of pages) {
-  if (!p.title || !p.slug || !p.group) fail(`page missing title/slug/group: ${p.slug}`);
+  if (!p.title || !p.slug) fail(`page missing title/slug: ${p.slug}`);
+  if (slugs.has(p.slug)) fail(`duplicate page slug: ${p.slug}`);
+  slugs.add(p.slug);
+  if (!p.sector) fail(`page missing sector: ${p.slug}`);
+  if (p.group !== p.sector) fail(`page ${p.slug} group/sector disagree (${p.group} vs ${p.sector})`);
+  if (!sectorIds.has(p.sector)) fail(`page ${p.slug} uses unknown sector "${p.sector}"`);
+  if (!KINDS.has(p.kind)) fail(`page ${p.slug} has unknown kind "${p.kind}"`);
+  if (!Number.isInteger(p.order)) fail(`page ${p.slug} has no integer order`);
+  const orderKey = `${p.sector}:${p.order}`;
+  if (pageOrders.has(orderKey)) fail(`duplicate page order ${p.order} in sector ${p.sector}`);
+  pageOrders.add(orderKey);
   if (!p.sections.length) fail(`page has no sections: ${p.slug}`);
   for (const s of p.sections) {
     if (!s.title) fail(`section without title in ${p.slug}`);
     if (!s.blocks.length) notes.push(`empty section: ${p.slug} / ${s.title}`);
-    for (const b of s.blocks) {
-      if (b.type !== "step") continue;
-      if (ids.has(b.id)) fail(`duplicate step id: ${b.id}`);
-      ids.add(b.id);
-      if (!b.title) fail(`step without title: ${b.id}`);
-      if (!STATUSES.has(b.status)) fail(`bad status "${b.status}" in ${b.id}`);
-      if (!PRIORITIES.has(b.priority)) fail(`bad priority "${b.priority}" in ${b.id}`);
-      if (!Array.isArray(b.tags) || !b.tags.length) fail(`step without tags: ${b.id}`);
-      for (const c of b.commands) {
-        if (!c.code.trim()) fail(`empty command: ${b.id}`);
-      }
-    }
+  }
+}
+
+if (meta.pageCount !== pages.length) fail("meta.pageCount does not match the page list");
+if (meta.source.pages + pages.filter(p => p.generated).length !== pages.length) {
+  fail("meta.source.pages + generated pages does not equal the page count");
+}
+
+/* steps --------------------------------------------------------------- */
+const steps = pages.flatMap(p => p.sections.flatMap(s => s.blocks.filter(b => b.type === "step")));
+if (steps.length < 280) fail(`suspiciously few steps: ${steps.length}`);
+
+const ids = new Set();
+for (const b of steps) {
+  if (ids.has(b.id)) fail(`duplicate step id: ${b.id}`);
+  ids.add(b.id);
+  if (!b.title) fail(`step without title: ${b.id}`);
+  if (!STATUSES.has(b.status)) fail(`bad status "${b.status}" in ${b.id}`);
+  if (!PRIORITIES.has(b.priority)) fail(`bad priority "${b.priority}" in ${b.id}`);
+  if (!Array.isArray(b.tags) || !b.tags.length) fail(`step without tags: ${b.id}`);
+  for (const c of b.commands) {
+    if (!c.code.trim()) fail(`empty command: ${b.id}`);
   }
 }
 
@@ -59,7 +98,8 @@ for (const s of steps) for (const t of s.tags) {
   if (!serviceIds.has(t)) fail(`step ${s.id} tagged with unknown service "${t}"`);
 }
 
-const serialised = JSON.stringify({ pages, services });
+/* text hygiene -------------------------------------------------------- */
+const serialised = JSON.stringify({ pages, services, sectors });
 if (serialised.includes("app.notion.com")) fail("Notion links are still present in the generated data");
 if (serialised.includes("Related pages")) fail("stale \"Related pages\" text is still present");
 if (serialised.includes("Quick navigation")) fail("stale \"Quick navigation\" list is still present");
@@ -74,7 +114,7 @@ for (const s of meta.statuses) {
 if (meta.statuses.length !== STATUSES.size) fail("meta.statuses does not list all five verification statuses");
 if ((statusCounts["Lab Tested"] || 0) > 0) notes.push("some steps claim Lab Tested — verify this is intentional");
 
-// The tool reference is generated, so check it exists and stays complete.
+/* generated tool reference -------------------------------------------- */
 const toolPage = pages.find(p => p.slug === "tool-reference");
 if (!toolPage) {
   fail("generated tool-reference page is missing");
@@ -95,11 +135,11 @@ if (!fs.existsSync(toolsFile)) {
   const { tools } = JSON.parse(fs.readFileSync(toolsFile, "utf8"));
   if (!Array.isArray(tools) || tools.length < 20) fail(`tool registry looks wrong: ${tools?.length} entries`);
   const required = ["id", "name", "executable", "package", "install", "os", "privileges", "compat", "category"];
-  const ids = new Set();
+  const toolIds = new Set();
   for (const t of tools) {
     for (const key of required) if (!t[key]) fail(`tool ${t.id || "<unknown>"} is missing ${key}`);
-    if (ids.has(t.id)) fail(`duplicate tool id: ${t.id}`);
-    ids.add(t.id);
+    if (toolIds.has(t.id)) fail(`duplicate tool id: ${t.id}`);
+    toolIds.add(t.id);
     if (!t.usedBy.length) fail(`tool ${t.id} is registered but no step uses it`);
     for (const pageTitle of t.usedBy) {
       if (!pages.some(p => p.title === pageTitle)) fail(`tool ${t.id} points at unknown page "${pageTitle}"`);
@@ -107,6 +147,7 @@ if (!fs.existsSync(toolsFile)) {
   }
 }
 
+console.log(`sectors: ${sectors.length}`);
 console.log(`pages: ${pages.length}`);
 console.log(`steps: ${steps.length}`);
 console.log(`commands: ${steps.reduce((n, s) => n + s.commands.length, 0)}`);

@@ -1,5 +1,14 @@
 {
   "slug": "directory-vhost",
   "title": "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
-  "id": "4011e51238b5813487d6e445c4d80a9c"
+  "id": "4011e51238b5813487d6e445c4d80a9c",
+  "sector": "recon",
+  "order": 20,
+  "icon": "🧱",
+  "kind": "workflow",
+  "tags": [
+    "http",
+    "fuzzing"
+  ],
+  "reviewed": "2026-12-05"
 }

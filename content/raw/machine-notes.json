@@ -1,5 +1,13 @@
 {
   "slug": "machine-notes",
   "title": "OSCP Machine Notes — Template",
-  "id": "4011e51238b5811cb117f8335df3a46f"
+  "id": "4011e51238b5811cb117f8335df3a46f",
+  "sector": "start",
+  "order": 50,
+  "icon": "📝",
+  "kind": "workflow",
+  "tags": [
+    "notes"
+  ],
+  "reviewed": "2026-12-05"
 }

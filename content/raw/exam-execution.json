@@ -1,5 +1,13 @@
 {
   "slug": "exam-execution",
   "title": "Exam Execution & Reporting — Proof, Timeline and Submission",
-  "id": "4011e51238b5810da681e2c3fa382477"
+  "id": "4011e51238b5810da681e2c3fa382477",
+  "sector": "start",
+  "order": 30,
+  "icon": "🎯",
+  "kind": "workflow",
+  "tags": [
+    "exam"
+  ],
+  "reviewed": "2026-12-05"
 }

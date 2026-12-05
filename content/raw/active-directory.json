@@ -1,5 +1,13 @@
 {
   "slug": "active-directory",
   "title": "Active Directory — Complete Command Reference",
-  "id": "4011e51238b58122ac9bc9c86520d03e"
+  "id": "4011e51238b58122ac9bc9c86520d03e",
+  "sector": "ad",
+  "order": 10,
+  "icon": "🏰",
+  "kind": "ad",
+  "tags": [
+    "ad"
+  ],
+  "reviewed": "2026-12-05"
 }

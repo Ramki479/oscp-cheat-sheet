@@ -1,5 +1,13 @@
 {
   "slug": "troubleshooting",
   "title": "Troubleshooting — Complete Command Reference",
-  "id": "4011e51238b5812da889ffa4a882fe39"
+  "id": "4011e51238b5812da889ffa4a882fe39",
+  "sector": "start",
+  "order": 60,
+  "icon": "🩺",
+  "kind": "workflow",
+  "tags": [
+    "troubleshooting"
+  ],
+  "reviewed": "2026-12-05"
 }

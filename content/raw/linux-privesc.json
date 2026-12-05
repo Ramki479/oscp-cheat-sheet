@@ -1,5 +1,14 @@
 {
   "slug": "linux-privesc",
   "title": "Linux Privilege Escalation — Complete Command Reference",
-  "id": "4011e51238b58177854fcfe83c31ef5d"
+  "id": "4011e51238b58177854fcfe83c31ef5d",
+  "sector": "privesc",
+  "order": 10,
+  "icon": "🐧",
+  "kind": "privesc",
+  "tags": [
+    "linux",
+    "privesc"
+  ],
+  "reviewed": "2026-12-05"
 }

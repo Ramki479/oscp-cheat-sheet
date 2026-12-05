@@ -1,5 +1,13 @@
 {
   "slug": "tunneling",
   "title": "Tunneling & Pivoting — Complete Command Reference",
-  "id": "4011e51238b581469eede872cfb47724"
+  "id": "4011e51238b581469eede872cfb47724",
+  "sector": "tradecraft",
+  "order": 20,
+  "icon": "🚇",
+  "kind": "workflow",
+  "tags": [
+    "pivoting"
+  ],
+  "reviewed": "2026-12-05"
 }

@@ -1,5 +1,13 @@
 {
   "slug": "smb",
   "title": "SMB — Complete Command Reference",
-  "id": "4011e51238b581bbadcbe10d66d5ce31"
+  "id": "4011e51238b581bbadcbe10d66d5ce31",
+  "sector": "network",
+  "order": 30,
+  "icon": "📁",
+  "kind": "service",
+  "tags": [
+    "smb"
+  ],
+  "reviewed": "2026-12-05"
 }

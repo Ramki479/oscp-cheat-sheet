@@ -51,7 +51,7 @@ before(async () => {
     if (!u.startsWith(BASE) && !u.startsWith("data:") && !u.startsWith("blob:")) external.push(u);
   });
   page.on("pageerror", (err) => consoleErrors.push(String(err)));
-  await page.goto(BASE, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}#/s/smb`, { waitUntil: "networkidle0" });
   await page.waitForSelector(".step");
 });
 
@@ -64,11 +64,10 @@ const skip = !CHROME;
 const smb = data.pages.find(p => p.slug === "smb");
 const smbSteps = smb.sections.flatMap(s => s.blocks.filter(b => b.type === "step"));
 
-test("page structure: brand, 25 nav pages, default SMB service view", { skip }, async () => {
+test("page structure: brand, sector sidebar, SMB service view", { skip }, async () => {
   assert.match(await page.$eval(".brand-name", el => el.textContent), /OSCP-CHEAT-SHEET/);
-  // 24 source pages plus the generated tool reference.
-  assert.equal(await page.$$eval(".nav-item", els => els.length), data.pages.length);
-  assert.equal(data.pages.length, 25);
+  assert.equal(await page.$$eval(".nav-sector-label", els => els.length), data.sectors.length);
+  assert.ok(await page.$$eval(".nav-item", els => els.length) > 0, "no page links in the open sector");
   assert.equal(await page.$$eval(".nav-item", els => els.filter(e => e.classList.contains("active")).length), 0);
   const h1 = await page.$eval("h1", el => el.textContent);
   assert.match(h1, /SMB commands/);
@@ -76,6 +75,30 @@ test("page structure: brand, 25 nav pages, default SMB service view", { skip }, 
   assert.equal(steps, smbSteps.length);
   assert.ok(steps > 15, `expected a full SMB view, got ${steps}`);
   assert.equal(consoleErrors.length, 0, consoleErrors.join("\n"));
+});
+
+test("home page lists every sector and opens a sector hub", { skip }, async () => {
+  const homePage = await browser.newPage();
+  await homePage.setViewport({ width: 1440, height: 1000 });
+  await homePage.goto(`${BASE}#/`, { waitUntil: "networkidle0" });
+  await homePage.waitForSelector(".sector-card");
+  assert.equal(await homePage.$$eval(".sector-card", els => els.length), data.sectors.length);
+  assert.match(await homePage.$eval("h1", el => el.textContent), /Pick a sector/);
+
+  await homePage.click(".sector-card-head");
+  await homePage.waitForFunction(() => location.hash.startsWith("#/g/"));
+  await homePage.waitForSelector(".page-card");
+  const sectorSlug = await homePage.evaluate(() => location.hash.replace("#/g/", ""));
+  const expected = data.pages.filter(p => p.sector === sectorSlug).length;
+  assert.equal(await homePage.$$eval(".page-card", els => els.length), expected);
+
+  await homePage.click(".page-card-head");
+  await homePage.waitForFunction(() => location.hash.startsWith("#/p/"));
+  const pageSlug = await homePage.evaluate(() => location.hash.replace("#/p/", ""));
+  const pageData = data.pages.find(p => p.slug === pageSlug);
+  assert.ok(pageData, `unknown page ${pageSlug}`);
+  assert.equal(pageData.sector, sectorSlug);
+  await homePage.close();
 });
 
 test("layout: split header, fixed sidebar and centered content container", { skip }, async () => {

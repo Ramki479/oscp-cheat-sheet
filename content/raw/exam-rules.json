@@ -1,5 +1,13 @@
 {
   "slug": "exam-rules",
   "title": "OSCP Exam Rules & Tool Restrictions",
-  "id": "4011e51238b5812ab0e1f4ed40981967"
+  "id": "4011e51238b5812ab0e1f4ed40981967",
+  "sector": "start",
+  "order": 20,
+  "icon": "📜",
+  "kind": "workflow",
+  "tags": [
+    "exam"
+  ],
+  "reviewed": "2026-12-05"
 }

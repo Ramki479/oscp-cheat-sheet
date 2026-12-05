@@ -26,7 +26,7 @@ import {
 } from "./evidence.js";
 
 const state = {
-  pages: [], services: [], groups: {}, variables: [], tools: [], meta: null,
+  pages: [], services: [], sectors: [], groups: {}, variables: [], tools: [], meta: null,
   aliasIndex: {},
   searchIndex: null,
   values: {},
@@ -46,7 +46,9 @@ const state = {
   quickTab: "favorites",
   quickNoteId: null,
   quickEvidenceStep: null,
-  route: { type: "service", id: "smb" },
+  route: { type: "home" },
+  openSectors: [],
+  navReady: false,
   filters: { priority: "all", status: "all" },
   query: "",
   showAllVars: false,
@@ -83,7 +85,7 @@ function el(tag, props, ...children) {
 function renderInline(text) {
   const frag = document.createDocumentFragment();
   const src = String(text ?? "");
-  const re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*|\[[^\]]+\]\((?:https?:\/\/[^)\s]+|#\/p\/[A-Za-z0-9_-]+)\))/g;
+  const re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*|\[[^\]]+\]\((?:https?:\/\/[^)\s]+|#\/(?:p|g|s)\/[A-Za-z0-9_-]+)\))/g;
   let last = 0, m;
   while ((m = re.exec(src))) {
     if (m.index > last) frag.append(document.createTextNode(src.slice(last, m.index)));
@@ -91,7 +93,7 @@ function renderInline(text) {
     if (tok.startsWith("**")) frag.append(el("strong", { text: tok.slice(2, -2) }));
     else if (tok.startsWith("`")) frag.append(el("code", { text: tok.slice(1, -1) }));
     else if (tok.startsWith("[")) {
-      const mm = tok.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+|#\/p\/[A-Za-z0-9_-]+)\)$/);
+      const mm = tok.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+|#\/(?:p|g|s)\/[A-Za-z0-9_-]+)\)$/);
       const attrs = { href: mm[2], text: mm[1] };
       if (!mm[2].startsWith("#/")) {
         attrs.target = "_blank";
@@ -177,7 +179,8 @@ async function boot() {
     ]);
     state.pages = cmd.pages;
     state.services = cmd.services;
-    state.groups = cmd.groups;
+    state.sectors = cmd.sectors || [];
+    state.groups = cmd.groups || Object.fromEntries(state.sectors.map(s => [s.id, s.label]));
     state.variables = vars.variables;
     state.tools = tools.tools || [];
     state.meta = meta;
@@ -195,6 +198,14 @@ async function boot() {
   loadPersisted();
   state.route = parseHash();
   if (!routeExists(state.route)) state.route = { type: "service", id: "smb" };
+  if (!state.navReady) {
+    const first = state.route.type === "page" ? pageBySlug(state.route.id)?.sector
+      : state.route.type === "sector" ? state.route.id : state.sectors[0]?.id;
+    state.openSectors = first ? [first] : [];
+    state.navReady = true;
+    saveNav();
+  }
+  revealRouteSector(state.route);
 
   renderPinned();
   renderSidebar();
@@ -207,8 +218,10 @@ async function boot() {
     state.route = parseHash();
     // Keep an unknown in-app route from silently rendering the first page.
     if (!routeExists(state.route)) state.route = { type: "service", id: "smb" };
+    revealRouteSector(state.route);
     state.query = "";
     $("#search").value = "";
+    renderSidebar();
     renderMain();
     closeNav();
   });
@@ -222,7 +235,12 @@ async function boot() {
 
 function parseHash() {
   const h = location.hash.replace(/^#/, "");
+  // A bare URL keeps the original landing behaviour (SMB service view).
+  // The explicit home route is #/ and is reachable from the sidebar and logo.
+  if (!h) return { type: "service", id: "smb" };
+  if (h === "/") return { type: "home" };
   if (h.startsWith("/p/")) return { type: "page", id: decodeURIComponent(h.slice(3)) };
+  if (h.startsWith("/g/")) return { type: "sector", id: decodeURIComponent(h.slice(3)) };
   if (h.startsWith("/s/")) return { type: "service", id: decodeURIComponent(h.slice(3)) };
   // Legacy section and step anchors (for example #windows-privesc-services)
   // predate the /p/<slug> router. Resolve them to the page that owns the id.
@@ -250,12 +268,37 @@ function findHashTarget(hash) {
 }
 
 function routeExists(route) {
+  if (route.type === "home") return true;
+  if (route.type === "sector") return state.sectors.some(s => s.id === route.id);
   if (route.type === "page") return state.pages.some(p => p.slug === route.id);
   return state.services.some(s => s.id === route.id);
 }
 
+function routeSectorId(route) {
+  if (route.type === "page") return pageBySlug(route.id)?.sector || null;
+  if (route.type === "sector") return route.id;
+  return null;
+}
+
+function revealRouteSector(route) {
+  const id = routeSectorId(route);
+  if (!id || state.openSectors.includes(id)) return;
+  state.openSectors = [...state.openSectors, id];
+  saveNav();
+}
+
 function go(route) {
-  const hash = route.type === "page" ? `#/p/${route.id}` : `#/s/${route.id}`;
+  const hash = route.type === "home" ? "#/"
+    : route.type === "sector" ? `#/g/${route.id}`
+    : route.type === "page" ? `#/p/${route.id}`
+    : `#/s/${route.id}`;
+  const sectorId = route.type === "page" ? pageBySlug(route.id)?.sector
+    : route.type === "sector" ? route.id : null;
+  if (sectorId && !state.openSectors.includes(sectorId)) {
+    state.openSectors = [...state.openSectors, sectorId];
+    saveNav();
+    renderSidebar();
+  }
   if (location.hash === hash) {
     state.route = route;
     renderMain();
@@ -268,6 +311,22 @@ function serviceLabel(id) {
 
 function pageBySlug(slug) {
   return state.pages.find(p => p.slug === slug);
+}
+
+function sectorById(id) {
+  return state.sectors.find(s => s.id === id);
+}
+
+function sectorFor(page) {
+  return sectorById(page?.sector || page?.group) || { id: page?.group || "", label: page?.groupLabel || "Pages", icon: "📄" };
+}
+
+function sectorPages(id) {
+  return state.pages.filter(p => (p.sector || p.group) === id);
+}
+
+function sectorSteps(id) {
+  return sectorPages(id).reduce((n, p) => n + (p.stepCount || 0), 0);
 }
 
 function shortTitle(title) {
@@ -405,15 +464,51 @@ function syncTopbarHeight() {
 function renderSidebar() {
   const side = $("#sidebar");
   side.replaceChildren();
-  for (const [groupId, label] of Object.entries(state.groups)) {
-    const pages = state.pages.filter(p => p.group === groupId);
-    if (!pages.length) continue;
-    const group = el("section", { class: "nav-group" },
-      el("h2", { class: "nav-title", text: label })
+
+  const activePage = state.route.type === "page" ? pageBySlug(state.route.id) : null;
+  const activeSectorId = state.route.type === "sector" ? state.route.id : activePage?.sector;
+  const open = new Set(state.openSectors.length ? state.openSectors : (activeSectorId ? [activeSectorId] : [state.sectors[0]?.id]));
+
+  side.append(el("button", {
+    class: "nav-home" + (state.route.type === "home" ? " active" : ""),
+    type: "button",
+    onclick: () => go({ type: "home" })
+  },
+    el("span", { class: "nav-icon", "aria-hidden": "true", text: "⌂" }),
+    el("span", { class: "nav-text", text: "Home — all sectors" })
+  ));
+
+  for (const sector of state.sectors) {
+    const pages = sectorPages(sector.id);
+    const isOpen = open.has(sector.id);
+    const activeSector = activeSectorId === sector.id && state.route.type === "sector";
+    const header = el("div", { class: "nav-sector" },
+      el("button", {
+        class: "nav-sector-label" + (activeSector ? " active" : ""),
+        type: "button",
+        title: `Open the ${sector.label} hub`,
+        onclick: () => go({ type: "sector", id: sector.id })
+      },
+        el("span", { class: "nav-icon", "aria-hidden": "true", text: sector.icon || "•" }),
+        el("span", { class: "nav-text", text: sector.label })
+      ),
+      el("button", {
+        class: "nav-sector-toggle",
+        type: "button",
+        "aria-expanded": isOpen ? "true" : "false",
+        "aria-label": `${isOpen ? "Collapse" : "Expand"} ${sector.label}`,
+        onclick: () => toggleSector(sector.id)
+      },
+        el("span", { class: "nav-count", text: String(sector.pageCount ?? pages.length) }),
+        el("span", { class: "nav-caret", "aria-hidden": "true", text: isOpen ? "▾" : "▸" })
+      )
     );
+    side.append(header);
+
+    if (!isOpen) continue;
     for (const page of pages) {
       const active = state.route.type === "page" && state.route.id === page.slug;
-      const btn = el("button", {
+      side.append(el("button", {
         class: "nav-item" + (active ? " active" : ""),
         type: "button",
         dataset: { slug: page.slug },
@@ -422,14 +517,21 @@ function renderSidebar() {
         el("span", { class: "nav-icon", "aria-hidden": "true", text: page.icon || "•" }),
         el("span", { class: "nav-text", text: navLabel(page) }),
         el("span", { class: "nav-count", text: String(page.stepCount) })
-      );
-      group.append(btn);
+      ));
     }
-    side.append(group);
   }
   side.append(el("p", { class: "nav-foot" },
     `${state.pages.length} pages · ${state.pages.reduce((n, p) => n + p.stepCount, 0)} steps`
   ));
+}
+
+function toggleSector(id) {
+  const open = new Set(state.openSectors);
+  if (open.has(id)) open.delete(id);
+  else open.add(id);
+  state.openSectors = [...open];
+  saveNav();
+  renderSidebar();
 }
 
 /* ------------------------------------------------------------------ */
@@ -439,15 +541,18 @@ function renderSidebar() {
 function renderServiceBar() {
   const bar = $("#serviceBar");
   const activeId = state.route.type === "service" ? state.route.id : null;
+  const canGuide = state.route.type === "page" || state.route.type === "service";
+  const guideBtn = el("button", {
+    class: `btn ghost small guide-toggle${state.guide.active ? " active" : ""}`,
+    type: "button", id: "guideToggle",
+    title: state.guide.active ? "Leave guided mode" : "Walk this view one step at a time",
+    onclick: () => state.guide.active ? exitGuide() : startGuide()
+  }, state.guide.active ? "Exit guide" : "Guide");
+
   bar.replaceChildren(
     el("span", { class: "service-bar-label", text: "Services" }),
     serviceChips(activeId),
-    el("button", {
-      class: `btn ghost small guide-toggle${state.guide.active ? " active" : ""}`,
-      type: "button", id: "guideToggle",
-      title: state.guide.active ? "Leave guided mode" : "Walk this view one step at a time",
-      onclick: () => state.guide.active ? exitGuide() : startGuide()
-    }, state.guide.active ? "Exit guide" : "Guide"),
+    ...(canGuide ? [guideBtn] : []),
     machineChip()
   );
 }
@@ -461,6 +566,10 @@ function renderMain() {
     renderGuide(main);
   } else if (state.query.trim().length >= 2) {
     renderSearch(main);
+  } else if (state.route.type === "home") {
+    renderHome(main);
+  } else if (state.route.type === "sector") {
+    renderSector(main, state.route.id);
   } else if (state.route.type === "service") {
     renderService(main, state.route.id);
   } else {
@@ -503,6 +612,20 @@ function renderSidebarActive() {
   document.querySelectorAll(".nav-item").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.slug === activeSlug);
   });
+  document.querySelectorAll(".nav-sector-label").forEach(btn => {
+    btn.classList.remove("active");
+  });
+  document.querySelectorAll(".nav-home").forEach(btn => {
+    btn.classList.toggle("active", state.route.type === "home");
+  });
+  if (state.route.type === "sector") {
+    const sector = sectorById(state.route.id);
+    if (sector) {
+      const label = [...document.querySelectorAll(".nav-sector-label")]
+        .find(b => b.textContent.includes(sector.label));
+      label?.classList.add("active");
+    }
+  }
 }
 
 function serviceChips(activeId) {
@@ -517,10 +640,10 @@ function serviceChips(activeId) {
   ];
   const row = el("div", { class: "chips", role: "navigation", "aria-label": "Services" });
   row.append(el("button", {
-    class: "chip" + (!activeId ? " active" : ""),
+    class: "chip" + (state.route.type === "home" ? " active" : ""),
     type: "button",
-    onclick: () => go({ type: "page", id: state.pages[0].slug })
-  }, "Reference pages"));
+    onclick: () => go({ type: "home" })
+  }, "Home"));
   for (const id of ids) {
     const label = serviceLabel(id);
     row.append(el("button", {
@@ -561,9 +684,27 @@ function matchesFilters(step) {
     (state.filters.status === "all" || step.status === state.filters.status);
 }
 
+function breadcrumb(page) {
+  const sector = sectorFor(page);
+  return el("nav", { class: "breadcrumb", "aria-label": "Breadcrumb" },
+    el("button", {
+      class: "crumb", type: "button",
+      onclick: () => go({ type: "home" })
+    }, "Home"),
+    el("span", { class: "crumb-sep", "aria-hidden": "true", text: "›" }),
+    el("button", {
+      class: "crumb", type: "button",
+      onclick: () => go({ type: "sector", id: sector.id })
+    }, `${sector.icon || ""} ${sector.label}`.trim()),
+    el("span", { class: "crumb-sep", "aria-hidden": "true", text: "›" }),
+    el("span", { class: "crumb current", text: navLabel(page) })
+  );
+}
+
 function pageHeader(page, { serviceView = false } = {}) {
   return el("header", { class: "page-head" },
-    el("div", { class: "page-kicker", text: serviceView ? "Service view" : page.groupLabel }),
+    serviceView ? null : breadcrumb(page),
+    el("div", { class: "page-kicker", text: serviceView ? "Service view" : `${sectorFor(page).label} · ${page.kind || "page"}` }),
     el("h1", { id: "pageTitle" },
       el("span", { class: "page-icon", "aria-hidden": "true", text: page.icon || "📄" }),
       page.title
@@ -575,6 +716,114 @@ function pageHeader(page, { serviceView = false } = {}) {
       el("span", { class: "muted", text: page.slug })
     )
   );
+}
+
+function renderHome(main) {
+  const totalSteps = state.pages.reduce((n, p) => n + p.stepCount, 0);
+  main.append(el("header", { class: "page-head home-head" },
+    el("div", { class: "page-kicker", text: "OSCP command handbook" }),
+    el("h1", { id: "pageTitle" }, el("span", { class: "page-icon", "aria-hidden": "true", text: "▚" }), "Pick a sector"),
+    el("p", { class: "page-desc", text: "Every page is a working checklist: detect, enumerate, exploit and record. Fill the target values once and copy commands that already resolve them." }),
+    el("div", { class: "page-meta" },
+      el("span", { text: `${state.sectors.length} sectors` }),
+      el("span", { text: `${state.pages.length} pages` }),
+      el("span", { text: `${totalSteps} steps` })
+    )
+  ));
+
+  const start = pageBySlug("attack-workflow") || state.pages[0];
+  if (start) {
+    main.append(el("div", { class: "start-strip" },
+      el("span", { class: "start-label", text: "New to the site?" }),
+      el("button", { class: "link-btn", type: "button", onclick: () => go({ type: "page", id: start.slug }) },
+        `Start with ${shortTitle(start.title)} →`)
+    ));
+  }
+
+  const grid = el("div", { class: "sector-grid" });
+  for (const sector of state.sectors) {
+    const pages = sectorPages(sector.id);
+    const card = el("article", { class: "sector-card" },
+      el("button", {
+        class: "sector-card-head", type: "button",
+        onclick: () => go({ type: "sector", id: sector.id })
+      },
+        el("span", { class: "sector-icon", "aria-hidden": "true", text: sector.icon || "📄" }),
+        el("span", { class: "sector-name", text: sector.label }),
+        el("span", { class: "sector-count", text: `${pages.length} page${pages.length === 1 ? "" : "s"}` })
+      ),
+      el("p", { class: "sector-desc", text: sector.description || "" })
+    );
+    const list = el("ul", { class: "sector-pages" });
+    for (const page of pages.slice(0, 6)) {
+      list.append(el("li", {},
+        el("button", { class: "sector-page-link", type: "button", onclick: () => go({ type: "page", id: page.slug }) },
+          el("span", { class: "sector-page-icon", "aria-hidden": "true", text: page.icon || "•" }),
+          el("span", { class: "sector-page-text", text: navLabel(page) }),
+          el("span", { class: "sector-page-steps", text: String(page.stepCount) })
+        )
+      ));
+    }
+    card.append(list);
+    if (pages.length > 6) {
+      card.append(el("button", {
+        class: "link-btn sector-more", type: "button",
+        onclick: () => go({ type: "sector", id: sector.id })
+      }, `+ ${pages.length - 6} more in ${sector.label}`));
+    }
+    if (!pages.length) card.append(el("p", { class: "muted small", text: "No pages registered yet." }));
+    grid.append(card);
+  }
+  main.append(grid);
+}
+
+function renderSector(main, sectorId) {
+  const sector = sectorById(sectorId);
+  if (!sector) { renderHome(main); return; }
+  const pages = sectorPages(sectorId);
+  const steps = sectorSteps(sectorId);
+  const commands = pages.reduce((n, p) => n + p.commandCount, 0);
+
+  main.append(el("header", { class: "page-head" },
+    el("nav", { class: "breadcrumb", "aria-label": "Breadcrumb" },
+      el("button", { class: "crumb", type: "button", onclick: () => go({ type: "home" }) }, "Home"),
+      el("span", { class: "crumb-sep", "aria-hidden": "true", text: "›" }),
+      el("span", { class: "crumb current", text: sector.label })
+    ),
+    el("h1", { id: "pageTitle" },
+      el("span", { class: "page-icon", "aria-hidden": "true", text: sector.icon || "📄" }),
+      sector.label
+    ),
+    el("p", { class: "page-desc", text: sector.description || "" }),
+    el("div", { class: "page-meta" },
+      el("span", { text: `${pages.length} page${pages.length === 1 ? "" : "s"}` }),
+      el("span", { text: `${steps} steps` }),
+      el("span", { text: `${commands} commands` })
+    )
+  ));
+
+  if (!pages.length) {
+    main.append(el("div", { class: "empty" }, el("p", { text: "No pages are registered in this sector yet." })));
+    return;
+  }
+
+  const grid = el("div", { class: "page-grid" });
+  for (const page of pages) {
+    grid.append(el("article", { class: "page-card" },
+      el("button", { class: "page-card-head", type: "button", onclick: () => go({ type: "page", id: page.slug }) },
+        el("span", { class: "page-card-icon", "aria-hidden": "true", text: page.icon || "📄" }),
+        el("span", { class: "page-card-title", text: page.title })
+      ),
+      page.description ? el("p", { class: "page-card-desc", text: page.description }) : null,
+      el("div", { class: "page-card-meta" },
+        el("span", { class: "kind-badge", text: page.kind || "page" }),
+        el("span", { text: `${page.stepCount} steps` }),
+        el("span", { text: `${page.commandCount} commands` }),
+        page.reviewed ? el("span", { class: "muted", text: `reviewed ${page.reviewed}` }) : null
+      )
+    ));
+  }
+  main.append(grid);
 }
 
 function renderPage(main, slug) {
@@ -2404,10 +2653,18 @@ function variableRow(v) {
 const LS = {
   remember: "oscp.remember", values: "oscp.values", custom: "oscp.custom",
   search: "oscp.search", manage: "oscp.manage", machine: "oscp.machine",
-  evidence: "oscp.evidence"
+  evidence: "oscp.evidence", nav: "oscp.nav"
 };
 
 function loadPersisted() {
+  try {
+    const raw = localStorage.getItem(LS.nav);
+    if (raw) {
+      const nav = JSON.parse(raw);
+      state.openSectors = Array.isArray(nav.open) ? nav.open.filter(id => state.sectors.some(s => s.id === id)) : [];
+      state.navReady = true;
+    }
+  } catch { /* corrupt storage: ignore */ }
   try {
     state.remember = localStorage.getItem(LS.remember) === "1";
     state.custom = JSON.parse(localStorage.getItem(LS.custom) || "[]");
@@ -2458,6 +2715,10 @@ function savePersisted() {
 
 function clearValues() {
   try { localStorage.removeItem(LS.values); } catch { /* ignore */ }
+}
+
+function saveNav() {
+  try { localStorage.setItem(LS.nav, JSON.stringify({ open: state.openSectors })); } catch { /* storage disabled */ }
 }
 
 function saveCustom() {
@@ -2568,7 +2829,8 @@ function bindGlobal() {
     if (e.target.id === "shortcutsDialog") closeShortcuts();
   });
   $("#referenceBtn").addEventListener("click", () => {
-    if (state.pages[0]) go({ type: "page", id: state.pages[0].slug });
+    const first = state.pages.find(p => p.slug === "nmap") || state.pages[0];
+    if (first) go({ type: "page", id: first.slug });
   });
   window.addEventListener("resize", syncTopbarHeight);
   if ("ResizeObserver" in window) {

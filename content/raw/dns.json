@@ -1,5 +1,13 @@
 {
   "slug": "dns",
   "title": "DNS — Complete Command Reference",
-  "id": "4011e51238b581b49f33e6d71a304549"
+  "id": "4011e51238b581b49f33e6d71a304549",
+  "sector": "network",
+  "order": 40,
+  "icon": "🌐",
+  "kind": "service",
+  "tags": [
+    "dns"
+  ],
+  "reviewed": "2026-12-05"
 }

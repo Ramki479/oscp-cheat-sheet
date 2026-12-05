@@ -1,5 +1,13 @@
 {
   "slug": "other-services",
   "title": "Other Services — Complete Command Reference",
-  "id": "4011e51238b581b9a7daf94db9fd94b1"
+  "id": "4011e51238b581b9a7daf94db9fd94b1",
+  "sector": "network",
+  "order": 50,
+  "icon": "🧩",
+  "kind": "service",
+  "tags": [
+    "services"
+  ],
+  "reviewed": "2026-12-05"
 }

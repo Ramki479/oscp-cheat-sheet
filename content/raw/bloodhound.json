@@ -1,5 +1,14 @@
 {
   "slug": "bloodhound",
   "title": "BloodHound — Collection and Path Analysis",
-  "id": "4011e51238b58166a55fdc874266ec93"
+  "id": "4011e51238b58166a55fdc874266ec93",
+  "sector": "ad",
+  "order": 20,
+  "icon": "🐕",
+  "kind": "ad",
+  "tags": [
+    "bloodhound",
+    "ad"
+  ],
+  "reviewed": "2026-12-05"
 }

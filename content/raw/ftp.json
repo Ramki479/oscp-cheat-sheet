@@ -1,5 +1,13 @@
 {
   "slug": "ftp",
   "title": "FTP — Complete Command Reference",
-  "id": "4011e51238b581df8e65eb2517720af2"
+  "id": "4011e51238b581df8e65eb2517720af2",
+  "sector": "network",
+  "order": 10,
+  "icon": "📂",
+  "kind": "service",
+  "tags": [
+    "ftp"
+  ],
+  "reviewed": "2026-12-05"
 }

@@ -1,5 +1,13 @@
 {
   "slug": "bleeding-edge",
   "title": "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
-  "id": "4081e51238b58124ad5de20e1c30a59f"
+  "id": "4081e51238b58124ad5de20e1c30a59f",
+  "sector": "ad",
+  "order": 30,
+  "icon": "💥",
+  "kind": "ad",
+  "tags": [
+    "ad"
+  ],
+  "reviewed": "2026-12-05"
 }

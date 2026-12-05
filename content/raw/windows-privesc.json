@@ -3,6 +3,15 @@
   "title": "Windows Privilege Escalation",
   "navTitle": "Windows PrivEsc",
   "id": "4011e51238b5818fa4dbc8098f4d9a8b",
+  "sector": "privesc",
+  "order": 20,
+  "icon": "🪟",
+  "kind": "privesc",
+  "tags": [
+    "windows",
+    "privesc"
+  ],
+  "reviewed": "2026-12-05",
   "ui": {
     "start": {
       "title": "Start here — workflow, decision tree and finding helper",

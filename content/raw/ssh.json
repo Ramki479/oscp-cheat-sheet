@@ -1,5 +1,13 @@
 {
   "slug": "ssh",
   "title": "SSH — Complete Command Reference",
-  "id": "4011e51238b58123b446cc627bc02913"
+  "id": "4011e51238b58123b446cc627bc02913",
+  "sector": "network",
+  "order": 20,
+  "icon": "🔑",
+  "kind": "service",
+  "tags": [
+    "ssh"
+  ],
+  "reviewed": "2026-12-05"
 }

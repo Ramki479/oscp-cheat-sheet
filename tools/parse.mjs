@@ -10,6 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { loadTaxonomy, summarise } from "./taxonomy.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const RAW = path.join(ROOT, "content", "raw");
@@ -23,42 +24,6 @@ const STEP_IDS = fs.existsSync(STEP_ID_FILE)
 // actually done to the command, never what it is expected to do.
 const STATUSES = ["Lab Tested", "Simulated", "Syntax Checked", "Environment Dependent", "Documented"];
 const PRIORITIES = ["Core", "Conditional", "Advanced"];
-
-const PAGE_META = {
-  nmap: { group: "services", icon: "🛰️", tags: ["nmap"] },
-  smb: { group: "services", icon: "📁", tags: ["smb"] },
-  ftp: { group: "services", icon: "📂", tags: ["ftp"] },
-  dns: { group: "services", icon: "🌐", tags: ["dns"] },
-  http: { group: "services", icon: "🕸️", tags: ["http"] },
-  ssh: { group: "services", icon: "🔑", tags: ["ssh"] },
-  "other-services": { group: "services", icon: "🧩", tags: ["services"] },
-  "active-directory": { group: "ad", icon: "🏰", tags: ["ad"] },
-  "bleeding-edge": { group: "ad", icon: "💥", tags: ["ad"] },
-  bloodhound: { group: "ad", icon: "🐕", tags: ["bloodhound", "ad"] },
-  "post-exploitation": { group: "ad", icon: "🔀", tags: ["impacket", "netexec"] },
-  passwords: { group: "ad", icon: "🔓", tags: ["passwords"] },
-  "linux-privesc": { group: "privesc", icon: "🐧", tags: ["linux", "privesc"] },
-  "windows-privesc": { group: "privesc", icon: "🪟", tags: ["windows", "privesc"] },
-  "directory-vhost": { group: "enumeration", icon: "🧱", tags: ["http", "fuzzing"] },
-  shells: { group: "tradecraft", icon: "🐚", tags: ["shells", "transfer"] },
-  tunneling: { group: "tradecraft", icon: "🚇", tags: ["pivoting"] },
-  "exploit-research": { group: "tradecraft", icon: "🧪", tags: ["exploitation"] },
-  "attack-workflow": { group: "workflow", icon: "🧭", tags: ["workflow"] },
-  "machine-notes": { group: "workflow", icon: "📝", tags: ["notes"] },
-  "exam-rules": { group: "workflow", icon: "📜", tags: ["exam"] },
-  "exam-checklist": { group: "workflow", icon: "✅", tags: ["exam"] },
-  "exam-execution": { group: "workflow", icon: "🎯", tags: ["exam"] },
-  troubleshooting: { group: "workflow", icon: "🩺", tags: ["troubleshooting"] }
-};
-
-const GROUP_LABELS = {
-  services: "Services",
-  ad: "AD & Post-Exploitation",
-  privesc: "Privilege Escalation",
-  enumeration: "Enumeration",
-  tradecraft: "Tradecraft",
-  workflow: "Workflow & Exam"
-};
 
 // "Related pages" sections were Notion link collections and are removed globally.
 // Links to app.notion.com are also converted to plain text wherever else they occur.
@@ -603,7 +568,7 @@ function parseProseBlock(text) {
 /* page parsing                                                        */
 /* ------------------------------------------------------------------ */
 
-function parsePage(file, metaFile) {
+function parsePage(file, metaFile, sectorLabel = "") {
   const raw = fs.readFileSync(path.join(RAW, file), "utf8");
   const meta = JSON.parse(fs.readFileSync(path.join(RAW, metaFile), "utf8"));
   const warnings = [];
@@ -685,7 +650,7 @@ function parsePage(file, metaFile) {
         title,
         stableId: STEP_IDS[meta.slug]?.[title],
         sectionTitle: current.title,
-        pageTags: (PAGE_META[meta.slug] || {}).tags || [],
+        pageTags: meta.tags || [],
         tables
       });
       current.blocks.push(parsed.step);
@@ -709,7 +674,6 @@ function parsePage(file, metaFile) {
     }
   }
 
-  const pageMeta = PAGE_META[meta.slug] || { group: "services", icon: "📄", tags: [] };
   const introText = parseProseBlock(intro.join("\n"));
   const description = oneLine(
     (introText.find(b => b.type === "quote" || b.type === "p")?.text || "")
@@ -754,10 +718,14 @@ function parsePage(file, metaFile) {
       slug: meta.slug,
       title: meta.title,
       navTitle: meta.navTitle || "",
-      icon: pageMeta.icon,
-      group: pageMeta.group,
-      groupLabel: GROUP_LABELS[pageMeta.group] || pageMeta.group,
-      tags: pageMeta.tags,
+      icon: meta.icon,
+      sector: meta.sector,
+      group: meta.sector,
+      groupLabel: sectorLabel || meta.sector,
+      kind: meta.kind,
+      order: meta.order,
+      reviewed: meta.reviewed || "",
+      tags: meta.tags || [],
       description,
       intro: introText.filter(b => b.type !== "quote"),
       sections: withUi,
@@ -995,7 +963,7 @@ function toolInventory(pages) {
 
 const shortPageTitle = (title) => String(title).split(" — ")[0];
 
-function buildToolPage(pages, tools) {
+function buildToolPage(pages, tools, meta = {}, sectorLabel = "") {
   const steps = pages.flatMap(p => p.sections.flatMap(s => s.blocks.filter(b => b.type === "step")));
   const statusCounts = steps.reduce((a, s) => (a[s.status] = (a[s.status] || 0) + 1, a), {});
   const used = tools.filter(t => t.usedBy.length);
@@ -1075,10 +1043,15 @@ function buildToolPage(pages, tools) {
     id: "tool-reference",
     slug: "tool-reference",
     title: "Tool Reference — Executables, Packages & Verification Status",
-    icon: "🧰",
-    group: "workflow",
-    groupLabel: GROUP_LABELS.workflow,
-    tags: [],
+    navTitle: meta.navTitle || "",
+    icon: meta.icon || "🧰",
+    sector: meta.sector || "reference",
+    group: meta.sector || "reference",
+    groupLabel: sectorLabel || meta.sector || "Reference",
+    kind: meta.kind || "reference",
+    order: meta.order ?? 10,
+    reviewed: meta.reviewed || "",
+    tags: meta.tags || [],
     description: "One row per tool these commands actually use: the name you type, the package that installs it, the privileges it needs, the version caveats, and the pages that rely on it.",
     intro: [],
     sections,
@@ -1092,28 +1065,40 @@ function buildToolPage(pages, tools) {
 /* main                                                                */
 /* ------------------------------------------------------------------ */
 
-const files = fs.readdirSync(RAW).filter(f => f.endsWith(".html")).sort();
-const pages = [];
+const taxonomy = loadTaxonomy();
+const { sectors } = taxonomy;
+const sectorById = taxonomy.sectorById;
+
+// Source pages are discovered from content/raw; generated pages declare their
+// metadata in content/generated. Nothing below assumes a page count.
+const sourceEntries = taxonomy.pages.filter(entry => !entry.generated);
+const generatedEntries = taxonomy.pages.filter(entry => entry.generated);
+
 const warnings = [];
-for (const f of files) {
-  const metaFile = f.replace(/\.html$/, ".json");
-  if (!fs.existsSync(path.join(RAW, metaFile))) { warnings.push(`missing meta for ${f}`); continue; }
-  const { page, warnings: w } = parsePage(f, metaFile);
-  pages.push(page);
+const built = new Map();
+for (const entry of sourceEntries) {
+  const { page, warnings: w } = parsePage(entry.source.split(path.sep).pop(), `${entry.slug}.json`, sectorById.get(entry.meta.sector)?.label || "");
+  built.set(entry.slug, page);
   warnings.push(...w);
 }
 
-const order = Object.keys(PAGE_META);
-pages.sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug));
-
 // The tool reference is generated from content/tool-registry.json plus the
 // commands themselves, so it cannot drift from the pages it describes.
-const sourcePageCount = pages.length;
-const tools = toolInventory(pages);
+const sourcePageCount = sourceEntries.length;
+const sourcePages = [...built.values()];
+const tools = toolInventory(sourcePages);
 for (const tool of tools) {
   if (!tool.usedBy.length) warnings.push(`[tool-registry] ${tool.id} is registered but no command uses it`);
 }
-pages.push(buildToolPage(pages, tools));
+for (const entry of generatedEntries) {
+  if (entry.slug === "tool-reference") {
+    built.set(entry.slug, buildToolPage(sourcePages, tools, entry.meta, sectorById.get(entry.meta.sector)?.label || ""));
+  } else {
+    warnings.push(`[taxonomy] generated page "${entry.slug}" has no builder`);
+  }
+}
+
+const pages = taxonomy.pages.map(entry => built.get(entry.slug)).filter(Boolean);
 
 const { variables, warnings: vw } = buildVariables(pages);
 warnings.push(...vw);
@@ -1133,15 +1118,26 @@ const dupes = ids.filter((x, i) => ids.indexOf(x) !== i);
 
 const services = SERVICES.filter(s => pages.some(p => p.sections.some(sec => sec.blocks.some(b => b.type === "step" && b.tags.includes(s.id)))));
 
+const sectorSummary = summarise(sectors, taxonomy.pages.map(entry => ({ ...entry, page: built.get(entry.slug) })));
+const groups = Object.fromEntries(sectorSummary.map(s => [s.id, s.label]));
+const sourceFiles = sourceEntries.map(entry => entry.source);
+const sourceBytes = sourceFiles.reduce((n, rel) => n + fs.statSync(path.join(ROOT, rel)).size, 0);
+const checksums = Object.fromEntries(sourceFiles.map(rel => {
+  const name = rel.split(path.sep).pop();
+  return [name, crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, rel))).digest("hex").slice(0, 16)];
+}));
+
 const meta = {
   generatedAt: new Date().toISOString(),
   pageCount: pages.length,
+  sectorCount: sectorSummary.length,
+  sectors: sectorSummary,
   source: {
     pages: sourcePageCount,
     steps: stepCount,
     commands: commandCount,
-    rawBytes: files.reduce((n, f) => n + fs.statSync(path.join(RAW, f)).size, 0),
-    checksums: Object.fromEntries(files.map(f => [f, crypto.createHash("sha256").update(fs.readFileSync(path.join(RAW, f))).digest("hex").slice(0, 16)]))
+    rawBytes: sourceBytes,
+    checksums
   },
   statuses: STATUSES,
   priorities: PRIORITIES,
@@ -1152,7 +1148,7 @@ const meta = {
 };
 
 fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(path.join(OUT, "commands.json"), JSON.stringify({ pages, services, groups: GROUP_LABELS }, null, 1));
+fs.writeFileSync(path.join(OUT, "commands.json"), JSON.stringify({ pages, services, sectors: sectorSummary, groups }, null, 1));
 fs.writeFileSync(path.join(OUT, "variables.json"), JSON.stringify({ variables }, null, 1));
 fs.writeFileSync(path.join(OUT, "meta.json"), JSON.stringify(meta, null, 1));
 fs.writeFileSync(path.join(OUT, "tools.json"), JSON.stringify({

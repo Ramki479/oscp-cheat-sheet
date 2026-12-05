@@ -5,7 +5,19 @@ export. Pick a service, fill the target values once, and copy commands that are 
 rendered for your host. No Notion links are kept in the generated site.
 
 - **No backend, no database, no auth, no runtime CDN.**
-- **24 handbook pages + 1 generated tool reference · 465 steps · 518 command blocks · 62 variables · 125 tools.**
+<!-- STATS:START -->
+**9 sectors · 25 pages (24 source + 1 generated) · 465 steps · 518 command blocks · 62 variables · 125 tools.**
+
+- **🧭 Start & Method** — 6 pages, 23 steps
+- **🔍 Recon & Enumeration** — 2 pages, 43 steps
+- **📡 Network Services** — 5 pages, 68 steps
+- **🕸️ Web Attacks** — 1 page, 16 steps
+- **💥 Exploitation & Payloads** — 2 pages, 29 steps
+- **🏰 Active Directory** — 4 pages, 87 steps
+- **🔺 Privilege Escalation** — 2 pages, 109 steps
+- **🚇 Credentials & Pivoting** — 2 pages, 90 steps
+- **📚 Reference** — 1 page, 0 steps
+<!-- STATS:END -->
 - Every command keeps an honest status label from a five-level vocabulary. **Nothing is marked `Lab Tested`.**
 - Values live in memory by default. Passwords and hashes are never written to storage.
 
@@ -88,7 +100,7 @@ browsers. Serve the folder over HTTP. The service worker also requires
 - **Service views** — SMB, HTTP, AD, Kerberos, NetExec, Impacket, NFS, and more. A step
   belongs to one primary service; a few pages add secondary tags (`privesc`, `fuzzing`,
   `transfer`).
-- **Reference pages** — the 24 source pages, grouped, with section chips and prose/table
+- **Reference pages** — every registered source page, grouped by sector, with section chips and prose/table
   layouts for workflow and exam pages.
 - **Tool reference** — a generated page (`#/p/tool-reference`) listing every external tool the
   commands use: executable name, legacy name, package and install line, OS, required
@@ -135,18 +147,22 @@ excluded from persistence even when "Remember non-secret values" is enabled.
 ## Architecture
 
 ```
-content/raw/*.html            frozen source export (24 pages, 583,994 chars)
-content/raw/*.json            page metadata and non-command UI (workflow, tree, helper, checklist)
+content/sectors.json          sector registry (id, label, icon, order, description)
+content/raw/<slug>.html       page body (Markdown; discovered automatically)
+content/raw/<slug>.json       page metadata: sector, order, icon, kind, tags, UI blocks
+content/generated/*.json      metadata for pages assembled by a tool (tool reference)
 content/step-ids.json         stable step-ID registry (slug + exact step title)
 content/tool-registry.json    curated tool metadata (executable, package, privileges, caveats)
         │
-        ▼  tools/parse.mjs   mask <TOKENS> → tables → inline → fences → sections → steps
+        ▼  tools/taxonomy.mjs  read sectors + sidecars, validate, sort (no page list)
+        ▼  tools/parse.mjs     mask <TOKENS> → tables → inline → fences → sections → steps
                              apply stable IDs, extended fields, drop Related pages,
                              Notion links and stale Quick nav lists
-data/commands.json            pages, sections, steps, commands, fields, tags, services
-data/variables.json           62-variable registry (label, example, aliases, sensitive)
+data/commands.json            sectors, pages, sections, steps, commands, fields, tags, services
+data/variables.json           variable registry (label, example, aliases, sensitive)
 data/tools.json               tool registry resolved against the commands (pages that use it)
-data/meta.json                counts, source checksums, normalization warnings
+data/meta.json                sector/page counts, source checksums, normalization warnings
+audit/site-map.md             generated sector → page → section tree
         │
         ▼  assets/engine.js  pure functions (replacement, filtering, search, grouping)
 assets/app.js                 DOM/routing/drawer/copy/persistence/service worker
@@ -158,6 +174,21 @@ build/                        deployable site — the publish directory for stat
 vercel.json                   cache headers; no build step
 render.yaml                   Render blueprint: build + publish ./build
 ```
+
+### Adding a page
+
+A page is two files. No central list, no page-count constant:
+
+```bash
+npm run new:page -- --slug nfs --sector network --title "NFS" --kind service
+npm run build && npm run validate
+```
+
+`tools/new-page.mjs` writes `content/raw/<slug>.html` and its sidecar with the next
+order in that sector. The build discovers both, sorts them into the sector, and adds
+the page to the sidebar, home grid and site map. Pages tagged `"kind": "service"` are
+expected to cover detect, anonymous access, enumerate, exploit, decision tree,
+troubleshooting and evidence.
 
 A second, standalone deliverable is generated from the same dataset:
 
@@ -178,7 +209,7 @@ Key behaviours encoded in `assets/engine.js`:
 
 ### Rebuilding after a source edit
 
-The export is intentionally frozen. To refresh it, re-export the 24 pages into
+The export is intentionally frozen. To refresh it, re-export the pages into
 `content/raw/` (the original export used a local POST sink so page bodies never passed
 through a third party), then:
 

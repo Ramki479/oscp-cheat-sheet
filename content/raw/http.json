@@ -1,5 +1,13 @@
 {
   "slug": "http",
   "title": "HTTP & HTTPS — Complete Command Reference",
-  "id": "4011e51238b581649211c0c5db9c94f8"
+  "id": "4011e51238b581649211c0c5db9c94f8",
+  "sector": "web",
+  "order": 10,
+  "icon": "🕸️",
+  "kind": "web",
+  "tags": [
+    "http"
+  ],
+  "reviewed": "2026-12-05"
 }

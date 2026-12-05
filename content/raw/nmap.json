@@ -1,5 +1,13 @@
 {
   "slug": "nmap",
   "title": "Nmap — Complete Command Reference",
-  "id": "4011e51238b581669e09d615530aa92a"
+  "id": "4011e51238b581669e09d615530aa92a",
+  "sector": "recon",
+  "order": 10,
+  "icon": "🛰️",
+  "kind": "workflow",
+  "tags": [
+    "nmap"
+  ],
+  "reviewed": "2026-12-05"
 }

@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "sectors": [
+    {
+      "id": "start",
+      "label": "Start & Method",
+      "icon": "🧭",
+      "order": 10,
+      "description": "How to work a box and how to work the exam: the process, the clock, the notes and the evidence you keep."
+    },
+    {
+      "id": "recon",
+      "label": "Recon & Enumeration",
+      "icon": "🔍",
+      "order": 20,
+      "description": "Find the target, map the surface and turn a list of open ports into a short list of things worth attacking."
+    },
+    {
+      "id": "network",
+      "label": "Network Services",
+      "icon": "📡",
+      "order": 30,
+      "description": "One page per service: detect it, try anonymous access, enumerate it, exploit the misconfiguration and record the result."
+    },
+    {
+      "id": "web",
+      "label": "Web Attacks",
+      "icon": "🕸️",
+      "order": 40,
+      "description": "The web surface in the order you meet it: directories, logins, injection, file handling and the app that is already installed."
+    },
+    {
+      "id": "exploitation",
+      "label": "Exploitation & Payloads",
+      "icon": "💥",
+      "order": 50,
+      "description": "Turn a vulnerability into a shell: research, frameworks, payloads and getting files onto the target."
+    },
+    {
+      "id": "ad",
+      "label": "Active Directory",
+      "icon": "🏰",
+      "order": 60,
+      "description": "Domain enumeration, BloodHound, delegation, ACLs and the paths that lead from a user account to Domain Admin."
+    },
+    {
+      "id": "privesc",
+      "label": "Privilege Escalation",
+      "icon": "🔺",
+      "order": 70,
+      "description": "Local escalation on Linux and Windows: identity, services, credentials, kernel exposure and the proof you need."
+    },
+    {
+      "id": "tradecraft",
+      "label": "Credentials & Pivoting",
+      "icon": "🚇",
+      "order": 80,
+      "description": "Reuse what you find and move through the network: hashes, passwords, tunnels, port forwards and SOCKS."
+    },
+    {
+      "id": "reference",
+      "label": "Reference",
+      "icon": "📚",
+      "order": 90,
+      "description": "Generated lookup material that stays in sync with the commands: tools, packages, status labels and naming traps."
+    }
+  ]
+}

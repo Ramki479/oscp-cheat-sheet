@@ -1,5 +1,13 @@
 {
   "slug": "exam-checklist",
   "title": "OSCP Exam Checklist & Evidence Collection",
-  "id": "4011e51238b58192a726f4738738085a"
+  "id": "4011e51238b58192a726f4738738085a",
+  "sector": "start",
+  "order": 40,
+  "icon": "✅",
+  "kind": "workflow",
+  "tags": [
+    "exam"
+  ],
+  "reviewed": "2026-12-05"
 }

@@ -5,17 +5,27 @@ import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, "data", p), "utf8"));
-const { pages, services } = read("commands.json");
+const { pages, services, sectors } = read("commands.json");
 const { variables } = read("variables.json");
 const meta = read("meta.json");
 
 const steps = pages.flatMap(p => p.sections.flatMap(s => s.blocks.filter(b => b.type === "step")));
 
-test("dataset covers all 24 source pages plus the generated tool reference", () => {
-  assert.equal(pages.length, 25);
-  assert.equal(meta.source.pages, 24);
-  assert.equal(new Set(pages.map(p => p.slug)).size, 25);
+test("dataset matches the discovered page and sector manifest", () => {
+  assert.equal(meta.pageCount, pages.length);
+  assert.equal(meta.source.pages + pages.filter(p => p.generated).length, pages.length);
+  assert.equal(new Set(pages.map(p => p.slug)).size, pages.length);
   assert.deepEqual(pages.filter(p => p.generated).map(p => p.slug), ["tool-reference"]);
+  assert.ok(sectors.length > 0, "no sectors registered");
+  assert.equal(meta.sectorCount, sectors.length);
+  for (const page of pages) {
+    assert.ok(sectors.some(s => s.id === page.sector), `${page.slug} sector ${page.sector}`);
+    assert.equal(page.group, page.sector);
+  }
+  for (const sector of sectors) {
+    const orders = pages.filter(p => p.sector === sector.id).map(p => p.order);
+    assert.equal(new Set(orders).size, orders.length, `duplicate order in ${sector.id}`);
+  }
 });
 
 test("every page has a title, group and sections", () => {

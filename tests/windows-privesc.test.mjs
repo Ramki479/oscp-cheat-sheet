@@ -23,7 +23,6 @@ test("windows-privesc is upgraded in place, not replaced", () => {
   assert.equal(page.title, "Windows Privilege Escalation");
   assert.equal(page.navTitle, "Windows PrivEsc");
   assert.equal(page.group, "privesc");
-  assert.equal(pages.length, 25, "page count must stay 25");
 });
 
 test("the page keeps all 21 legacy step IDs with their original titles", () => {

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-04T18:35:10.026Z",
+ "generatedAt": "2026-12-05T05:46:41.847Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -64,18 +64,19 @@
    "compat": "Checked on 7.99. --script names must exist in /usr/share/nmap/scripts.",
    "category": "enumeration",
    "usedBy": [
+    "Troubleshooting — Complete Command Reference",
     "Nmap — Complete Command Reference",
-    "SMB — Complete Command Reference",
     "FTP — Complete Command Reference",
-    "DNS — Complete Command Reference",
-    "HTTP & HTTPS — Complete Command Reference",
     "SSH — Complete Command Reference",
+    "SMB — Complete Command Reference",
+    "DNS — Complete Command Reference",
     "Other Services — Complete Command Reference",
+    "HTTP & HTTPS — Complete Command Reference",
     "Active Directory — Complete Command Reference",
-    "Tunneling & Pivoting — Complete Command Reference",
-    "Troubleshooting — Complete Command Reference"
+    "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "troubleshooting-08",
     "nmap-03",
     "nmap-04",
     "nmap-05",
@@ -95,23 +96,22 @@
     "nmap-19",
     "nmap-21",
     "nmap-23",
+    "ftp-01",
+    "ftp-02",
+    "ssh-01",
+    "ssh-02",
+    "ssh-10",
     "smb-01",
     "smb-02",
     "smb-03",
     "smb-21",
-    "ftp-01",
-    "ftp-02",
     "dns-01",
-    "http-01",
-    "ssh-01",
-    "ssh-02",
-    "ssh-10",
     "other-services-11",
+    "http-01",
     "active-directory-01",
     "tunneling-34",
     "tunneling-09",
-    "tunneling-72",
-    "troubleshooting-08"
+    "tunneling-72"
    ]
   },
   {
@@ -125,20 +125,20 @@
    "compat": "AXFR only works if the server allows zone transfer.",
    "category": "enumeration",
    "usedBy": [
-    "DNS — Complete Command Reference",
-    "Active Directory — Complete Command Reference",
+    "Troubleshooting — Complete Command Reference",
     "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
-    "Troubleshooting — Complete Command Reference"
+    "DNS — Complete Command Reference",
+    "Active Directory — Complete Command Reference"
    ],
    "steps": [
+    "troubleshooting-02",
+    "directory-vhost-15",
     "dns-02",
     "dns-03",
     "dns-04",
     "dns-05",
     "dns-09",
-    "active-directory-01",
-    "directory-vhost-15",
-    "troubleshooting-02"
+    "active-directory-01"
    ]
   },
   {
@@ -361,19 +361,21 @@
    "category": "smb",
    "usedBy": [
     "SMB — Complete Command Reference",
-    "Active Directory — Complete Command Reference",
-    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
-    "BloodHound — Collection and Path Analysis",
-    "Post-Exploitation & Lateral Movement — NetExec and Impacket",
-    "Passwords & Hashes — Complete Command Reference",
-    "Windows Privilege Escalation",
     "Shells & File Transfer — Complete Command Reference",
+    "Active Directory — Complete Command Reference",
+    "BloodHound — Collection and Path Analysis",
+    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
+    "Post-Exploitation & Lateral Movement — NetExec and Impacket",
+    "Windows Privilege Escalation",
+    "Passwords & Hashes — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
     "smb-07",
     "smb-14",
     "smb-20",
+    "shells-12",
+    "shells-13",
     "active-directory-01",
     "active-directory-03",
     "active-directory-04",
@@ -385,9 +387,9 @@
     "active-directory-22",
     "active-directory-23",
     "active-directory-29",
-    "bleeding-edge-19",
     "bloodhound-02",
     "bloodhound-14",
+    "bleeding-edge-19",
     "post-exploitation-01",
     "post-exploitation-02",
     "post-exploitation-03",
@@ -400,11 +402,9 @@
     "post-exploitation-10",
     "post-exploitation-11",
     "post-exploitation-12",
-    "passwords-11",
     "windows-privesc-160",
     "windows-privesc-161",
-    "shells-12",
-    "shells-13",
+    "passwords-11",
     "tunneling-34",
     "tunneling-72"
    ]
@@ -461,15 +461,16 @@
    "category": "smb",
    "usedBy": [
     "Other Services — Complete Command Reference",
+    "Shells & File Transfer — Complete Command Reference",
     "Active Directory — Complete Command Reference",
-    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "BloodHound — Collection and Path Analysis",
+    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "Post-Exploitation & Lateral Movement — NetExec and Impacket",
-    "Windows Privilege Escalation",
-    "Shells & File Transfer — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
     "other-services-08",
+    "shells-05",
     "active-directory-08",
     "active-directory-09",
     "active-directory-15",
@@ -477,15 +478,15 @@
     "active-directory-18",
     "active-directory-21",
     "active-directory-23",
+    "bloodhound-08",
+    "bloodhound-11",
+    "bloodhound-12",
+    "bloodhound-13",
     "bleeding-edge-07",
     "bleeding-edge-09",
     "bleeding-edge-13",
     "bleeding-edge-18",
     "bleeding-edge-21",
-    "bloodhound-08",
-    "bloodhound-11",
-    "bloodhound-12",
-    "bloodhound-13",
     "post-exploitation-13",
     "post-exploitation-14",
     "post-exploitation-15",
@@ -501,8 +502,7 @@
     "windows-privesc-156",
     "windows-privesc-159",
     "windows-privesc-160",
-    "windows-privesc-161",
-    "shells-05"
+    "windows-privesc-161"
    ]
   },
   {
@@ -728,14 +728,19 @@
    "compat": "No default timeout: add --max-time on anything that can hang. -I is HEAD and behaves differently from a GET.",
    "category": "web",
    "usedBy": [
+    "Troubleshooting — Complete Command Reference",
+    "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
     "FTP — Complete Command Reference",
     "HTTP & HTTPS — Complete Command Reference",
-    "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
     "Shells & File Transfer — Complete Command Reference",
-    "Tunneling & Pivoting — Complete Command Reference",
-    "Troubleshooting — Complete Command Reference"
+    "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "troubleshooting-05",
+    "directory-vhost-02",
+    "directory-vhost-12",
+    "directory-vhost-15",
+    "directory-vhost-16",
     "ftp-02",
     "http-03",
     "http-04",
@@ -743,10 +748,6 @@
     "http-09",
     "http-10",
     "http-11",
-    "directory-vhost-02",
-    "directory-vhost-12",
-    "directory-vhost-15",
-    "directory-vhost-16",
     "shells-08",
     "tunneling-01",
     "tunneling-02",
@@ -771,8 +772,7 @@
     "tunneling-70",
     "tunneling-71",
     "tunneling-73",
-    "tunneling-74",
-    "troubleshooting-05"
+    "tunneling-74"
    ]
   },
   {
@@ -787,13 +787,13 @@
    "category": "web",
    "usedBy": [
     "FTP — Complete Command Reference",
-    "Linux Privilege Escalation — Complete Command Reference",
-    "Shells & File Transfer — Complete Command Reference"
+    "Shells & File Transfer — Complete Command Reference",
+    "Linux Privilege Escalation — Complete Command Reference"
    ],
    "steps": [
     "ftp-07",
-    "linux-privesc-20",
-    "shells-07"
+    "shells-07",
+    "linux-privesc-20"
    ]
   },
   {
@@ -841,11 +841,10 @@
    "compat": "Checked on 2.1.0-dev. -s hides connection errors and exits 0 with no hits, so do not use it blind.",
    "category": "web",
    "usedBy": [
-    "HTTP & HTTPS — Complete Command Reference",
-    "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster"
+    "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
+    "HTTP & HTTPS — Complete Command Reference"
    ],
    "steps": [
-    "http-08",
     "directory-vhost-03",
     "directory-vhost-06",
     "directory-vhost-06a",
@@ -856,7 +855,8 @@
     "directory-vhost-11",
     "directory-vhost-12",
     "directory-vhost-14",
-    "directory-vhost-16"
+    "directory-vhost-16",
+    "http-08"
    ]
   },
   {
@@ -1124,25 +1124,25 @@
    "compat": "OpenBSD netcat has no -e; use mkfifo or the bash /dev/tcp trick. -w sets a timeout.",
    "category": "transfer",
    "usedBy": [
+    "Troubleshooting — Complete Command Reference",
     "FTP — Complete Command Reference",
     "Other Services — Complete Command Reference",
-    "Shells & File Transfer — Complete Command Reference",
-    "Tunneling & Pivoting — Complete Command Reference",
     "Exploit Research & Payload Handling — Complete Command Reference",
-    "Troubleshooting — Complete Command Reference"
+    "Shells & File Transfer — Complete Command Reference",
+    "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "troubleshooting-03",
     "ftp-03",
     "other-services-03",
+    "exploit-research-10",
+    "exploit-research-12",
     "shells-06",
     "tunneling-42",
     "tunneling-43",
     "tunneling-44",
     "tunneling-46",
-    "tunneling-70",
-    "exploit-research-10",
-    "exploit-research-12",
-    "troubleshooting-03"
+    "tunneling-70"
    ]
   },
   {
@@ -1220,11 +1220,12 @@
    "compat": "TCP only. Check /etc/proxychains4.conf (not proxychains.conf on Kali) for the socks line.",
    "category": "transfer",
    "usedBy": [
+    "Troubleshooting — Complete Command Reference",
     "Nmap — Complete Command Reference",
-    "Tunneling & Pivoting — Complete Command Reference",
-    "Troubleshooting — Complete Command Reference"
+    "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "troubleshooting-08",
     "nmap-25",
     "tunneling-57",
     "tunneling-58",
@@ -1235,8 +1236,7 @@
     "tunneling-64",
     "tunneling-69",
     "tunneling-71",
-    "tunneling-73",
-    "troubleshooting-08"
+    "tunneling-73"
    ]
   },
   {
@@ -1250,15 +1250,18 @@
    "compat": "python3 -m http.server is the transfer server; the pty module gives a stable shell.",
    "category": "transfer",
    "usedBy": [
-    "Active Directory — Complete Command Reference",
-    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
-    "BloodHound — Collection and Path Analysis",
-    "Linux Privilege Escalation — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
+    "Active Directory — Complete Command Reference",
+    "BloodHound — Collection and Path Analysis",
+    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
+    "Linux Privilege Escalation — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "shells-01",
+    "shells-04",
     "active-directory-26",
+    "bloodhound-04",
     "bleeding-edge-02",
     "bleeding-edge-03",
     "bleeding-edge-05",
@@ -1266,12 +1269,9 @@
     "bleeding-edge-11",
     "bleeding-edge-14",
     "bleeding-edge-16",
-    "bloodhound-04",
     "linux-privesc-02",
     "linux-privesc-08",
     "linux-privesc-20",
-    "shells-01",
-    "shells-04",
     "tunneling-67"
    ]
   },
@@ -1286,15 +1286,15 @@
    "compat": "Payload and encoder names change between releases (x64/x86 sha1 encoders are gone); msfvenom -l payloads is authoritative.",
    "category": "transfer",
    "usedBy": [
-    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
-    "Exploit Research & Payload Handling — Complete Command Reference"
+    "Exploit Research & Payload Handling — Complete Command Reference",
+    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam"
    ],
    "steps": [
-    "bleeding-edge-08",
     "exploit-research-06",
     "exploit-research-07",
     "exploit-research-08",
-    "exploit-research-09"
+    "exploit-research-09",
+    "bleeding-edge-08"
    ]
   },
   {
@@ -1308,18 +1308,18 @@
    "compat": "First start initialises the database and can take minutes. The exam rules restrict mass scanners and Metasploit modules — read them first.",
    "category": "transfer",
    "usedBy": [
+    "Exploit Research & Payload Handling — Complete Command Reference",
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "Windows Privilege Escalation",
-    "Tunneling & Pivoting — Complete Command Reference",
-    "Exploit Research & Payload Handling — Complete Command Reference"
+    "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "exploit-research-03",
+    "exploit-research-11",
     "bleeding-edge-10",
     "windows-privesc-105",
     "tunneling-53",
-    "tunneling-73",
-    "exploit-research-03",
-    "exploit-research-11"
+    "tunneling-73"
    ]
   },
   {
@@ -1334,17 +1334,17 @@
    "category": "transfer",
    "usedBy": [
     "FTP — Complete Command Reference",
+    "Exploit Research & Payload Handling — Complete Command Reference",
     "Linux Privilege Escalation — Complete Command Reference",
-    "Windows Privilege Escalation",
-    "Exploit Research & Payload Handling — Complete Command Reference"
+    "Windows Privilege Escalation"
    ],
    "steps": [
     "ftp-10",
-    "linux-privesc-19",
-    "windows-privesc-137",
     "exploit-research-01",
     "exploit-research-02",
-    "exploit-research-04"
+    "exploit-research-04",
+    "linux-privesc-19",
+    "windows-privesc-137"
    ]
   },
   {
@@ -1524,13 +1524,13 @@
    "category": "windows",
    "usedBy": [
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
-    "Passwords & Hashes — Complete Command Reference",
-    "Windows Privilege Escalation"
+    "Windows Privilege Escalation",
+    "Passwords & Hashes — Complete Command Reference"
    ],
    "steps": [
     "bleeding-edge-23",
-    "passwords-15",
-    "windows-privesc-159"
+    "windows-privesc-159",
+    "passwords-15"
    ]
   },
   {
@@ -1621,14 +1621,14 @@
    "compat": "Built in, but -urlcache -split -f is blocked or logged by some EDR products. It also hashes files (-hashfile).",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation",
-    "Shells & File Transfer — Complete Command Reference"
+    "Shells & File Transfer — Complete Command Reference",
+    "Windows Privilege Escalation"
    ],
    "steps": [
-    "windows-privesc-138",
-    "windows-privesc-166",
     "shells-10",
-    "shells-15"
+    "shells-15",
+    "windows-privesc-138",
+    "windows-privesc-166"
    ]
   },
   {
@@ -2330,14 +2330,17 @@
    "compat": "Flags checked against the build host; prefer ip over ifconfig/route on Linux.",
    "category": "transfer",
    "usedBy": [
-    "Nmap — Complete Command Reference",
-    "Tunneling & Pivoting — Complete Command Reference",
-    "Exploit Research & Payload Handling — Complete Command Reference",
     "Exam Execution & Reporting — Proof, Timeline and Submission",
-    "Troubleshooting — Complete Command Reference"
+    "Troubleshooting — Complete Command Reference",
+    "Nmap — Complete Command Reference",
+    "Exploit Research & Payload Handling — Complete Command Reference",
+    "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "exam-execution-03",
+    "troubleshooting-01",
     "nmap-01",
+    "exploit-research-12",
     "tunneling-12",
     "tunneling-13",
     "tunneling-14",
@@ -2351,10 +2354,7 @@
     "tunneling-52",
     "tunneling-69",
     "tunneling-72",
-    "tunneling-75",
-    "exploit-research-12",
-    "exam-execution-03",
-    "troubleshooting-01"
+    "tunneling-75"
    ]
   },
   {
@@ -2368,11 +2368,12 @@
    "compat": "Flags checked against the build host; -p needs privileges to see every process.",
    "category": "transfer",
    "usedBy": [
+    "Troubleshooting — Complete Command Reference",
     "Linux Privilege Escalation — Complete Command Reference",
-    "Tunneling & Pivoting — Complete Command Reference",
-    "Troubleshooting — Complete Command Reference"
+    "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "troubleshooting-04",
     "linux-privesc-17",
     "tunneling-15",
     "tunneling-01",
@@ -2394,8 +2395,7 @@
     "tunneling-67",
     "tunneling-69",
     "tunneling-71",
-    "tunneling-74",
-    "troubleshooting-04"
+    "tunneling-74"
    ]
   },
   {
