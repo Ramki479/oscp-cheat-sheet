@@ -116,6 +116,46 @@ test("network service pages follow the service contract", () => {
   }
 });
 
+test("web attack pages follow the web contract", () => {
+  // Batch 4: the web sector grows from the HTTP baseline into one page per
+  // attack class. Orders keep the hub in a teaching sequence.
+  const expected = {
+    http: 10, "sql-injection": 20, xss: 30, "file-inclusion": 40, "command-injection": 50
+  };
+  for (const [slug, order] of Object.entries(expected)) {
+    const page = data.pages.find(p => p.slug === slug);
+    assert.ok(page, `${slug} page is missing`);
+    assert.equal(page.sector, "web", `${slug} sector`);
+    assert.equal(page.order, order, `${slug} order`);
+    assert.equal(page.kind, "web", `${slug} kind`);
+    assert.ok(page.tags.length, `${slug} tags`);
+    // The HTTP baseline is legacy .html; the imported attack pages are Markdown.
+    if (slug !== "http") {
+      assert.ok(fs.existsSync(path.join(ROOT, "content", "raw", `${slug}.md`)), `${slug} body is not .md`);
+    }
+
+    const steps = page.sections.flatMap(s => s.blocks.filter(b => b.type === "step"));
+    assert.ok(steps.length >= 6, `${slug} has too few steps`);
+    for (const step of steps) {
+      // The HTTP baseline predates the import; the new pages are Documented only
+      // and must carry the full explanation contract.
+      if (slug === "http") continue;
+      assert.equal(step.status, "Documented", `${step.id} status`);
+      assert.ok(step.fields.next, `${step.id} has no Next action`);
+      assert.ok(step.fields.evidence, `${step.id} has no Evidence line`);
+    }
+  }
+
+  // Each attack page must carry the diagnosis and reporting sections.
+  for (const slug of Object.keys(expected).filter(s => s !== "http")) {
+    const page = data.pages.find(p => p.slug === slug);
+    const headings = page.sections.map(s => s.title.toLowerCase());
+    for (const required of ["decision tree", "troubleshooting", "evidence"]) {
+      assert.ok(headings.some(h => h.includes(required)), `${slug} has no ${required} section`);
+    }
+  }
+});
+
 test("retired other-services anchors resolve to live pages", () => {
   const src = fs.readFileSync(path.join(ROOT, "assets", "app.js"), "utf8");
   assert.match(src, /id === "other-services"\) return \{ type: "sector", id: "network" \}/);

@@ -1705,6 +1705,17 @@
       "privileges": "user",
       "compat": "Display :0 maps to TCP 6000; access depends on the server xhost and authority policy.",
       "category": "enumeration"
+    },
+    {
+      "id": "sqlmap",
+      "name": "sqlmap",
+      "executable": "sqlmap",
+      "package": "sqlmap",
+      "install": "sudo apt install sqlmap",
+      "os": "Kali / Linux",
+      "privileges": "user",
+      "compat": "Automates injection detection and dumping. Prefer manual proof first; --batch stops interactive prompts, and --os-shell changes target state.",
+      "category": "web"
     }
   ]
 }

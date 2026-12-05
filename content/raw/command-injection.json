@@ -1,0 +1,10 @@
+{
+  "slug": "command-injection",
+  "title": "Command Injection — Complete Command Reference",
+  "sector": "web",
+  "order": 50,
+  "icon": "⌨️",
+  "kind": "web",
+  "tags": ["cmdi"],
+  "reviewed": "2026-12-05"
+}

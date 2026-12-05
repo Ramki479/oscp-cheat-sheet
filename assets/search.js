@@ -25,7 +25,8 @@ const KEY_RE_SOURCE = "\\b(tool|tools|proto|protocol|protocols|os|operatingsyste
 const PROTOCOLS = [
   "smb", "ftp", "tftp", "http", "https", "dns", "ssh", "kerberos", "rdp", "smtp",
   "pop3", "imap", "snmp", "mssql", "mysql", "postgres", "oracle", "nfs", "ipmi",
-  "winrm", "rsync", "rservices", "vnc", "x11", "ldap", "tcp", "udp", "icmp"
+  "winrm", "rsync", "rservices", "vnc", "x11", "sqli", "xss", "lfi", "cmdi",
+  "ldap", "tcp", "udp", "icmp"
 ];
 const PROTOCOL_SET = new Set(PROTOCOLS);
 const PROTOCOL_RE = new RegExp(`\\b(${PROTOCOLS.join("|")})\\b`, "g");
@@ -38,6 +39,8 @@ const PHASE_BY_SLUG = {
   ipmi: "Enumeration", "debug-ports": "Privilege escalation",
   tftp: "Enumeration", "pop3-imap": "Enumeration", "oracle-tns": "Enumeration",
   rsync: "Enumeration", "r-services": "Lateral movement", "vnc-x11": "Lateral movement",
+  "sql-injection": "Exploitation", xss: "Exploitation",
+  "file-inclusion": "Exploitation", "command-injection": "Exploitation",
   bloodhound: "Enumeration", "directory-vhost": "Enumeration", ssh: "Enumeration",
   passwords: "Credential access", "linux-privesc": "Privilege escalation",
   "windows-privesc": "Privilege escalation", shells: "Shells & transfer",

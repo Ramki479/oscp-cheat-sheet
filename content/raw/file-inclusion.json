@@ -1,0 +1,10 @@
+{
+  "slug": "file-inclusion",
+  "title": "File Inclusion — LFI, RFI & Wrappers",
+  "sector": "web",
+  "order": 40,
+  "icon": "📂",
+  "kind": "web",
+  "tags": ["lfi"],
+  "reviewed": "2026-12-05"
+}

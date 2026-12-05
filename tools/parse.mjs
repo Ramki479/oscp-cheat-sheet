@@ -101,6 +101,7 @@ const SERVICES = [
   ["rdp", "RDP"], ["winrm", "WinRM"], ["ipmi", "IPMI"], ["ad", "Active Directory"],
   ["tftp", "TFTP"], ["pop3", "POP3"], ["imap", "IMAP"], ["oracle", "Oracle TNS"],
   ["rsync", "Rsync"], ["rservices", "r-services"], ["vnc", "VNC"], ["x11", "X11"],
+  ["sqli", "SQL Injection"], ["xss", "XSS"], ["lfi", "File Inclusion"], ["cmdi", "Command Injection"],
   ["impacket", "Impacket"], ["netexec", "NetExec"], ["bloodhound", "BloodHound"],
   ["passwords", "Passwords & Hashes"], ["linux", "Linux PrivEsc"],
   ["windows", "Windows PrivEsc"], ["privesc", "PrivEsc"],
@@ -333,6 +334,7 @@ const SINGLE_SERVICE = {
   nfs: "nfs", smtp: "smtp", snmp: "snmp", rdp: "rdp", winrm: "winrm",
   ipmi: "ipmi", "debug-ports": "node", tftp: "tftp", "oracle-tns": "oracle",
   rsync: "rsync", "r-services": "rservices",
+  "sql-injection": "sqli", xss: "xss", "file-inclusion": "lfi", "command-injection": "cmdi",
   bloodhound: "bloodhound", passwords: "passwords", "linux-privesc": "linux",
   "windows-privesc": "windows", shells: "shells", tunneling: "pivoting",
   "exploit-research": "exploitation", "directory-vhost": "http", "machine-notes": "notes"

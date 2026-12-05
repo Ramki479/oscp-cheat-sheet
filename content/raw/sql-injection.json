@@ -1,0 +1,10 @@
+{
+  "slug": "sql-injection",
+  "title": "SQL Injection — Complete Command Reference",
+  "sector": "web",
+  "order": 20,
+  "icon": "💉",
+  "kind": "web",
+  "tags": ["sqli"],
+  "reviewed": "2026-12-05"
+}

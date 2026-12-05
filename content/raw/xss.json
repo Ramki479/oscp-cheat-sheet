@@ -1,0 +1,10 @@
+{
+  "slug": "xss",
+  "title": "Cross-Site Scripting — Complete Command Reference",
+  "sector": "web",
+  "order": 30,
+  "icon": "🧪",
+  "kind": "web",
+  "tags": ["xss"],
+  "reviewed": "2026-12-05"
+}

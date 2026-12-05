@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05T06:31:01.562Z",
+ "generatedAt": "2026-12-05T06:47:45.465Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -799,6 +799,10 @@
     "POP3 & IMAP — Complete Command Reference",
     "Oracle TNS — Complete Command Reference",
     "HTTP & HTTPS — Complete Command Reference",
+    "SQL Injection — Complete Command Reference",
+    "Cross-Site Scripting — Complete Command Reference",
+    "File Inclusion — LFI, RFI & Wrappers",
+    "Command Injection — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
@@ -820,6 +824,30 @@
     "http-09",
     "http-10",
     "http-11",
+    "sql-injection-01",
+    "sql-injection-02",
+    "sql-injection-03",
+    "sql-injection-04",
+    "sql-injection-05",
+    "sql-injection-07",
+    "xss-01",
+    "xss-02",
+    "xss-03",
+    "xss-04",
+    "xss-05",
+    "file-inclusion-01",
+    "file-inclusion-02",
+    "file-inclusion-03",
+    "file-inclusion-04",
+    "file-inclusion-05",
+    "file-inclusion-06",
+    "file-inclusion-07",
+    "command-injection-01",
+    "command-injection-02",
+    "command-injection-03",
+    "command-injection-04",
+    "command-injection-05",
+    "command-injection-06",
     "shells-08",
     "tunneling-01",
     "tunneling-02",
@@ -859,11 +887,13 @@
    "category": "web",
    "usedBy": [
     "FTP — Complete Command Reference",
+    "Command Injection — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
     "Linux Privilege Escalation — Complete Command Reference"
    ],
    "steps": [
     "ftp-07",
+    "command-injection-05",
     "shells-07",
     "linux-privesc-20"
    ]
@@ -1221,6 +1251,8 @@
     "Rsync — Complete Command Reference",
     "r-services — rlogin, rsh & rexec",
     "VNC & X11 — Complete Command Reference",
+    "File Inclusion — LFI, RFI & Wrappers",
+    "Command Injection — Complete Command Reference",
     "Exploit Research & Payload Handling — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
@@ -1239,6 +1271,8 @@
     "rsync-02",
     "r-services-02",
     "vnc-x11-02",
+    "file-inclusion-07",
+    "command-injection-06",
     "exploit-research-10",
     "exploit-research-12",
     "shells-06",
@@ -1356,6 +1390,9 @@
    "usedBy": [
     "SMTP — Complete Command Reference",
     "RDP — Complete Command Reference",
+    "Cross-Site Scripting — Complete Command Reference",
+    "File Inclusion — LFI, RFI & Wrappers",
+    "Command Injection — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
@@ -1366,6 +1403,9 @@
    "steps": [
     "smtp-08",
     "rdp-07",
+    "xss-05",
+    "file-inclusion-06",
+    "command-injection-05",
     "shells-01",
     "shells-04",
     "active-directory-26",
@@ -3213,6 +3253,24 @@
    "steps": [
     "vnc-x11-06",
     "vnc-x11-07"
+   ]
+  },
+  {
+   "id": "sqlmap",
+   "name": "sqlmap",
+   "executable": "sqlmap",
+   "package": "sqlmap",
+   "install": "sudo apt install sqlmap",
+   "os": "Kali / Linux",
+   "privileges": "user",
+   "compat": "Automates injection detection and dumping. Prefer manual proof first; --batch stops interactive prompts, and --os-shell changes target state.",
+   "category": "web",
+   "usedBy": [
+    "SQL Injection — Complete Command Reference"
+   ],
+   "steps": [
+    "sql-injection-06",
+    "sql-injection-07"
    ]
   }
  ]

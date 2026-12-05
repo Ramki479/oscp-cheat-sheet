@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-05T06:31:01.562Z from content/sectors.json and the page sidecars.
+Generated 2026-12-05T06:47:45.465Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 38 pages · 554 steps · 623 commands**
+**9 sectors · 42 pages · 580 steps · 656 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -348,6 +348,40 @@ The web surface in the order you meet it: directories, logins, injection, file h
   - Evidence to preserve
   - References
   - Verification note
+- [SQL Injection — Complete Command Reference](`#/p/sql-injection`) — web · 7 steps · 9 commands
+  - Detect SQL injection (2 steps)
+  - Enumerate (1 steps)
+  - Exploit (4 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [Cross-Site Scripting — Complete Command Reference](`#/p/xss`) — web · 6 steps · 9 commands
+  - Detect XSS (4 steps)
+  - Exploit (2 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [File Inclusion — LFI, RFI & Wrappers](`#/p/file-inclusion`) — web · 7 steps · 9 commands
+  - Detect LFI (2 steps)
+  - Enumerate (1 steps)
+  - Exploit (4 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [Command Injection — Complete Command Reference](`#/p/command-injection`) — web · 6 steps · 6 commands
+  - Detect command injection (2 steps)
+  - Exploit (4 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 
 ## 💥 Exploitation & Payloads — `#/g/exploitation`
 
@@ -538,6 +572,10 @@ Generated lookup material that stays in sync with the commands: tools, packages,
 - r-services — `#/s/rservices`
 - VNC — `#/s/vnc`
 - X11 — `#/s/x11`
+- SQL Injection — `#/s/sqli`
+- XSS — `#/s/xss`
+- File Inclusion — `#/s/lfi`
+- Command Injection — `#/s/cmdi`
 - Impacket — `#/s/impacket`
 - NetExec — `#/s/netexec`
 - BloodHound — `#/s/bloodhound`

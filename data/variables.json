@@ -37,8 +37,8 @@
     "KALI_IP"
    ],
    "description": "",
-   "occurrences": 62,
-   "inCommands": 56
+   "occurrences": 73,
+   "inCommands": 67
   },
   {
    "token": "BASE64_BLOB",
@@ -121,8 +121,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 1,
-   "inCommands": 1
+   "occurrences": 4,
+   "inCommands": 4
   },
   {
    "token": "DATABASE",
@@ -133,8 +133,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 13,
-   "inCommands": 13
+   "occurrences": 15,
+   "inCommands": 15
   },
   {
    "token": "DC_HOSTNAME",
@@ -229,8 +229,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 51,
-   "inCommands": 46
+   "occurrences": 52,
+   "inCommands": 47
   },
   {
    "token": "GPO_NAME",
@@ -325,8 +325,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 5,
-   "inCommands": 5
+   "occurrences": 6,
+   "inCommands": 6
   },
   {
    "token": "KEY_FILE",
@@ -351,8 +351,8 @@
     "LPORT"
    ],
    "description": "",
-   "occurrences": 144,
-   "inCommands": 127
+   "occurrences": 149,
+   "inCommands": 132
   },
   {
    "token": "NEW_PASSWORD",
@@ -425,8 +425,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 1,
-   "inCommands": 1
+   "occurrences": 88,
+   "inCommands": 88
   },
   {
    "token": "PIVOT_IP",
@@ -633,8 +633,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 448,
-   "inCommands": 440
+   "occurrences": 536,
+   "inCommands": 528
   },
   {
    "token": "TARGET_PORT",
