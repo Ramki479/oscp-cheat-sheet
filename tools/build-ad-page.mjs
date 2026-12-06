@@ -742,7 +742,11 @@ footer{border-top:1px solid var(--line);background:var(--bg-soft)}
 </html>
 `;
 
-fs.writeFileSync(OUT, html);
+// Write atomically: two test files rebuild this page concurrently, and a
+// reader must never see a half-written file.
+const tmp = `${OUT}.${process.pid}.tmp`;
+fs.writeFileSync(tmp, html);
+fs.renameSync(tmp, OUT);
 console.log(
   `ad-page: ${path.basename(OUT)} — ${allSteps.length} steps, ${commands} commands, ${tools.length} tools, ` +
     `${sections.length} categories, ${(Buffer.byteLength(html) / 1024).toFixed(1)} KiB`
