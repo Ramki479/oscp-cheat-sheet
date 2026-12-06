@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-06T15:33:32.695Z",
- "pageCount": 55,
+ "generatedAt": "2026-12-06T16:28:28.200Z",
+ "pageCount": 57,
  "sectorCount": 9,
  "sectors": [
   {
@@ -79,9 +79,9 @@
    "icon": "🚇",
    "order": 80,
    "description": "Reuse what you find and move through the network: hashes, passwords, tunnels, port forwards and SOCKS.",
-   "pageCount": 3,
-   "stepCount": 96,
-   "commandCount": 118
+   "pageCount": 5,
+   "stepCount": 110,
+   "commandCount": 135
   },
   {
    "id": "reference",
@@ -95,10 +95,10 @@
   }
  ],
  "source": {
-  "pages": 54,
-  "steps": 672,
-  "commands": 758,
-  "rawBytes": 845044,
+  "pages": 56,
+  "steps": 686,
+  "commands": 775,
+  "rawBytes": 867172,
   "checksums": {
    "attack-workflow.html": "bd2c7e63cf9bf827",
    "exam-rules.html": "49c63bc77f4a5741",
@@ -153,7 +153,9 @@
    "windows-privesc.html": "459b611df2e5ba26",
    "passwords.html": "2d82a11bae0c6a6b",
    "tunneling.html": "ecf2e3e81816fc37",
-   "cracking-files.md": "a0adb750c5690ac5"
+   "cracking-files.md": "a0adb750c5690ac5",
+   "credential-hunting.md": "fd84a2c3436263d6",
+   "password-managers.md": "09d26e8d7edf84ba"
   }
  },
  "statuses": [

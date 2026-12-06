@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-06T15:33:32.695Z from content/sectors.json and the page sidecars.
+Generated 2026-12-06T16:28:28.200Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 55 pages · 672 steps · 758 commands**
+**9 sectors · 57 pages · 686 steps · 775 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -644,6 +644,24 @@ Reuse what you find and move through the network: hashes, passwords, tunnels, po
   - Evidence
   - References
   - Verification note
+- [Credential Hunting — Windows, Linux, Shares & Captures](`#/p/credential-hunting`) — workflow · 7 steps · 8 commands
+  - Windows artefacts (3 steps)
+  - Linux artefacts (2 steps)
+  - Shared and captured credentials (2 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [Password Managers — Vaults, Browsers & Memory](`#/p/password-managers`) — workflow · 7 steps · 9 commands
+  - Locate and identify (2 steps)
+  - Extract and crack (3 steps)
+  - Use and finish (2 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 
 ## 📚 Reference — `#/g/reference`
 
@@ -706,6 +724,8 @@ Generated lookup material that stays in sync with the commands: tools, packages,
 - NetExec — `#/s/netexec`
 - BloodHound — `#/s/bloodhound`
 - Passwords & Hashes — `#/s/passwords`
+- Credential Hunting — `#/s/credhunt`
+- Password Vault — `#/s/vaults`
 - Linux PrivEsc — `#/s/linux`
 - Windows PrivEsc — `#/s/windows`
 - PrivEsc — `#/s/privesc`

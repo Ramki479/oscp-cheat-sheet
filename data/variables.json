@@ -61,8 +61,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 5,
-   "inCommands": 5
+   "occurrences": 6,
+   "inCommands": 6
   },
   {
    "token": "BASELINE_SIZE",
@@ -145,8 +145,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 15,
-   "inCommands": 15
+   "occurrences": 16,
+   "inCommands": 16
   },
   {
    "token": "DC_HOSTNAME",
@@ -181,8 +181,8 @@
    "kind": "domain",
    "aliases": [],
    "description": "",
-   "occurrences": 221,
-   "inCommands": 215
+   "occurrences": 222,
+   "inCommands": 216
   },
   {
    "token": "DOMAIN_CONTROLLER_IP",
@@ -253,8 +253,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 69,
-   "inCommands": 64
+   "occurrences": 82,
+   "inCommands": 77
   },
   {
    "token": "GPO_NAME",
@@ -289,8 +289,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 34,
-   "inCommands": 34
+   "occurrences": 42,
+   "inCommands": 42
   },
   {
    "token": "HTTP_PORT",
@@ -313,8 +313,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 38,
-   "inCommands": 32
+   "occurrences": 39,
+   "inCommands": 33
   },
   {
    "token": "INTERNAL_IP",
@@ -349,8 +349,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 6,
-   "inCommands": 6
+   "occurrences": 7,
+   "inCommands": 7
   },
   {
    "token": "KEY_FILE",
@@ -437,8 +437,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 191,
-   "inCommands": 187
+   "occurrences": 195,
+   "inCommands": 191
   },
   {
    "token": "PATH",
@@ -549,8 +549,8 @@
     "SHARE"
    ],
    "description": "",
-   "occurrences": 30,
-   "inCommands": 29
+   "occurrences": 32,
+   "inCommands": 31
   },
   {
    "token": "SOCKS_PORT",
@@ -657,8 +657,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 689,
-   "inCommands": 680
+   "occurrences": 693,
+   "inCommands": 684
   },
   {
    "token": "TARGET_PORT",
@@ -757,8 +757,8 @@
     "USER"
    ],
    "description": "",
-   "occurrences": 261,
-   "inCommands": 258
+   "occurrences": 266,
+   "inCommands": 263
   },
   {
    "token": "VENDOR",
@@ -805,8 +805,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 65,
-   "inCommands": 65
+   "occurrences": 67,
+   "inCommands": 67
   }
  ]
 }

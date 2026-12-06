@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-06T15:33:32.695Z",
+ "generatedAt": "2026-12-06T16:28:28.200Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -342,7 +342,8 @@
    "compat": "Checked on Samba 4.24.5. -N is an anonymous/null session, not a guest account.",
    "category": "smb",
    "usedBy": [
-    "SMB — Complete Command Reference"
+    "SMB — Complete Command Reference",
+    "Credential Hunting — Windows, Linux, Shares & Captures"
    ],
    "steps": [
     "smb-04",
@@ -350,7 +351,8 @@
     "smb-10",
     "smb-11",
     "smb-12",
-    "smb-23"
+    "smb-23",
+    "credential-hunting-06"
    ]
   },
   {
@@ -422,7 +424,8 @@
     "Pass the Ticket & Pass the Certificate",
     "Windows Privilege Escalation",
     "Passwords & Hashes — Complete Command Reference",
-    "Tunneling & Pivoting — Complete Command Reference"
+    "Tunneling & Pivoting — Complete Command Reference",
+    "Credential Hunting — Windows, Linux, Shares & Captures"
    ],
    "steps": [
     "smb-07",
@@ -468,7 +471,8 @@
     "windows-privesc-161",
     "passwords-11",
     "tunneling-34",
-    "tunneling-72"
+    "tunneling-72",
+    "credential-hunting-06"
    ]
   },
   {
@@ -734,13 +738,15 @@
    "usedBy": [
     "SSH — Complete Command Reference",
     "Passwords & Hashes — Complete Command Reference",
-    "Cracking Protected Files & Archives"
+    "Cracking Protected Files & Archives",
+    "Password Managers — Vaults, Browsers & Memory"
    ],
    "steps": [
     "ssh-09",
     "passwords-09",
     "passwords-10",
-    "cracking-files-03"
+    "cracking-files-03",
+    "password-managers-04"
    ]
   },
   {
@@ -779,7 +785,8 @@
     "IPMI — Complete Command Reference",
     "Active Directory — Complete Command Reference",
     "Passwords & Hashes — Complete Command Reference",
-    "Cracking Protected Files & Archives"
+    "Cracking Protected Files & Archives",
+    "Password Managers — Vaults, Browsers & Memory"
    ],
    "steps": [
     "ipmi-04",
@@ -791,7 +798,8 @@
     "passwords-07",
     "passwords-08",
     "passwords-10",
-    "cracking-files-04"
+    "cracking-files-04",
+    "password-managers-04"
    ]
   },
   {
@@ -845,7 +853,8 @@
     "Web Proxies — Burp Suite & ZAP",
     "Shells & File Transfer — Complete Command Reference",
     "File Transfer — Serve, Pull & Verify",
-    "Tunneling & Pivoting — Complete Command Reference"
+    "Tunneling & Pivoting — Complete Command Reference",
+    "Credential Hunting — Windows, Linux, Shares & Captures"
    ],
    "steps": [
     "troubleshooting-05",
@@ -968,7 +977,8 @@
     "tunneling-70",
     "tunneling-71",
     "tunneling-73",
-    "tunneling-74"
+    "tunneling-74",
+    "credential-hunting-04"
    ]
   },
   {
@@ -1297,11 +1307,13 @@
    "category": "transfer",
    "usedBy": [
     "SSH — Complete Command Reference",
-    "Login Brute Forcing — Hydra & Medusa"
+    "Login Brute Forcing — Hydra & Medusa",
+    "Credential Hunting — Windows, Linux, Shares & Captures"
    ],
    "steps": [
     "ssh-04",
-    "login-bruteforce-06"
+    "login-bruteforce-06",
+    "credential-hunting-04"
    ]
   },
   {
@@ -1525,7 +1537,9 @@
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "Pass the Ticket & Pass the Certificate",
     "Linux Privilege Escalation — Complete Command Reference",
-    "Tunneling & Pivoting — Complete Command Reference"
+    "Tunneling & Pivoting — Complete Command Reference",
+    "Credential Hunting — Windows, Linux, Shares & Captures",
+    "Password Managers — Vaults, Browsers & Memory"
    ],
    "steps": [
     "smtp-08",
@@ -1552,7 +1566,11 @@
     "linux-privesc-02",
     "linux-privesc-08",
     "linux-privesc-20",
-    "tunneling-67"
+    "tunneling-67",
+    "credential-hunting-05",
+    "password-managers-03",
+    "password-managers-05",
+    "password-managers-06"
    ]
   },
   {
@@ -1838,14 +1856,16 @@
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "Pass the Ticket & Pass the Certificate",
     "Windows Privilege Escalation",
-    "Passwords & Hashes — Complete Command Reference"
+    "Passwords & Hashes — Complete Command Reference",
+    "Credential Hunting — Windows, Linux, Shares & Captures"
    ],
    "steps": [
     "bleeding-edge-23",
     "pass-the-ticket-01",
     "pass-the-ticket-03",
     "windows-privesc-159",
-    "passwords-15"
+    "passwords-15",
+    "credential-hunting-03"
    ]
   },
   {
@@ -1962,7 +1982,8 @@
     "File Transfer — Serve, Pull & Verify",
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
-    "Windows Privilege Escalation"
+    "Windows Privilege Escalation",
+    "Credential Hunting — Windows, Linux, Shares & Captures"
    ],
    "steps": [
     "rdp-06",
@@ -1975,7 +1996,8 @@
     "windows-privesc-03",
     "windows-privesc-150",
     "windows-privesc-155",
-    "windows-privesc-167"
+    "windows-privesc-167",
+    "credential-hunting-04"
    ]
   },
   {
@@ -2140,12 +2162,14 @@
    "compat": "Stores credentials in the user profile; /list shows them, /delete:target removes them.",
    "category": "windows",
    "usedBy": [
-    "Windows Privilege Escalation"
+    "Windows Privilege Escalation",
+    "Credential Hunting — Windows, Linux, Shares & Captures"
    ],
    "steps": [
     "windows-privesc-11",
     "windows-privesc-107",
-    "windows-privesc-167"
+    "windows-privesc-167",
+    "credential-hunting-03"
    ]
   },
   {
@@ -2279,10 +2303,12 @@
    "compat": "Use -w to capture and read it back with -r; filtering on the interface you actually route through (tun0) avoids empty captures.",
    "category": "enumeration",
    "usedBy": [
-    "Troubleshooting — Complete Command Reference"
+    "Troubleshooting — Complete Command Reference",
+    "Credential Hunting — Windows, Linux, Shares & Captures"
    ],
    "steps": [
-    "troubleshooting-06"
+    "troubleshooting-06",
+    "credential-hunting-07"
    ]
   },
   {
@@ -2873,10 +2899,12 @@
    "compat": "DPAPI decryption is tied to the user context that can read the master key.",
    "category": "creds",
    "usedBy": [
-    "Windows Privilege Escalation"
+    "Windows Privilege Escalation",
+    "Credential Hunting — Windows, Linux, Shares & Captures"
    ],
    "steps": [
-    "windows-privesc-114"
+    "windows-privesc-114",
+    "credential-hunting-03"
    ]
   },
   {

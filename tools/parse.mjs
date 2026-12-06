@@ -106,7 +106,7 @@ const SERVICES = [
   ["bruteforce", "Login Brute Force"], ["proxy", "Web Proxy"], ["metasploit", "Metasploit"],
   ["osint", "OSINT"], ["vulnscan", "Vulnerability Scan"], ["transfer", "File Transfer"],
   ["impacket", "Impacket"], ["netexec", "NetExec"], ["bloodhound", "BloodHound"],
-  ["passwords", "Passwords & Hashes"], ["linux", "Linux PrivEsc"],
+  ["passwords", "Passwords & Hashes"], ["credhunt", "Credential Hunting"], ["vaults", "Password Vault"], ["linux", "Linux PrivEsc"],
   ["windows", "Windows PrivEsc"], ["privesc", "PrivEsc"],
   ["shells", "Shells"], ["transfer", "File Transfer"], ["pivoting", "Pivoting"],
   ["exploitation", "Exploitation"], ["fuzzing", "Content Discovery"],
@@ -342,6 +342,7 @@ const SINGLE_SERVICE = {
   "login-bruteforce": "bruteforce", "web-proxies": "proxy", metasploit: "metasploit",
   "osint-recon": "osint", "vulnerability-assessment": "vulnscan", "file-transfer": "transfer",
   "pass-the-ticket": "kerberos", "cracking-files": "passwords",
+  "credential-hunting": "credhunt", "password-managers": "vaults",
   bloodhound: "bloodhound", passwords: "passwords", "linux-privesc": "linux",
   "windows-privesc": "windows", shells: "shells", tunneling: "pivoting",
   "exploit-research": "exploitation", "directory-vhost": "http", "machine-notes": "notes"
