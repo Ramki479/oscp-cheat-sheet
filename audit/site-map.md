@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-06T15:25:48.824Z from content/sectors.json and the page sidecars.
+Generated 2026-12-06T15:33:32.695Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 53 pages · 659 steps · 741 commands**
+**9 sectors · 55 pages · 672 steps · 758 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -558,6 +558,15 @@ Domain enumeration, BloodHound, delegation, ACLs and the paths that lead from a 
   - Evidence to preserve
   - References
   - Verification note
+- [Pass the Ticket & Pass the Certificate](`#/p/pass-the-ticket`) — ad · 7 steps · 11 commands
+  - Collect tickets and keys (2 steps)
+  - Inject and use (3 steps)
+  - Prove access and clean up (2 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 
 ## 🔺 Privilege Escalation — `#/g/privesc`
 
@@ -626,6 +635,15 @@ Reuse what you find and move through the network: hashes, passwords, tunnels, po
   - Troubleshooting
   - Cleanup and Rollback (1 steps)
   - Quick Reference Table
+- [Cracking Protected Files & Archives](`#/p/cracking-files`) — workflow · 6 steps · 6 commands
+  - Find and identify (2 steps)
+  - Crack offline (2 steps)
+  - Use the result (2 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 
 ## 📚 Reference — `#/g/reference`
 

@@ -1,0 +1,10 @@
+{
+  "slug": "cracking-files",
+  "title": "Cracking Protected Files & Archives",
+  "sector": "tradecraft",
+  "order": 30,
+  "icon": "🗄️",
+  "kind": "workflow",
+  "tags": ["passwords"],
+  "reviewed": "2026-12-06"
+}

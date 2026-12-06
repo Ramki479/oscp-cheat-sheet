@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-06T15:25:48.824Z",
- "pageCount": 53,
+ "generatedAt": "2026-12-06T15:33:32.695Z",
+ "pageCount": 55,
  "sectorCount": 9,
  "sectors": [
   {
@@ -59,9 +59,9 @@
    "icon": "🏰",
    "order": 60,
    "description": "Domain enumeration, BloodHound, delegation, ACLs and the paths that lead from a user account to Domain Admin.",
-   "pageCount": 4,
-   "stepCount": 87,
-   "commandCount": 93
+   "pageCount": 5,
+   "stepCount": 94,
+   "commandCount": 104
   },
   {
    "id": "privesc",
@@ -79,9 +79,9 @@
    "icon": "🚇",
    "order": 80,
    "description": "Reuse what you find and move through the network: hashes, passwords, tunnels, port forwards and SOCKS.",
-   "pageCount": 2,
-   "stepCount": 90,
-   "commandCount": 112
+   "pageCount": 3,
+   "stepCount": 96,
+   "commandCount": 118
   },
   {
    "id": "reference",
@@ -95,10 +95,10 @@
   }
  ],
  "source": {
-  "pages": 52,
-  "steps": 659,
-  "commands": 741,
-  "rawBytes": 826925,
+  "pages": 54,
+  "steps": 672,
+  "commands": 758,
+  "rawBytes": 845044,
   "checksums": {
    "attack-workflow.html": "bd2c7e63cf9bf827",
    "exam-rules.html": "49c63bc77f4a5741",
@@ -148,10 +148,12 @@
    "bloodhound.html": "69c019b145cabbb4",
    "bleeding-edge.html": "c145a7c74f45b3ae",
    "post-exploitation.html": "6b59ccafd5c6dac4",
+   "pass-the-ticket.md": "c66bf6b5ffbf1bd2",
    "linux-privesc.html": "40b1469a2d7bd3a0",
    "windows-privesc.html": "459b611df2e5ba26",
    "passwords.html": "2d82a11bae0c6a6b",
-   "tunneling.html": "ecf2e3e81816fc37"
+   "tunneling.html": "ecf2e3e81816fc37",
+   "cracking-files.md": "a0adb750c5690ac5"
   }
  },
  "statuses": [

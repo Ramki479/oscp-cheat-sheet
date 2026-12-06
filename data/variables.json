@@ -1,6 +1,18 @@
 {
  "variables": [
   {
+   "token": "AES256_KEY",
+   "label": "AES256 Kerberos key",
+   "group": "credentials",
+   "example": "b21c99fc068e3ab2ca789bccbef67de43791fd911c6e15ead25641a8fda3fe60",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "description": "",
+   "occurrences": 1,
+   "inCommands": 1
+  },
+  {
    "token": "APP",
    "label": "Application directory",
    "group": "paths",
@@ -97,8 +109,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 2,
-   "inCommands": 2
+   "occurrences": 3,
+   "inCommands": 3
   },
   {
    "token": "COMMUNITY",
@@ -145,8 +157,8 @@
    "kind": "host",
    "aliases": [],
    "description": "",
-   "occurrences": 11,
-   "inCommands": 11
+   "occurrences": 19,
+   "inCommands": 19
   },
   {
    "token": "DEFAULT_VHOST_SIZE",
@@ -169,8 +181,8 @@
    "kind": "domain",
    "aliases": [],
    "description": "",
-   "occurrences": 203,
-   "inCommands": 197
+   "occurrences": 221,
+   "inCommands": 215
   },
   {
    "token": "DOMAIN_CONTROLLER_IP",
@@ -181,8 +193,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 83,
-   "inCommands": 81
+   "occurrences": 87,
+   "inCommands": 85
   },
   {
    "token": "DOMAIN_PART1",
@@ -241,8 +253,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 53,
-   "inCommands": 48
+   "occurrences": 69,
+   "inCommands": 64
   },
   {
    "token": "GPO_NAME",
@@ -277,8 +289,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 16,
-   "inCommands": 16
+   "occurrences": 34,
+   "inCommands": 34
   },
   {
    "token": "HTTP_PORT",
@@ -349,8 +361,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 10,
-   "inCommands": 8
+   "occurrences": 11,
+   "inCommands": 9
   },
   {
    "token": "LOCAL_PORT",
@@ -389,8 +401,8 @@
     "HASH"
    ],
    "description": "",
-   "occurrences": 24,
-   "inCommands": 20
+   "occurrences": 26,
+   "inCommands": 22
   },
   {
    "token": "OUTPUT_DIR",
@@ -425,8 +437,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 187,
-   "inCommands": 183
+   "occurrences": 191,
+   "inCommands": 187
   },
   {
    "token": "PATH",
@@ -437,8 +449,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 115,
-   "inCommands": 115
+   "occurrences": 116,
+   "inCommands": 116
   },
   {
    "token": "PIVOT_IP",
@@ -645,8 +657,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 688,
-   "inCommands": 679
+   "occurrences": 689,
+   "inCommands": 680
   },
   {
    "token": "TARGET_PORT",
@@ -695,8 +707,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 3,
-   "inCommands": 3
+   "occurrences": 4,
+   "inCommands": 4
   },
   {
    "token": "TLD",
@@ -745,8 +757,8 @@
     "USER"
    ],
    "description": "",
-   "occurrences": 245,
-   "inCommands": 242
+   "occurrences": 261,
+   "inCommands": 258
   },
   {
    "token": "VENDOR",
@@ -793,8 +805,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 59,
-   "inCommands": 59
+   "occurrences": 65,
+   "inCommands": 65
   }
  ]
 }

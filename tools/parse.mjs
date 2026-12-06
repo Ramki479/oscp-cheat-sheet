@@ -341,6 +341,7 @@ const SINGLE_SERVICE = {
   "file-upload": "upload", idor: "idor", xxe: "xxe", "common-apps": "apps", "verb-tampering": "bypass",
   "login-bruteforce": "bruteforce", "web-proxies": "proxy", metasploit: "metasploit",
   "osint-recon": "osint", "vulnerability-assessment": "vulnscan", "file-transfer": "transfer",
+  "pass-the-ticket": "kerberos", "cracking-files": "passwords",
   bloodhound: "bloodhound", passwords: "passwords", "linux-privesc": "linux",
   "windows-privesc": "windows", shells: "shells", tunneling: "pivoting",
   "exploit-research": "exploitation", "directory-vhost": "http", "machine-notes": "notes"
@@ -789,6 +790,7 @@ const VAR_META = {
   CA_NAME: { label: "CA name", group: "other", example: "corp-CA" },
   CA_HOSTNAME: { label: "CA hostname", group: "other", example: "ca01" },
   ASREP_KEY: { label: "AS-REP encryption key", group: "credentials", sensitive: true, example: "70f805f9c91ca91836b670447facb099b4b2b7cd5b762386b3369aa16d912275" },
+  AES256_KEY: { label: "AES256 Kerberos key", group: "credentials", sensitive: true, example: "b21c99fc068e3ab2ca789bccbef67de43791fd911c6e15ead25641a8fda3fe60" },
   TEMPLATE: { label: "Certificate template", group: "other", example: "UserAuthentication" },
   EDB_ID: { label: "Exploit-DB ID", group: "other", example: "50383" },
   KEYWORD: { label: "Keyword", group: "other", example: "password" },

@@ -27,7 +27,7 @@ const PROTOCOLS = [
   "pop3", "imap", "snmp", "mssql", "mysql", "postgres", "oracle", "nfs", "ipmi",
   "winrm", "rsync", "rservices", "vnc", "x11", "sqli", "xss", "lfi", "cmdi",
   "upload", "idor", "xxe", "apps", "bypass", "bruteforce", "proxy", "metasploit",
-  "osint", "vulnscan", "transfer",
+  "osint", "vulnscan", "transfer", "passwords",
   "ldap", "tcp", "udp", "icmp"
 ];
 const PROTOCOL_SET = new Set(PROTOCOLS);
@@ -49,6 +49,7 @@ const PHASE_BY_SLUG = {
   metasploit: "Exploitation",
   "osint-recon": "Recon", "vulnerability-assessment": "Recon",
   "file-transfer": "Shells & transfer",
+  "pass-the-ticket": "Lateral movement", "cracking-files": "Credential access",
   bloodhound: "Enumeration", "directory-vhost": "Enumeration", ssh: "Enumeration",
   passwords: "Credential access", "linux-privesc": "Privilege escalation",
   "windows-privesc": "Privilege escalation", shells: "Shells & transfer",

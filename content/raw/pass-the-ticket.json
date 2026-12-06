@@ -1,0 +1,10 @@
+{
+  "slug": "pass-the-ticket",
+  "title": "Pass the Ticket & Pass the Certificate",
+  "sector": "ad",
+  "order": 50,
+  "icon": "🎟️",
+  "kind": "ad",
+  "tags": ["kerberos"],
+  "reviewed": "2026-12-06"
+}

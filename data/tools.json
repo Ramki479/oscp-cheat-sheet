@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-06T15:25:48.824Z",
+ "generatedAt": "2026-12-06T15:33:32.695Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -419,6 +419,7 @@
     "BloodHound — Collection and Path Analysis",
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "Post-Exploitation & Lateral Movement — NetExec and Impacket",
+    "Pass the Ticket & Pass the Certificate",
     "Windows Privilege Escalation",
     "Passwords & Hashes — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
@@ -461,6 +462,8 @@
     "post-exploitation-10",
     "post-exploitation-11",
     "post-exploitation-12",
+    "pass-the-ticket-04",
+    "pass-the-ticket-06",
     "windows-privesc-160",
     "windows-privesc-161",
     "passwords-11",
@@ -528,6 +531,7 @@
     "BloodHound — Collection and Path Analysis",
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "Post-Exploitation & Lateral Movement — NetExec and Impacket",
+    "Pass the Ticket & Pass the Certificate",
     "Windows Privilege Escalation"
    ],
    "steps": [
@@ -559,6 +563,9 @@
     "post-exploitation-17",
     "post-exploitation-18",
     "post-exploitation-19",
+    "pass-the-ticket-02",
+    "pass-the-ticket-04",
+    "pass-the-ticket-06",
     "windows-privesc-131",
     "windows-privesc-148",
     "windows-privesc-153",
@@ -640,11 +647,13 @@
    "category": "ad",
    "usedBy": [
     "Active Directory — Complete Command Reference",
+    "Pass the Ticket & Pass the Certificate",
     "Windows Privilege Escalation"
    ],
    "steps": [
     "active-directory-19",
     "active-directory-20",
+    "pass-the-ticket-05",
     "windows-privesc-157"
    ]
   },
@@ -724,12 +733,14 @@
    "category": "creds",
    "usedBy": [
     "SSH — Complete Command Reference",
-    "Passwords & Hashes — Complete Command Reference"
+    "Passwords & Hashes — Complete Command Reference",
+    "Cracking Protected Files & Archives"
    ],
    "steps": [
     "ssh-09",
     "passwords-09",
-    "passwords-10"
+    "passwords-10",
+    "cracking-files-03"
    ]
   },
   {
@@ -746,10 +757,12 @@
    "compat": "Also shipped as ssh2john.py in /usr/share/john on some builds; output feeds john directly.",
    "category": "creds",
    "usedBy": [
-    "SSH — Complete Command Reference"
+    "SSH — Complete Command Reference",
+    "Cracking Protected Files & Archives"
    ],
    "steps": [
-    "ssh-09"
+    "ssh-09",
+    "cracking-files-02"
    ]
   },
   {
@@ -765,7 +778,8 @@
    "usedBy": [
     "IPMI — Complete Command Reference",
     "Active Directory — Complete Command Reference",
-    "Passwords & Hashes — Complete Command Reference"
+    "Passwords & Hashes — Complete Command Reference",
+    "Cracking Protected Files & Archives"
    ],
    "steps": [
     "ipmi-04",
@@ -776,7 +790,8 @@
     "passwords-06",
     "passwords-07",
     "passwords-08",
-    "passwords-10"
+    "passwords-10",
+    "cracking-files-04"
    ]
   },
   {
@@ -1206,7 +1221,8 @@
     "NFS — Complete Command Reference",
     "POP3 & IMAP — Complete Command Reference",
     "Rsync — Complete Command Reference",
-    "Tunneling & Pivoting — Complete Command Reference"
+    "Tunneling & Pivoting — Complete Command Reference",
+    "Cracking Protected Files & Archives"
    ],
    "steps": [
     "ssh-02",
@@ -1224,7 +1240,9 @@
     "tunneling-19",
     "tunneling-39",
     "tunneling-71",
-    "tunneling-74"
+    "tunneling-74",
+    "cracking-files-04",
+    "cracking-files-05"
    ]
   },
   {
@@ -1239,13 +1257,15 @@
    "category": "transfer",
    "usedBy": [
     "SSH — Complete Command Reference",
-    "Rsync — Complete Command Reference"
+    "Rsync — Complete Command Reference",
+    "Cracking Protected Files & Archives"
    ],
    "steps": [
     "ssh-05",
     "ssh-06",
     "ssh-08",
-    "rsync-06"
+    "rsync-06",
+    "cracking-files-05"
    ]
   },
   {
@@ -1503,6 +1523,7 @@
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
+    "Pass the Ticket & Pass the Certificate",
     "Linux Privilege Escalation — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
@@ -1527,6 +1548,7 @@
     "bleeding-edge-11",
     "bleeding-edge-14",
     "bleeding-edge-16",
+    "pass-the-ticket-05",
     "linux-privesc-02",
     "linux-privesc-08",
     "linux-privesc-20",
@@ -1788,10 +1810,16 @@
    "category": "windows",
    "usedBy": [
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
+    "Pass the Ticket & Pass the Certificate",
     "Windows Privilege Escalation"
    ],
    "steps": [
     "bleeding-edge-22",
+    "pass-the-ticket-01",
+    "pass-the-ticket-02",
+    "pass-the-ticket-03",
+    "pass-the-ticket-05",
+    "pass-the-ticket-07",
     "windows-privesc-153",
     "windows-privesc-154"
    ]
@@ -1808,11 +1836,14 @@
    "category": "windows",
    "usedBy": [
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
+    "Pass the Ticket & Pass the Certificate",
     "Windows Privilege Escalation",
     "Passwords & Hashes — Complete Command Reference"
    ],
    "steps": [
     "bleeding-edge-23",
+    "pass-the-ticket-01",
+    "pass-the-ticket-03",
     "windows-privesc-159",
     "passwords-15"
    ]
@@ -2145,11 +2176,17 @@
    "compat": "Shows the current logon session's tickets; purge with klist purge (not /purge).",
    "category": "windows",
    "usedBy": [
-    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam"
+    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
+    "Pass the Ticket & Pass the Certificate"
    ],
    "steps": [
     "bleeding-edge-17",
-    "bleeding-edge-23"
+    "bleeding-edge-23",
+    "pass-the-ticket-01",
+    "pass-the-ticket-02",
+    "pass-the-ticket-03",
+    "pass-the-ticket-04",
+    "pass-the-ticket-07"
    ]
   },
   {
