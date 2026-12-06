@@ -1,7 +1,7 @@
 /* Offline cache: app shell + generated command data. */
 /* Bump VERSION whenever data/*.json or the shell changes, so returning visitors drop the
    old cache. `npm run check:cache` fails CI when a rebuilt dataset ships a stale name. */
-const VERSION = "oscp-cheat-v29";
+const VERSION = "oscp-cheat-v30";
 const CACHE = VERSION;
 const SHELL = [
   "./",

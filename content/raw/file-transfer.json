@@ -1,0 +1,10 @@
+{
+  "slug": "file-transfer",
+  "title": "File Transfer — Serve, Pull & Verify",
+  "sector": "exploitation",
+  "order": 40,
+  "icon": "📦",
+  "kind": "workflow",
+  "tags": ["transfer"],
+  "reviewed": "2026-12-06"
+}

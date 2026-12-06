@@ -1,0 +1,10 @@
+{
+  "slug": "osint-recon",
+  "title": "OSINT & External Footprinting",
+  "sector": "recon",
+  "order": 30,
+  "icon": "🌐",
+  "kind": "workflow",
+  "tags": ["osint"],
+  "reviewed": "2026-12-06"
+}

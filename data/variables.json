@@ -37,8 +37,8 @@
     "KALI_IP"
    ],
    "description": "",
-   "occurrences": 83,
-   "inCommands": 77
+   "occurrences": 98,
+   "inCommands": 92
   },
   {
    "token": "BASE64_BLOB",
@@ -73,8 +73,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 6,
-   "inCommands": 6
+   "occurrences": 34,
+   "inCommands": 31
   },
   {
    "token": "CA_HOSTNAME",
@@ -169,8 +169,8 @@
    "kind": "domain",
    "aliases": [],
    "description": "",
-   "occurrences": 179,
-   "inCommands": 174
+   "occurrences": 203,
+   "inCommands": 197
   },
   {
    "token": "DOMAIN_CONTROLLER_IP",
@@ -229,8 +229,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 1,
-   "inCommands": 1
+   "occurrences": 2,
+   "inCommands": 2
   },
   {
    "token": "FILE",
@@ -363,8 +363,8 @@
     "LPORT"
    ],
    "description": "",
-   "occurrences": 158,
-   "inCommands": 141
+   "occurrences": 173,
+   "inCommands": 156
   },
   {
    "token": "NEW_PASSWORD",
@@ -413,8 +413,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 39,
-   "inCommands": 35
+   "occurrences": 44,
+   "inCommands": 40
   },
   {
    "token": "PASSWORD",
@@ -425,8 +425,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 183,
-   "inCommands": 179
+   "occurrences": 187,
+   "inCommands": 183
   },
   {
    "token": "PATH",
@@ -437,8 +437,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 112,
-   "inCommands": 112
+   "occurrences": 115,
+   "inCommands": 115
   },
   {
    "token": "PIVOT_IP",
@@ -645,8 +645,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 682,
-   "inCommands": 673
+   "occurrences": 688,
+   "inCommands": 679
   },
   {
    "token": "TARGET_PORT",
@@ -659,8 +659,8 @@
     "PORT"
    ],
    "description": "",
-   "occurrences": 66,
-   "inCommands": 62
+   "occurrences": 67,
+   "inCommands": 63
   },
   {
    "token": "TARGET_USER",
@@ -745,8 +745,8 @@
     "USER"
    ],
    "description": "",
-   "occurrences": 242,
-   "inCommands": 239
+   "occurrences": 245,
+   "inCommands": 242
   },
   {
    "token": "VENDOR",
@@ -769,8 +769,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 3,
-   "inCommands": 2
+   "occurrences": 4,
+   "inCommands": 3
   },
   {
    "token": "WHAT",

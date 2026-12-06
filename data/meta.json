@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-05T16:49:51.818Z",
- "pageCount": 50,
+ "generatedAt": "2026-12-06T15:25:48.824Z",
+ "pageCount": 53,
  "sectorCount": 9,
  "sectors": [
   {
@@ -19,9 +19,9 @@
    "icon": "🔍",
    "order": 20,
    "description": "Find the target, map the surface and turn a list of open ports into a short list of things worth attacking.",
-   "pageCount": 2,
-   "stepCount": 43,
-   "commandCount": 42
+   "pageCount": 4,
+   "stepCount": 57,
+   "commandCount": 57
   },
   {
    "id": "network",
@@ -49,9 +49,9 @@
    "icon": "💥",
    "order": 50,
    "description": "Turn a vulnerability into a shell: research, frameworks, payloads and getting files onto the target.",
-   "pageCount": 3,
-   "stepCount": 36,
-   "commandCount": 40
+   "pageCount": 4,
+   "stepCount": 43,
+   "commandCount": 48
   },
   {
    "id": "ad",
@@ -95,10 +95,10 @@
   }
  ],
  "source": {
-  "pages": 49,
-  "steps": 638,
-  "commands": 718,
-  "rawBytes": 797472,
+  "pages": 52,
+  "steps": 659,
+  "commands": 741,
+  "rawBytes": 826925,
   "checksums": {
    "attack-workflow.html": "bd2c7e63cf9bf827",
    "exam-rules.html": "49c63bc77f4a5741",
@@ -108,6 +108,8 @@
    "troubleshooting.html": "0383d0017451184e",
    "nmap.html": "caf664deab041491",
    "directory-vhost.html": "386c957e6c4414eb",
+   "osint-recon.md": "fbb6d35d79367717",
+   "vulnerability-assessment.md": "036d3f122cbe860c",
    "ftp.html": "b35f69cf34523fb2",
    "ssh.html": "50effbf7b6f40d1d",
    "smb.html": "3f145c2e409258b1",
@@ -141,6 +143,7 @@
    "exploit-research.html": "256514b7d7457ba7",
    "shells.html": "e27f88621ec1374a",
    "metasploit.md": "1c35b370b87974e3",
+   "file-transfer.md": "7b5acf8a1c50daa0",
    "active-directory.html": "49ede3bb088db36d",
    "bloodhound.html": "69c019b145cabbb4",
    "bleeding-edge.html": "c145a7c74f45b3ae",

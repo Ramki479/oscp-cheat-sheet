@@ -6,13 +6,13 @@ rendered for your host. No Notion links are kept in the generated site.
 
 - **No backend, no database, no auth, no runtime CDN.**
 <!-- STATS:START -->
-**9 sectors · 50 pages (49 source + 1 generated) · 638 steps · 718 command blocks · 65 variables · 142 tools.**
+**9 sectors · 53 pages (52 source + 1 generated) · 659 steps · 741 command blocks · 65 variables · 142 tools.**
 
 - **🧭 Start & Method** — 6 pages, 23 steps
-- **🔍 Recon & Enumeration** — 2 pages, 43 steps
+- **🔍 Recon & Enumeration** — 4 pages, 57 steps
 - **📡 Network Services** — 18 pages, 157 steps
 - **🕸️ Web Attacks** — 12 pages, 93 steps
-- **💥 Exploitation & Payloads** — 3 pages, 36 steps
+- **💥 Exploitation & Payloads** — 4 pages, 43 steps
 - **🏰 Active Directory** — 4 pages, 87 steps
 - **🔺 Privilege Escalation** — 2 pages, 109 steps
 - **🚇 Credentials & Pivoting** — 2 pages, 90 steps

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-05T16:49:51.818Z",
+ "generatedAt": "2026-12-06T15:25:48.824Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -66,6 +66,7 @@
    "usedBy": [
     "Troubleshooting — Complete Command Reference",
     "Nmap — Complete Command Reference",
+    "Vulnerability Assessment — Nessus & OpenVAS",
     "FTP — Complete Command Reference",
     "SSH — Complete Command Reference",
     "SMB — Complete Command Reference",
@@ -109,6 +110,7 @@
     "nmap-19",
     "nmap-21",
     "nmap-23",
+    "vulnerability-assessment-05",
     "ftp-01",
     "ftp-02",
     "ssh-01",
@@ -164,6 +166,7 @@
    "usedBy": [
     "Troubleshooting — Complete Command Reference",
     "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
+    "OSINT & External Footprinting",
     "DNS — Complete Command Reference",
     "SMTP — Complete Command Reference",
     "Active Directory — Complete Command Reference"
@@ -171,6 +174,8 @@
    "steps": [
     "troubleshooting-02",
     "directory-vhost-15",
+    "osint-recon-01",
+    "osint-recon-07",
     "dns-02",
     "dns-03",
     "dns-04",
@@ -518,6 +523,7 @@
     "Databases — MySQL, MSSQL & PostgreSQL",
     "RDP — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
+    "File Transfer — Serve, Pull & Verify",
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
@@ -529,6 +535,7 @@
     "databases-06",
     "rdp-08",
     "shells-05",
+    "file-transfer-05",
     "active-directory-08",
     "active-directory-09",
     "active-directory-15",
@@ -802,6 +809,8 @@
    "usedBy": [
     "Troubleshooting — Complete Command Reference",
     "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
+    "OSINT & External Footprinting",
+    "Vulnerability Assessment — Nessus & OpenVAS",
     "FTP — Complete Command Reference",
     "WinRM — Complete Command Reference",
     "Debug Ports — Node Inspector & Friends",
@@ -820,6 +829,7 @@
     "Login Brute Forcing — Hydra & Medusa",
     "Web Proxies — Burp Suite & ZAP",
     "Shells & File Transfer — Complete Command Reference",
+    "File Transfer — Serve, Pull & Verify",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
@@ -828,6 +838,13 @@
     "directory-vhost-12",
     "directory-vhost-15",
     "directory-vhost-16",
+    "osint-recon-02",
+    "osint-recon-04",
+    "osint-recon-06",
+    "vulnerability-assessment-02",
+    "vulnerability-assessment-04",
+    "vulnerability-assessment-05",
+    "vulnerability-assessment-07",
     "ftp-02",
     "winrm-01",
     "debug-ports-02",
@@ -911,6 +928,8 @@
     "web-proxies-06",
     "web-proxies-07",
     "shells-08",
+    "file-transfer-01",
+    "file-transfer-04",
     "tunneling-01",
     "tunneling-02",
     "tunneling-03",
@@ -951,12 +970,14 @@
     "FTP — Complete Command Reference",
     "Command Injection — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
+    "File Transfer — Serve, Pull & Verify",
     "Linux Privilege Escalation — Complete Command Reference"
    ],
    "steps": [
     "ftp-07",
     "command-injection-05",
     "shells-07",
+    "file-transfer-04",
     "linux-privesc-20"
    ]
   },
@@ -1156,6 +1177,7 @@
     "POP3 & IMAP — Complete Command Reference",
     "HTTP & HTTPS — Complete Command Reference",
     "Web Proxies — Burp Suite & ZAP",
+    "File Transfer — Serve, Pull & Verify",
     "Linux Privilege Escalation — Complete Command Reference"
    ],
    "steps": [
@@ -1163,6 +1185,8 @@
     "pop3-imap-07",
     "http-06",
     "web-proxies-02",
+    "file-transfer-02",
+    "file-transfer-06",
     "linux-privesc-12",
     "linux-privesc-13"
    ]
@@ -1331,6 +1355,7 @@
     "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Exploit Research & Payload Handling — Complete Command Reference",
     "Shells & File Transfer — Complete Command Reference",
+    "File Transfer — Serve, Pull & Verify",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
@@ -1354,6 +1379,7 @@
     "exploit-research-10",
     "exploit-research-12",
     "shells-06",
+    "file-transfer-01",
     "tunneling-42",
     "tunneling-43",
     "tunneling-44",
@@ -1473,6 +1499,7 @@
     "Command Injection — Complete Command Reference",
     "XXE — XML External Entity Injection",
     "Shells & File Transfer — Complete Command Reference",
+    "File Transfer — Serve, Pull & Verify",
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
@@ -1488,6 +1515,9 @@
     "xxe-04",
     "shells-01",
     "shells-04",
+    "file-transfer-01",
+    "file-transfer-02",
+    "file-transfer-04",
     "active-directory-26",
     "bloodhound-04",
     "bleeding-edge-02",
@@ -1898,6 +1928,7 @@
    "usedBy": [
     "RDP — Complete Command Reference",
     "WinRM — Complete Command Reference",
+    "File Transfer — Serve, Pull & Verify",
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
     "Windows Privilege Escalation"
@@ -1905,6 +1936,7 @@
    "steps": [
     "rdp-06",
     "winrm-06",
+    "file-transfer-05",
     "active-directory-15",
     "bloodhound-08",
     "bloodhound-09",
@@ -2134,9 +2166,11 @@
    "compat": "Execution policy and AMSI block many one-liners; -EncodedCommand is the usual workaround and is heavily logged.",
    "category": "windows",
    "usedBy": [
+    "File Transfer — Serve, Pull & Verify",
     "Windows Privilege Escalation"
    ],
    "steps": [
+    "file-transfer-03",
     "windows-privesc-18",
     "windows-privesc-103"
    ]
@@ -2631,6 +2665,7 @@
    "category": "transfer",
    "usedBy": [
     "Troubleshooting — Complete Command Reference",
+    "Vulnerability Assessment — Nessus & OpenVAS",
     "Debug Ports — Node Inspector & Friends",
     "Web Proxies — Burp Suite & ZAP",
     "Linux Privilege Escalation — Complete Command Reference",
@@ -2638,6 +2673,7 @@
    ],
    "steps": [
     "troubleshooting-04",
+    "vulnerability-assessment-02",
     "debug-ports-01",
     "web-proxies-01",
     "web-proxies-07",

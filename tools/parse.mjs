@@ -104,6 +104,7 @@ const SERVICES = [
   ["sqli", "SQL Injection"], ["xss", "XSS"], ["lfi", "File Inclusion"], ["cmdi", "Command Injection"],
   ["upload", "File Upload"], ["idor", "IDOR"], ["xxe", "XXE"], ["apps", "Common Apps"], ["bypass", "Filter Bypass"],
   ["bruteforce", "Login Brute Force"], ["proxy", "Web Proxy"], ["metasploit", "Metasploit"],
+  ["osint", "OSINT"], ["vulnscan", "Vulnerability Scan"], ["transfer", "File Transfer"],
   ["impacket", "Impacket"], ["netexec", "NetExec"], ["bloodhound", "BloodHound"],
   ["passwords", "Passwords & Hashes"], ["linux", "Linux PrivEsc"],
   ["windows", "Windows PrivEsc"], ["privesc", "PrivEsc"],
@@ -339,6 +340,7 @@ const SINGLE_SERVICE = {
   "sql-injection": "sqli", xss: "xss", "file-inclusion": "lfi", "command-injection": "cmdi",
   "file-upload": "upload", idor: "idor", xxe: "xxe", "common-apps": "apps", "verb-tampering": "bypass",
   "login-bruteforce": "bruteforce", "web-proxies": "proxy", metasploit: "metasploit",
+  "osint-recon": "osint", "vulnerability-assessment": "vulnscan", "file-transfer": "transfer",
   bloodhound: "bloodhound", passwords: "passwords", "linux-privesc": "linux",
   "windows-privesc": "windows", shells: "shells", tunneling: "pivoting",
   "exploit-research": "exploitation", "directory-vhost": "http", "machine-notes": "notes"

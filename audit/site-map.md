@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-05T16:49:51.818Z from content/sectors.json and the page sidecars.
+Generated 2026-12-06T15:25:48.824Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 50 pages · 638 steps · 718 commands**
+**9 sectors · 53 pages · 659 steps · 741 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -116,6 +116,22 @@ Find the target, map the surface and turn a list of open ports into a short list
   - Decision tree
   - Troubleshooting
   - Evidence to preserve
+  - References
+  - Verification note
+- [OSINT & External Footprinting](`#/p/osint-recon`) — workflow · 7 steps · 7 commands
+  - Collect passively (3 steps)
+  - Expand the footprint (4 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [Vulnerability Assessment — Nessus & OpenVAS](`#/p/vulnerability-assessment`) — workflow · 7 steps · 8 commands
+  - Prepare the scan (3 steps)
+  - Run and read (4 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
   - References
   - Verification note
 
@@ -482,6 +498,15 @@ Turn a vulnerability into a shell: research, frameworks, payloads and getting fi
   - Evidence
   - References
   - Verification note
+- [File Transfer — Serve, Pull & Verify](`#/p/file-transfer`) — workflow · 7 steps · 8 commands
+  - Choose the channel (2 steps)
+  - Pull from the target (3 steps)
+  - Protect and finish (2 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 
 ## 🏰 Active Directory — `#/g/ad`
 
@@ -656,6 +681,9 @@ Generated lookup material that stays in sync with the commands: tools, packages,
 - Login Brute Force — `#/s/bruteforce`
 - Web Proxy — `#/s/proxy`
 - Metasploit — `#/s/metasploit`
+- OSINT — `#/s/osint`
+- Vulnerability Scan — `#/s/vulnscan`
+- File Transfer — `#/s/transfer`
 - Impacket — `#/s/impacket`
 - NetExec — `#/s/netexec`
 - BloodHound — `#/s/bloodhound`
@@ -664,7 +692,6 @@ Generated lookup material that stays in sync with the commands: tools, packages,
 - Windows PrivEsc — `#/s/windows`
 - PrivEsc — `#/s/privesc`
 - Shells — `#/s/shells`
-- File Transfer — `#/s/transfer`
 - Pivoting — `#/s/pivoting`
 - Exploitation — `#/s/exploitation`
 - Content Discovery — `#/s/fuzzing`
