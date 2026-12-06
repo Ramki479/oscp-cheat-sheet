@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-06T16:40:21.429Z",
+ "generatedAt": "2026-12-06T16:49:14.592Z",
  "pageCount": 59,
  "sectorCount": 9,
  "sectors": [
@@ -70,8 +70,8 @@
    "order": 70,
    "description": "Local escalation on Linux and Windows: identity, services, credentials, kernel exposure and the proof you need.",
    "pageCount": 2,
-   "stepCount": 109,
-   "commandCount": 140
+   "stepCount": 112,
+   "commandCount": 147
   },
   {
    "id": "tradecraft",
@@ -96,9 +96,9 @@
  ],
  "source": {
   "pages": 58,
-  "steps": 701,
-  "commands": 800,
-  "rawBytes": 890056,
+  "steps": 704,
+  "commands": 807,
+  "rawBytes": 895899,
   "checksums": {
    "attack-workflow.html": "bd2c7e63cf9bf827",
    "exam-rules.html": "49c63bc77f4a5741",
@@ -151,7 +151,7 @@
    "post-exploitation.html": "6b59ccafd5c6dac4",
    "pass-the-ticket.md": "c66bf6b5ffbf1bd2",
    "ad-trusts.md": "82c79726187b2cd6",
-   "linux-privesc.html": "40b1469a2d7bd3a0",
+   "linux-privesc.html": "e0a7a2cf556dbe20",
    "windows-privesc.html": "459b611df2e5ba26",
    "passwords.html": "2d82a11bae0c6a6b",
    "tunneling.html": "ecf2e3e81816fc37",

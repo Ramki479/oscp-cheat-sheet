@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-06T16:40:21.429Z from content/sectors.json and the page sidecars.
+Generated 2026-12-06T16:49:14.592Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 59 pages · 701 steps · 800 commands**
+**9 sectors · 59 pages · 704 steps · 807 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -589,7 +589,7 @@ Domain enumeration, BloodHound, delegation, ACLs and the paths that lead from a 
 
 Local escalation on Linux and Windows: identity, services, credentials, kernel exposure and the proof you need.
 
-- [Linux Privilege Escalation — Complete Command Reference](`#/p/linux-privesc`) — privesc · 21 steps · 21 commands
+- [Linux Privilege Escalation — Complete Command Reference](`#/p/linux-privesc`) — privesc · 24 steps · 28 commands
   - Why manual first
   - Triage in 60 seconds (3 steps)
   - SUID and SGID (3 steps)
@@ -599,6 +599,7 @@ Local escalation on Linux and Windows: identity, services, credentials, kernel e
   - NFS, credentials, and services (4 steps)
   - Kernel exploits (1 steps)
   - Automated enumeration (after manual) (2 steps)
+  - Wildcards, restricted shells and vulnerable services (3 steps)
   - Decision tree: manual to automated
   - Troubleshooting
   - Quick workflow

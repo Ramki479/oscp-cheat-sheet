@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-06T16:40:21.429Z",
+ "generatedAt": "2026-12-06T16:49:14.592Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -1586,6 +1586,7 @@
     "linux-privesc-02",
     "linux-privesc-08",
     "linux-privesc-20",
+    "linux-privesc-23",
     "tunneling-67",
     "credential-hunting-05",
     "password-managers-03",
@@ -2774,6 +2775,7 @@
     "web-proxies-01",
     "web-proxies-07",
     "linux-privesc-17",
+    "linux-privesc-24",
     "tunneling-15",
     "tunneling-01",
     "tunneling-03",
@@ -3408,7 +3410,8 @@
    "usedBy": [
     "NFS — Complete Command Reference",
     "Rsync — Complete Command Reference",
-    "r-services — rlogin, rsh & rexec"
+    "r-services — rlogin, rsh & rexec",
+    "Linux Privilege Escalation — Complete Command Reference"
    ],
    "steps": [
     "nfs-04",
@@ -3416,7 +3419,8 @@
     "rsync-03",
     "rsync-05",
     "rsync-06",
-    "r-services-06"
+    "r-services-06",
+    "linux-privesc-22"
    ]
   },
   {
