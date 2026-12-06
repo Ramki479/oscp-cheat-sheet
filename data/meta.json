@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-06T16:28:28.200Z",
- "pageCount": 57,
+ "generatedAt": "2026-12-06T16:40:21.429Z",
+ "pageCount": 59,
  "sectorCount": 9,
  "sectors": [
   {
@@ -49,9 +49,9 @@
    "icon": "💥",
    "order": 50,
    "description": "Turn a vulnerability into a shell: research, frameworks, payloads and getting files onto the target.",
-   "pageCount": 4,
-   "stepCount": 43,
-   "commandCount": 48
+   "pageCount": 5,
+   "stepCount": 50,
+   "commandCount": 60
   },
   {
    "id": "ad",
@@ -59,9 +59,9 @@
    "icon": "🏰",
    "order": 60,
    "description": "Domain enumeration, BloodHound, delegation, ACLs and the paths that lead from a user account to Domain Admin.",
-   "pageCount": 5,
-   "stepCount": 94,
-   "commandCount": 104
+   "pageCount": 6,
+   "stepCount": 102,
+   "commandCount": 117
   },
   {
    "id": "privesc",
@@ -95,10 +95,10 @@
   }
  ],
  "source": {
-  "pages": 56,
-  "steps": 686,
-  "commands": 775,
-  "rawBytes": 867172,
+  "pages": 58,
+  "steps": 701,
+  "commands": 800,
+  "rawBytes": 890056,
   "checksums": {
    "attack-workflow.html": "bd2c7e63cf9bf827",
    "exam-rules.html": "49c63bc77f4a5741",
@@ -141,6 +141,7 @@
    "login-bruteforce.md": "0c592213ba4d42c5",
    "web-proxies.md": "782de2b49f96f99b",
    "exploit-research.html": "256514b7d7457ba7",
+   "shell-payloads.md": "da37c1c46eaac3bc",
    "shells.html": "e27f88621ec1374a",
    "metasploit.md": "1c35b370b87974e3",
    "file-transfer.md": "7b5acf8a1c50daa0",
@@ -149,6 +150,7 @@
    "bleeding-edge.html": "c145a7c74f45b3ae",
    "post-exploitation.html": "6b59ccafd5c6dac4",
    "pass-the-ticket.md": "c66bf6b5ffbf1bd2",
+   "ad-trusts.md": "82c79726187b2cd6",
    "linux-privesc.html": "40b1469a2d7bd3a0",
    "windows-privesc.html": "459b611df2e5ba26",
    "passwords.html": "2d82a11bae0c6a6b",

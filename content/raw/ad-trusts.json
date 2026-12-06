@@ -1,0 +1,10 @@
+{
+  "slug": "ad-trusts",
+  "title": "AD Trusts — Child, Parent, Forest & Double Hop",
+  "sector": "ad",
+  "order": 60,
+  "icon": "🌉",
+  "kind": "ad",
+  "tags": ["trusts"],
+  "reviewed": "2026-12-06"
+}

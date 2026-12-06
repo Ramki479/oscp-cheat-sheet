@@ -1,0 +1,10 @@
+{
+  "slug": "shell-payloads",
+  "title": "Payloads & Web Shells — Bind, Reverse, msfvenom",
+  "sector": "exploitation",
+  "order": 15,
+  "icon": "🧨",
+  "kind": "workflow",
+  "tags": ["payloads"],
+  "reviewed": "2026-12-06"
+}

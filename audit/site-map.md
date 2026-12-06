@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-06T16:28:28.200Z from content/sectors.json and the page sidecars.
+Generated 2026-12-06T16:40:21.429Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 57 pages · 686 steps · 775 commands**
+**9 sectors · 59 pages · 701 steps · 800 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -478,6 +478,14 @@ Turn a vulnerability into a shell: research, frameworks, payloads and getting fi
   - Evidence to preserve
   - References
   - Verification note
+- [Payloads & Web Shells — Bind, Reverse, msfvenom](`#/p/shell-payloads`) — workflow · 7 steps · 12 commands
+  - Choose and build (4 steps)
+  - Catch and deliver (3 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 - [Shells & File Transfer — Complete Command Reference](`#/p/shells`) — workflow · 15 steps · 19 commands
   - Pick the channel first
   - Stabilise the shell (3 steps)
@@ -562,6 +570,15 @@ Domain enumeration, BloodHound, delegation, ACLs and the paths that lead from a 
   - Collect tickets and keys (2 steps)
   - Inject and use (3 steps)
   - Prove access and clean up (2 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [AD Trusts — Child, Parent, Forest & Double Hop](`#/p/ad-trusts`) — ad · 8 steps · 13 commands
+  - Map the trust (2 steps)
+  - Cross the boundary (3 steps)
+  - Limits and follow-through (3 steps)
   - Decision tree
   - Troubleshooting
   - Evidence
@@ -720,6 +737,8 @@ Generated lookup material that stays in sync with the commands: tools, packages,
 - OSINT — `#/s/osint`
 - Vulnerability Scan — `#/s/vulnscan`
 - File Transfer — `#/s/transfer`
+- Payloads — `#/s/payloads`
+- AD Trusts — `#/s/trusts`
 - Impacket — `#/s/impacket`
 - NetExec — `#/s/netexec`
 - BloodHound — `#/s/bloodhound`

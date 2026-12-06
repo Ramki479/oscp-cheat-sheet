@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-06T16:28:28.200Z",
+ "generatedAt": "2026-12-06T16:40:21.429Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -86,6 +86,7 @@
     "VNC & X11 — Complete Command Reference",
     "HTTP & HTTPS — Complete Command Reference",
     "Common Web Applications — WordPress, Tomcat, Jenkins & More",
+    "Payloads & Web Shells — Bind, Reverse, msfvenom",
     "Active Directory — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
@@ -147,6 +148,7 @@
     "http-01",
     "common-apps-08",
     "common-apps-12",
+    "shell-payloads-01",
     "active-directory-01",
     "tunneling-34",
     "tunneling-09",
@@ -325,10 +327,12 @@
    "compat": "AD answers LDAP on 389/636/3268; use -x for simple bind.",
    "category": "ad",
    "usedBy": [
-    "Active Directory — Complete Command Reference"
+    "Active Directory — Complete Command Reference",
+    "AD Trusts — Child, Parent, Forest & Double Hop"
    ],
    "steps": [
-    "active-directory-06"
+    "active-directory-06",
+    "ad-trusts-01"
    ]
   },
   {
@@ -422,6 +426,7 @@
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "Post-Exploitation & Lateral Movement — NetExec and Impacket",
     "Pass the Ticket & Pass the Certificate",
+    "AD Trusts — Child, Parent, Forest & Double Hop",
     "Windows Privilege Escalation",
     "Passwords & Hashes — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference",
@@ -467,6 +472,8 @@
     "post-exploitation-12",
     "pass-the-ticket-04",
     "pass-the-ticket-06",
+    "ad-trusts-06",
+    "ad-trusts-07",
     "windows-privesc-160",
     "windows-privesc-161",
     "passwords-11",
@@ -536,6 +543,7 @@
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "Post-Exploitation & Lateral Movement — NetExec and Impacket",
     "Pass the Ticket & Pass the Certificate",
+    "AD Trusts — Child, Parent, Forest & Double Hop",
     "Windows Privilege Escalation"
    ],
    "steps": [
@@ -570,6 +578,9 @@
     "pass-the-ticket-02",
     "pass-the-ticket-04",
     "pass-the-ticket-06",
+    "ad-trusts-02",
+    "ad-trusts-04",
+    "ad-trusts-07",
     "windows-privesc-131",
     "windows-privesc-148",
     "windows-privesc-153",
@@ -1386,6 +1397,7 @@
     "Command Injection — Complete Command Reference",
     "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Exploit Research & Payload Handling — Complete Command Reference",
+    "Payloads & Web Shells — Bind, Reverse, msfvenom",
     "Shells & File Transfer — Complete Command Reference",
     "File Transfer — Serve, Pull & Verify",
     "Tunneling & Pivoting — Complete Command Reference"
@@ -1410,6 +1422,9 @@
     "common-apps-13",
     "exploit-research-10",
     "exploit-research-12",
+    "shell-payloads-01",
+    "shell-payloads-02",
+    "shell-payloads-05",
     "shells-06",
     "file-transfer-01",
     "tunneling-42",
@@ -1430,10 +1445,12 @@
    "compat": "The TCP4-LISTEN,reuseaddr,fork + EXEC:pty pair is what makes a shell stable.",
    "category": "transfer",
    "usedBy": [
+    "Payloads & Web Shells — Bind, Reverse, msfvenom",
     "Shells & File Transfer — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "shell-payloads-05",
     "shells-03",
     "tunneling-07",
     "tunneling-41"
@@ -1530,6 +1547,7 @@
     "File Inclusion — LFI, RFI & Wrappers",
     "Command Injection — Complete Command Reference",
     "XXE — XML External Entity Injection",
+    "Payloads & Web Shells — Bind, Reverse, msfvenom",
     "Shells & File Transfer — Complete Command Reference",
     "File Transfer — Serve, Pull & Verify",
     "Active Directory — Complete Command Reference",
@@ -1548,6 +1566,8 @@
     "file-inclusion-06",
     "command-injection-05",
     "xxe-04",
+    "shell-payloads-02",
+    "shell-payloads-06",
     "shells-01",
     "shells-04",
     "file-transfer-01",
@@ -1586,6 +1606,7 @@
    "usedBy": [
     "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Exploit Research & Payload Handling — Complete Command Reference",
+    "Payloads & Web Shells — Bind, Reverse, msfvenom",
     "Metasploit Framework — Search, Exploit, Session",
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam"
    ],
@@ -1595,6 +1616,7 @@
     "exploit-research-07",
     "exploit-research-08",
     "exploit-research-09",
+    "shell-payloads-03",
     "metasploit-04",
     "bleeding-edge-08"
    ]
@@ -1614,6 +1636,7 @@
     "IPMI — Complete Command Reference",
     "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Exploit Research & Payload Handling — Complete Command Reference",
+    "Payloads & Web Shells — Bind, Reverse, msfvenom",
     "Metasploit Framework — Search, Exploit, Session",
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "Windows Privilege Escalation",
@@ -1626,6 +1649,7 @@
     "common-apps-14",
     "exploit-research-03",
     "exploit-research-11",
+    "shell-payloads-05",
     "metasploit-01",
     "metasploit-04",
     "bleeding-edge-10",
@@ -1734,10 +1758,12 @@
    "compat": "Gives history and line editing to shells and clients that have none; it is not a PTY fix on its own.",
    "category": "transfer",
    "usedBy": [
-    "Exploit Research & Payload Handling — Complete Command Reference"
+    "Exploit Research & Payload Handling — Complete Command Reference",
+    "Payloads & Web Shells — Bind, Reverse, msfvenom"
    ],
    "steps": [
-    "exploit-research-10"
+    "exploit-research-10",
+    "shell-payloads-05"
    ]
   },
   {
@@ -1855,6 +1881,7 @@
    "usedBy": [
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "Pass the Ticket & Pass the Certificate",
+    "AD Trusts — Child, Parent, Forest & Double Hop",
     "Windows Privilege Escalation",
     "Passwords & Hashes — Complete Command Reference",
     "Credential Hunting — Windows, Linux, Shares & Captures"
@@ -1863,6 +1890,8 @@
     "bleeding-edge-23",
     "pass-the-ticket-01",
     "pass-the-ticket-03",
+    "ad-trusts-02",
+    "ad-trusts-05",
     "windows-privesc-159",
     "passwords-15",
     "credential-hunting-03"
@@ -2201,7 +2230,8 @@
    "category": "windows",
    "usedBy": [
     "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
-    "Pass the Ticket & Pass the Certificate"
+    "Pass the Ticket & Pass the Certificate",
+    "AD Trusts — Child, Parent, Forest & Double Hop"
    ],
    "steps": [
     "bleeding-edge-17",
@@ -2210,7 +2240,10 @@
     "pass-the-ticket-02",
     "pass-the-ticket-03",
     "pass-the-ticket-04",
-    "pass-the-ticket-07"
+    "pass-the-ticket-07",
+    "ad-trusts-03",
+    "ad-trusts-05",
+    "ad-trusts-08"
    ]
   },
   {

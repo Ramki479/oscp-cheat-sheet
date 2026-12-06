@@ -49,8 +49,8 @@
     "KALI_IP"
    ],
    "description": "",
-   "occurrences": 98,
-   "inCommands": 92
+   "occurrences": 111,
+   "inCommands": 105
   },
   {
    "token": "BASE64_BLOB",
@@ -85,8 +85,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 34,
-   "inCommands": 31
+   "occurrences": 45,
+   "inCommands": 41
   },
   {
    "token": "CA_HOSTNAME",
@@ -157,8 +157,8 @@
    "kind": "host",
    "aliases": [],
    "description": "",
-   "occurrences": 19,
-   "inCommands": 19
+   "occurrences": 25,
+   "inCommands": 25
   },
   {
    "token": "DEFAULT_VHOST_SIZE",
@@ -181,8 +181,8 @@
    "kind": "domain",
    "aliases": [],
    "description": "",
-   "occurrences": 222,
-   "inCommands": 216
+   "occurrences": 231,
+   "inCommands": 225
   },
   {
    "token": "DOMAIN_CONTROLLER_IP",
@@ -193,8 +193,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 87,
-   "inCommands": 85
+   "occurrences": 92,
+   "inCommands": 90
   },
   {
    "token": "DOMAIN_PART1",
@@ -205,8 +205,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 6,
-   "inCommands": 6
+   "occurrences": 7,
+   "inCommands": 7
   },
   {
    "token": "DOMAIN_PART2",
@@ -217,8 +217,20 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 1,
-   "inCommands": 1
+   "occurrences": 2,
+   "inCommands": 2
+  },
+  {
+   "token": "DOMAIN_SID",
+   "label": "Domain SID",
+   "group": "other",
+   "example": "S-1-5-21-1004336348-1177238915-682003330",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "description": "",
+   "occurrences": 2,
+   "inCommands": 2
   },
   {
    "token": "EDB_ID",
@@ -245,6 +257,18 @@
    "inCommands": 2
   },
   {
+   "token": "EXTRA_SID",
+   "label": "SID to inject",
+   "group": "other",
+   "example": "S-1-5-21-3623811015-3361044348-30300820-519",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "description": "",
+   "occurrences": 2,
+   "inCommands": 2
+  },
+  {
    "token": "FILE",
    "label": "File",
    "group": "paths",
@@ -253,8 +277,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 82,
-   "inCommands": 77
+   "occurrences": 87,
+   "inCommands": 82
   },
   {
    "token": "GPO_NAME",
@@ -375,8 +399,8 @@
     "LPORT"
    ],
    "description": "",
-   "occurrences": 173,
-   "inCommands": 156
+   "occurrences": 191,
+   "inCommands": 174
   },
   {
    "token": "NEW_PASSWORD",
@@ -437,8 +461,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 195,
-   "inCommands": 191
+   "occurrences": 204,
+   "inCommands": 200
   },
   {
    "token": "PATH",
@@ -645,8 +669,8 @@
    "kind": "host",
    "aliases": [],
    "description": "",
-   "occurrences": 5,
-   "inCommands": 5
+   "occurrences": 8,
+   "inCommands": 8
   },
   {
    "token": "TARGET_IP",
@@ -657,8 +681,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 693,
-   "inCommands": 684
+   "occurrences": 695,
+   "inCommands": 686
   },
   {
    "token": "TARGET_PORT",
@@ -671,8 +695,8 @@
     "PORT"
    ],
    "description": "",
-   "occurrences": 67,
-   "inCommands": 63
+   "occurrences": 69,
+   "inCommands": 65
   },
   {
    "token": "TARGET_USER",
@@ -735,6 +759,30 @@
    "inCommands": 2
   },
   {
+   "token": "TRUST_DOMAIN",
+   "label": "Trusting domain",
+   "group": "network",
+   "example": "corp.local",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "description": "",
+   "occurrences": 9,
+   "inCommands": 8
+  },
+  {
+   "token": "TRUST_KEY",
+   "label": "Inter-realm trust key",
+   "group": "credentials",
+   "example": "2d2b7e0d9f8e6b6a4c3d2e1f0a9b8c7d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "description": "",
+   "occurrences": 2,
+   "inCommands": 2
+  },
+  {
    "token": "USERLIST",
    "label": "User list",
    "group": "paths",
@@ -757,8 +805,8 @@
     "USER"
    ],
    "description": "",
-   "occurrences": 266,
-   "inCommands": 263
+   "occurrences": 278,
+   "inCommands": 275
   },
   {
    "token": "VENDOR",
