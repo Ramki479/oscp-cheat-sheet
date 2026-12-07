@@ -813,6 +813,7 @@ const VAR_META = {
   SUBDIR: { label: "Subdirectory", group: "paths", example: "admin" },
   PATH: { label: "Path", group: "paths", example: "/var/www/html" },
   DOMAIN_PART1: { label: "Domain (first part)", group: "network", example: "corp" },
+  SUBDOMAIN: { label: "Subdomain", group: "network", example: "drive" },
   DOMAIN_PART2: { label: "Domain (TLD)", group: "network", example: "local" },
   SERVICE: { label: "Service", group: "other", example: "http" },
   TARGET: { label: "Target host", group: "network", example: "fileserver" },
@@ -841,7 +842,7 @@ const VAR_KINDS = {
   TARGET_PORT: "port", LOCAL_PORT: "port", REMOTE_PORT: "port", HTTP_PORT: "port",
   SOCKS_PORT: "port", SERVICE_PORT: "port",
   DOMAIN: "domain",
-  TARGET_HOST: "host", DC_HOSTNAME: "host", CA_HOSTNAME: "host", TARGET: "host",
+  TARGET_HOST: "host", DC_HOSTNAME: "host", CA_HOSTNAME: "host", TARGET: "host", SUBDOMAIN: "host",
   WORDLIST: "path", USERLIST: "path", FILE: "path", KEY_FILE: "path", HASH_FILE: "path",
   OUTPUT_DIR: "path", OUTPUT_FILE: "path", VPN_FILE: "path", BINARY: "path",
   SUBDIR: "path", PATH: "path"

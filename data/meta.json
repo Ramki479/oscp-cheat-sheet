@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-06T16:52:07.356Z",
+ "generatedAt": "2026-12-07T05:49:25.575Z",
  "pageCount": 59,
  "sectorCount": 9,
  "sectors": [
@@ -30,8 +30,8 @@
    "order": 30,
    "description": "One page per service: detect it, try anonymous access, enumerate it, exploit the misconfiguration and record the result.",
    "pageCount": 18,
-   "stepCount": 157,
-   "commandCount": 174
+   "stepCount": 160,
+   "commandCount": 183
   },
   {
    "id": "web",
@@ -96,9 +96,9 @@
  ],
  "source": {
   "pages": 58,
-  "steps": 704,
-  "commands": 807,
-  "rawBytes": 895899,
+  "steps": 707,
+  "commands": 816,
+  "rawBytes": 902873,
   "checksums": {
    "attack-workflow.html": "bd2c7e63cf9bf827",
    "exam-rules.html": "49c63bc77f4a5741",
@@ -110,10 +110,10 @@
    "directory-vhost.html": "386c957e6c4414eb",
    "osint-recon.md": "fbb6d35d79367717",
    "vulnerability-assessment.md": "036d3f122cbe860c",
-   "ftp.html": "b35f69cf34523fb2",
+   "ftp.html": "199cc5d6c8e5b348",
    "ssh.html": "50effbf7b6f40d1d",
-   "smb.html": "3f145c2e409258b1",
-   "dns.html": "b6ac22f8f77ff231",
+   "smb.html": "77fbb9ca916f7afd",
+   "dns.html": "de428022e3f4c240",
    "nfs.md": "21e890706d82b8b7",
    "smtp.md": "538bf4cd87e836af",
    "snmp.md": "244ec0fa5801e14c",

@@ -321,6 +321,37 @@ smb: \> mget *
 
 <b>Look for:</b> the <code>smb: \&gt;</code> prompt followed by each file being retrieved without a confirmation question.<br /><b>Decision:</b> need the whole tree → the interactive form above; need a single command for a script → use the <code>-c 'recurse ON; prompt OFF; mget *'</code> form from Step 11.<br /><b>Next:</b> triage what you pulled (Step 13).<br /><b>Common mistake:</b> running <code>mget *</code> before setting <code>prompt OFF</code> — smbclient asks about every file and the transfer stalls.<br /><b>Evidence:</b> the session transcript and the downloaded directory listing.
 
+## Known-vulnerability spot checks
+
+### Step 24 — SMBGhost (CVE-2020-0796)
+
+<b>Priority:</b> Conditional · <b>Run on:</b> Kali and target · <b>Status:</b> Documented
+
+<b>Prerequisites:</b> Windows 10 1903/1909 or Server 2019 below the March 2020 patch, with SMBv3 compression enabled. The check is read-only; the exploit is kernel memory corruption and is not.
+
+```bash
+nmap -p445 --script smb-vuln-cve-2020-0796 <TARGET_IP>
+nxc smb <TARGET_IP> -u '' -p '' --shares
+```
+
+```bash
+# on the target as a low-privilege user: local privilege escalation
+.\cve-2020-0796-lpe.exe
+whoami
+```
+
+```powershell
+# defensive workaround only, if you administer the host
+Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters" `
+  -Name DisableCompression -Type DWORD -Value 1 -Force
+```
+
+<b>Look for:</b> <code>VULNERABLE</code> from the NSE check (or a positive compression response from a Python scanner), an OS build in the affected range, and <code>NT AUTHORITY\SYSTEM</code> after the LPE binary.
+<b>Decision:</b> the script says vulnerable <i>and</i> the build matches → test the LPE only in a snapshot. Script missing, erroring or negative → confirm the build by hand and move on rather than guessing.
+<b>Next:</b> [Windows Privilege Escalation](#/p/windows-privesc) to consolidate, or Step 21 to compare with MS17-010.
+<b>Common mistake:</b> firing a kernel exploit at a fragile exam VM. SMBGhost corrupts kernel memory, and the wrong build blue-screens the host.
+<b>Evidence:</b> the scanner output, the OS build and version, and the post-exploit <code>whoami</code>.
+
 ## L. Related pages
 
 - [Nmap — Complete Command Reference](https://app.notion.com/p/4011e51238b581669e09d615530aa92a) — port discovery and NSE basics
@@ -336,7 +367,10 @@ smb: \> mget *
 - smbmap usage: [https://github.com/ShawnDEvans/smbmap](https://github.com/ShawnDEvans/smbmap)
 - NetExec wiki: [https://www.netexec.wiki/](https://www.netexec.wiki/)
 - MS17-010 advisory: [https://learn.microsoft.com/en-us/security-updates/securitybulletins/2017/ms17-010](https://learn.microsoft.com/en-us/security-updates/securitybulletins/2017/ms17-010)
+- CVE-2020-0796 (SMBGhost) advisory: [https://msrc.microsoft.com/update-guide/vulnerability/CVE-2020-0796](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2020-0796)
 
 ## N. Verification note
 
 Flags were checked against <code>smbclient --help</code>, <code>smbmap -h</code> and <code>nxc smb --help</code> on this machine. The <code>smbmap -R</code> defect was reproduced (<code>unrecognized arguments: -R x</code>), which is why this page uses lowercase <code>-r</code> throughout. No SMB session was opened against a live host for this page, so nothing here is <b>Lab Tested</b>.
+
+Step 24 was adapted from the private lotus-vault field notes. The <code>smb-vuln-cve-2020-0796</code> NSE script is a community addition and is not in the stock Nmap script set on this machine, so the step names it as an optional check and pairs it with the build/compression confirmation. SMBGhost is kernel-level and version specific; no host was scanned or exploited here, so the step is <b>Documented</b>.

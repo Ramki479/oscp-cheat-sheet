@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-06T16:52:07.356Z from content/sectors.json and the page sidecars.
+Generated 2026-12-07T05:49:25.575Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 59 pages · 704 steps · 807 commands**
+**9 sectors · 59 pages · 707 steps · 816 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -139,7 +139,7 @@ Find the target, map the surface and turn a list of open ports into a short list
 
 One page per service: detect it, try anonymous access, enumerate it, exploit the misconfiguration and record the result.
 
-- [FTP — Complete Command Reference](`#/p/ftp`) — service · 12 steps · 12 commands
+- [FTP — Complete Command Reference](`#/p/ftp`) — service · 13 steps · 15 commands
   - Priority & status legend
   - Prerequisites and execution location
   - Pivoting variant — internal hosts only
@@ -152,6 +152,7 @@ One page per service: detect it, try anonymous access, enumerate it, exploit the
   - Version and configuration investigation (1 steps)
   - Write access (conditional) (1 steps)
   - Authorised exploitation paths (1 steps)
+  - Known-vulnerability spot check: CoreFTP (CVE-2022-22836) (1 steps)
   - Troubleshooting
   - Quick workflow
   - Evidence to preserve
@@ -177,7 +178,7 @@ One page per service: detect it, try anonymous access, enumerate it, exploit the
   - Evidence to preserve
   - References
   - Verification note
-- [SMB — Complete Command Reference](`#/p/smb`) — service · 23 steps · 20 commands
+- [SMB — Complete Command Reference](`#/p/smb`) — service · 24 steps · 23 commands
   - Priority & status legend
   - Prerequisites and execution location
   - Pivoting variant — internal hosts only
@@ -193,9 +194,10 @@ One page per service: detect it, try anonymous access, enumerate it, exploit the
   - Quick workflow
   - Evidence to preserve
   - Secret discovery on shares (2 steps)
+  - Known-vulnerability spot checks (1 steps)
   - References
   - Verification note
-- [DNS — Complete Command Reference](`#/p/dns`) — service · 9 steps · 9 commands
+- [DNS — Complete Command Reference](`#/p/dns`) — service · 10 steps · 12 commands
   - Priority & status legend
   - Prerequisites and execution location
   - Pivoting variant — internal hosts only
@@ -206,6 +208,7 @@ One page per service: detect it, try anonymous access, enumerate it, exploit the
   - Subdomain enumeration (2 steps)
   - Hostname handling (1 steps)
   - Active Directory SRV records (1 steps)
+  - Subdomain takeover (dangling CNAME) (1 steps)
   - Troubleshooting
   - Quick workflow
   - Evidence to preserve

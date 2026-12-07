@@ -181,8 +181,8 @@
    "kind": "domain",
    "aliases": [],
    "description": "",
-   "occurrences": 231,
-   "inCommands": 225
+   "occurrences": 234,
+   "inCommands": 228
   },
   {
    "token": "DOMAIN_CONTROLLER_IP",
@@ -277,8 +277,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 87,
-   "inCommands": 82
+   "occurrences": 88,
+   "inCommands": 83
   },
   {
    "token": "GPO_NAME",
@@ -449,8 +449,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 44,
-   "inCommands": 40
+   "occurrences": 47,
+   "inCommands": 43
   },
   {
    "token": "PASSWORD",
@@ -461,8 +461,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 204,
-   "inCommands": 200
+   "occurrences": 207,
+   "inCommands": 203
   },
   {
    "token": "PATH",
@@ -625,6 +625,18 @@
    "inCommands": 1
   },
   {
+   "token": "SUBDOMAIN",
+   "label": "Subdomain",
+   "group": "network",
+   "example": "drive",
+   "sensitive": false,
+   "kind": "host",
+   "aliases": [],
+   "description": "",
+   "occurrences": 3,
+   "inCommands": 3
+  },
+  {
    "token": "TARGET",
    "label": "Target host",
    "group": "network",
@@ -681,8 +693,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 695,
-   "inCommands": 686
+   "occurrences": 704,
+   "inCommands": 695
   },
   {
    "token": "TARGET_PORT",
@@ -805,8 +817,8 @@
     "USER"
    ],
    "description": "",
-   "occurrences": 278,
-   "inCommands": 275
+   "occurrences": 281,
+   "inCommands": 278
   },
   {
    "token": "VENDOR",

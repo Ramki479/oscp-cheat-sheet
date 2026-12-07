@@ -143,7 +143,38 @@ dig @<DOMAIN_CONTROLLER_IP> _gc._tcp.<DOMAIN> SRV +short
 
 <b>Look for:</b> <code>0 100 389 <dc-hostname>.<domain>.</code> style answers.<br /><b>Decision:</b> a DC hostname appears → add it to <code>/etc/hosts</code> and start AD enumeration.<br /><b>Next:</b> Active Directory — Complete Command Reference <i>(batch 3)</i>.<br /><b>Common mistake:</b> querying with the FQDN of the DC but not adding the record for <code><DOMAIN></code> itself — Kerberos needs both name forms.<br /><b>Evidence:</b> the SRV answers — they prove the domain name and the DC.
 
-## 8. Troubleshooting
+## 8. Subdomain takeover (dangling CNAME)
+
+### Step 10 — Find and claim a dangling CNAME
+
+<b>Priority:</b> Conditional · <b>Run on:</b> Kali · <b>Status:</b> Documented
+
+<b>Prerequisites:</b> a name in scope whose CNAME points at a cloud service the owner no longer controls (S3, GitHub Pages, Heroku, Azure). Claiming a resource is only authorised when the engagement permits it — otherwise stop at the proof.
+
+```bash
+dig CNAME <SUBDOMAIN>.<DOMAIN> +short
+while read -r s; do dig CNAME "$s" +short; done < <OUTPUT_FILE> | sort -u
+```
+
+```bash
+# scanners are not installed by default; install from source or go
+subzy run --targets <OUTPUT_FILE> --concurrency 20
+subjack -w <OUTPUT_FILE> -t 50 -timeout 30 -ssl -v
+```
+
+```bash
+# confirm the orphan: the provider's "no such resource" page is the signal
+curl -s -I "http://<SUBDOMAIN>.<DOMAIN>" | head
+aws s3api create-bucket --bucket <SUBDOMAIN>.<DOMAIN> --region us-east-1
+```
+
+<b>Look for:</b> a CNAME into a cloud provider plus that provider's missing-resource response: S3 <code>NoSuchBucket</code>, GitHub's <i>There isn't a GitHub Pages site here</i>, or Heroku's <i>No such app</i>.
+<b>Decision:</b> the target is dangling and the name is claimable → claim it, serve a harmless marker, and record the proof. The name resolves to a live, owned resource → not a takeover; move on.
+<b>Next:</b> report the record and the claim; remove the marker and the claimed resource when the engagement ends.
+<b>Common mistake:</b> serving content on a claimed bucket. A takeover proof is a marker file, not a phishing page or a credential form.
+<b>Evidence:</b> the CNAME, the provider error response, the claim command, and the URL of the marker page.
+
+## 9. Troubleshooting
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
@@ -156,23 +187,24 @@ dig @<DOMAIN_CONTROLLER_IP> _gc._tcp.<DOMAIN> SRV +short
 
 <b>Stop condition:</b> if A, NS and AXFR all fail, DNS is probably not the path. Move on and return only if a hostname appears elsewhere.
 
-## 9. Quick workflow
+## 10. Quick workflow
 
 1. <code>nmap -sCV -p53</code> — confirm TCP/UDP DNS.
 2. <code>dig @<TARGET_IP> <DOMAIN> A/NS/MX/TXT</code> — records.
 3. <code>dig axfr @<TARGET_IP> <DOMAIN></code> — transfers, then against each NS.
 4. <code>dnsenum --dnsserver <TARGET_IP> -f <WORDLIST> <DOMAIN></code> — brute force.
 5. Add names to <code>/etc/hosts</code> and probe them.
-6. In AD: query the SRV records, then move to the AD page.
+6. <code>dig CNAME</code> every discovered name — a dangling cloud CNAME is a takeover candidate (Step 10).
+7. In AD: query the SRV records, then move to the AD page.
 
-## 10. Evidence to preserve
+## 11. Evidence to preserve
 
 - The record dump per type.
 - Any zone transfer output, unedited.
 - The <code>/etc/hosts</code> entries you added (they explain later results).
 - The resolver you queried — results differ per server.
 
-## 11. Related pages
+## 12. Related pages
 
 - [Nmap — Complete Command Reference](https://app.notion.com/p/4011e51238b581669e09d615530aa92a) — port discovery
 - [HTTP & HTTPS — Complete Command Reference](https://app.notion.com/p/4011e51238b581649211c0c5db9c94f8) — virtual hosts and content discovery
@@ -180,12 +212,16 @@ dig @<DOMAIN_CONTROLLER_IP> _gc._tcp.<DOMAIN> SRV +short
 - Active Directory — Complete Command Reference <i>(batch 3)</i>
 - Directory and Virtual Host Enumeration — Complete Command Reference <i>(batch 5)</i>
 
-## 12. References
+## 13. References
 
 - <code>dig</code> manual: [https://bind9.readthedocs.io/en/latest/manpages.html](https://bind9.readthedocs.io/en/latest/manpages.html)
 - DNS record types: [https://www.rfc-editor.org/rfc/rfc1035](https://www.rfc-editor.org/rfc/rfc1035)
 - dnsrecon: [https://github.com/darkoperator/dnsrecon](https://github.com/darkoperator/dnsrecon)
+- Subdomain takeover (can-i-take-over-xyz): [https://github.com/EdOverflow/can-i-take-over-xyz](https://github.com/EdOverflow/can-i-take-over-xyz)
+- subzy: [https://github.com/LukaSikic/subzy](https://github.com/LukaSikic/subzy)
 
-## 13. Verification note
+## 14. Verification note
 
 Flags were checked against the local <code>dig</code>, <code>dnsenum</code> and <code>dnsrecon</code> help output. No query was sent to a live target for this page, so all statuses are <b>Syntax Checked</b> or <b>Documented</b>.
+
+Step 10 was adapted from the private lotus-vault field notes. <code>subzy</code>, <code>subjack</code> and the AWS CLI are not installed on this machine, so the step names them as optional scanners, shows the plain <code>dig</code>/<code>curl</code> path that needs no extra tooling, and marks the claim command as requiring the AWS CLI and authorisation. No takeover was performed, so the step is <b>Documented</b>.
