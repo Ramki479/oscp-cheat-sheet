@@ -1,0 +1,453 @@
+{
+ "id": "4011e51238b581c5ad53c7704de0ebc5",
+ "slug": "attack-workflow",
+ "title": "OSCP Attack Workflow — Start Here",
+ "navTitle": "",
+ "icon": "🧭",
+ "sector": "start",
+ "group": "start",
+ "groupLabel": "Start & Method",
+ "kind": "workflow",
+ "order": 10,
+ "reviewed": "2026-12-05",
+ "tags": [
+  "workflow"
+ ],
+ "description": "one ordered route through this handbook — from \"VPN up\" to \"report submitted\" — with a time box and a single next action for every phase.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "attack-workflow-how-to-use-this-page",
+   "title": "How to use this page",
+   "rawTitle": "How to use this page",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "Work **top to bottom**. Do not jump to exploitation before enumeration has produced a version, a credential or a reachable path.",
+      "Every phase names the page to open next.",
+      "Time boxes assume the 23h45m exam and 5 machines. Stretch them for practice; keep the order."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "attack-workflow-phase-0",
+   "title": "Setup (first 15 minutes)",
+   "rawTitle": "Phase 0 — Setup (first 15 minutes)",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Check",
+      "Command / action",
+      "Done"
+     ],
+     "rows": [
+      [
+       "VPN up",
+       "`sudo openvpn <VPN_FILE>.ovpn`, then `ip a` shows `tun0`",
+       "☐"
+      ],
+      [
+       "Workspace",
+       "`mkdir -p ~/exam/recon ~/exam/loot ~/exam/notes ~/exam/report`",
+       "☐"
+      ],
+      [
+       "Timer",
+       "note the exam start time; 23:45 later is the hard stop",
+       "☐"
+      ],
+      [
+       "Control panel",
+       "read the **specific objectives** for each machine",
+       "☐"
+      ],
+      [
+       "Notes",
+       "one page per machine, using the Machine Notes template",
+       "☐"
+      ]
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "bash",
+     "code": "mkdir -p ~/exam/{recon,loot,notes,report}\nsudo openvpn <VPN_FILE>.ovpn &\nsleep 5\nip a | grep -A1 tun0"
+    },
+    {
+     "type": "p",
+     "text": "**Decision:** no `tun0` → reconnect before doing anything else. A broken tunnel looks exactly like a dead host."
+    }
+   ],
+   "tables": [],
+   "phase": 0,
+   "phaseLabel": "Phase 0"
+  },
+  {
+   "id": "attack-workflow-phase-1",
+   "title": "Enumeration (60-90 minutes per machine)",
+   "rawTitle": "Phase 1 — Enumeration (60-90 minutes per machine)",
+   "blocks": [
+    {
+     "type": "ol",
+     "items": [
+      "**Is it up?** `ping -c 3 <TARGET_IP>`; if silent, scan with `-Pn` anyway.",
+      "**Full TCP range** — not just the top 1,000: `sudo nmap -p- --min-rate 5000 -T4 -oA <OUTPUT_DIR>/tcp_full <TARGET_IP>`.",
+      "**Version + default scripts** on the ports that answered: `sudo nmap -sCV -p <TARGET_PORT> -oA <OUTPUT_DIR>/svc <TARGET_IP>`.",
+      "**UDP** when the host looks sparse or the services suggest it (SNMP, DNS, IPMI): `sudo nmap -sU --top-ports 50 <TARGET_IP>`.",
+      "**Route each service to its page:**"
+     ]
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Port",
+      "Service",
+      "Open"
+     ],
+     "rows": [
+      [
+       "21",
+       "FTP",
+       ""
+      ],
+      [
+       "22",
+       "SSH",
+       ""
+      ],
+      [
+       "53",
+       "DNS",
+       ""
+      ],
+      [
+       "80, 443, 8000, 8080, 8443",
+       "HTTP/HTTPS",
+       ""
+      ],
+      [
+       "139, 445",
+       "SMB",
+       ""
+      ],
+      [
+       "anything else",
+       "unknown",
+       "script lookup, then the service's own client"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "**Decision:** full scan empty or only one odd port → re-scan with `-T3` (packet loss causes false negatives), check UDP, then move on. Do not spend two hours on a host that has nothing."
+    }
+   ],
+   "tables": [],
+   "phase": 1,
+   "phaseLabel": "Phase 1"
+  },
+  {
+   "id": "attack-workflow-phase-2",
+   "title": "Foothold",
+   "rawTitle": "Phase 2 — Foothold",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Work in this order — each step is cheaper and more reliable than the next:"
+    },
+    {
+     "type": "ol",
+     "items": [
+      "**Known-vulnerable version** → research the exact build, read the exploit, then run it.",
+      "**Reuse found credentials** across every service (SMB → WinRM → RDP → SSH → web login). This is the most common intended path.",
+      "**Misconfiguration** — anonymous FTP, null SMB session, writable share, open NFS, exposed Git or backup files.",
+      "**Web application flaw** — upload, traversal, IDOR, default login, exposed admin panel.",
+      "**Brute force** — last resort, and only after reading the password policy."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "**Rules that save points:**"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "Read every exploit before running it; note its prerequisites.",
+      "Capture the proof the moment you land — shells die, reverts happen.",
+      "Never leave a box in a broken state for a later objective.",
+      "Keep a revert log; you have 24 reverts, resettable once."
+     ]
+    }
+   ],
+   "tables": [],
+   "phase": 2,
+   "phaseLabel": "Phase 2"
+  },
+  {
+   "id": "attack-workflow-phase-3",
+   "title": "Local enumeration and privilege escalation",
+   "rawTitle": "Phase 3 — Local enumeration and privilege escalation",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Platform",
+      "First commands",
+      "Page"
+     ],
+     "rows": [
+      [
+       "Linux",
+       "`id; sudo -l; uname -a; find / -perm -4000 -type f 2>/dev/null`",
+       "Linux Privilege Escalation *(batch 4)*"
+      ],
+      [
+       "Windows",
+       "`whoami /priv; systeminfo; net user; tasklist /svc`",
+       "Windows Privilege Escalation *(batch 4)*"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Full triage order and exploitation paths live on those two pages. This page only tells you **when** to go there: immediately after the first shell, not after you get stuck."
+    }
+   ],
+   "tables": [],
+   "phase": 3,
+   "phaseLabel": "Phase 3"
+  },
+  {
+   "id": "attack-workflow-phase-4",
+   "title": "Active Directory set",
+   "rawTitle": "Phase 4 — Active Directory set",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "The AD set hands you a **username and password** — start from there, not from a port scan."
+    },
+    {
+     "type": "ol",
+     "items": [
+      "Enumerate the domain with the credential (users, groups, computers, sessions).",
+      "Kerberoast and AS-REP roast; crack offline.",
+      "Read the password policy **before** spraying.",
+      "Run BloodHound and read the shortest path.",
+      "Abuse ACLs, delegation or local admin → DCSync.",
+      "Prove admin on each of the three machines as you go."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Full command reference: Active Directory — Complete Command Reference."
+    }
+   ],
+   "tables": [],
+   "phase": 4,
+   "phaseLabel": "Phase 4"
+  },
+  {
+   "id": "attack-workflow-phase-5",
+   "title": "Proof capture",
+   "rawTitle": "Phase 5 — Proof capture",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "The proof rules are strict and mechanical:"
+    },
+    {
+     "type": "code",
+     "lang": "bash",
+     "code": "# Linux\ncat /root/proof.txt; cat /home/<USER>/local.txt\nip addr\n# Windows\ntype C:\\Users\\Administrator\\Desktop\\proof.txt\nipconfig"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "Read the file **from its original location**, in an **interactive shell**, with `cat` or `type`.",
+      "The screenshot must show the file contents **and** the target IP from `ipconfig`/`ifconfig`/`ip addr`.",
+      "Submit the contents in the **control panel before the exam ends**.",
+      "A web shell, or any other method of reading the file, scores **zero** for that machine."
+     ]
+    }
+   ],
+   "tables": [],
+   "phase": 5,
+   "phaseLabel": "Phase 5"
+  },
+  {
+   "id": "attack-workflow-phase-6",
+   "title": "Reporting",
+   "rawTitle": "Phase 6 — Reporting",
+   "blocks": [
+    {
+     "type": "ol",
+     "items": [
+      "Export the report to **PDF**.",
+      "Name it `OSCP-OS-XXXXX-Exam-Report.pdf`.",
+      "Archive to <code>.7z (no password), same base name.",
+      "Upload within **24 hours** to [upload.offsec.com](http://upload.offsec.com) and verify the MD5 hash."
+     ]
+    }
+   ],
+   "tables": [],
+   "phase": 6,
+   "phaseLabel": "Phase 6"
+  },
+  {
+   "id": "attack-workflow-time-budget-23h45m-total",
+   "title": "Time budget (23h45m total)",
+   "rawTitle": "Time budget (23h45m total)",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Block",
+      "Suggested",
+      "Content"
+     ],
+     "rows": [
+      [
+       "0\\:00-0\\:15",
+       "15 min",
+       "VPN, workspace, notes, objectives"
+      ],
+      [
+       "0\\:15-4\\:15",
+       "4 h",
+       "Strongest standalone machine, start to proof"
+      ],
+      [
+       "4\\:15-8\\:15",
+       "4 h",
+       "Second standalone"
+      ],
+      [
+       "8\\:15-12\\:15",
+       "4 h",
+       "Third standalone"
+      ],
+      [
+       "12\\:15-17\\:15",
+       "5 h",
+       "AD set (all three machines)"
+      ],
+      [
+       "17\\:15-20\\:15",
+       "3 h",
+       "Return to the weakest machine"
+      ],
+      [
+       "20\\:15-22\\:15",
+       "2 h",
+       "Report writing"
+      ],
+      [
+       "22\\:15-23\\:45",
+       "1.5 h",
+       "Buffer, proof checks, submission prep"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Sleep is part of the plan. A tired decision at hour 18 costs more than the extra hour earns."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "attack-workflow-when-you-are-stuck",
+   "title": "When you are stuck",
+   "rawTitle": "When you are stuck",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Situation",
+      "Next action"
+     ],
+     "rows": [
+      [
+       "No open ports",
+       "Re-scan `-T3` (loss), check UDP, confirm the IP, then move on"
+      ],
+      [
+       "Ports, no credentials",
+       "Version research, one default-credential attempt, read the web app"
+      ],
+      [
+       "Credentials, no admin",
+       "Re-enumerate shares with the new identity; run BloodHound; local privesc"
+      ],
+      [
+       "Local privesc blocked",
+       "Services, scheduled tasks, `sudo -l`, kernel, credentials on disk"
+      ],
+      [
+       "Exploit fails twice",
+       "Stop. Re-read the version and prerequisites; your target may be patched"
+      ],
+      [
+       "90 minutes, no progress",
+       "Revert, re-read the objectives, switch machine — come back fresh"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "attack-workflow-common-failure-modes",
+   "title": "Common failure modes",
+   "rawTitle": "Common failure modes",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "Stopping at the top-1,000 port scan and missing the real service.",
+      "Not re-enumerating after every new credential.",
+      "Running an exploit without reading it, then losing the box.",
+      "Forgetting the proof screenshot **with the IP visible**.",
+      "Submitting proofs after the exam window closes.",
+      "Using a restricted tool (SQLmap, mass scanners, AI assistants) and losing the machine."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "attack-workflow-evidence-discipline",
+   "title": "Evidence discipline",
+   "rawTitle": "Evidence discipline",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "Directory per machine: `~/exam/loot/<TARGET_IP>/`.",
+      "File naming: `<TARGET_IP>---<timestamp>.txt`.",
+      "Paste the **command and its output** into the notes as you go — reconstructing it later is where points are lost."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "attack-workflow-verification-note",
+   "title": "Verification note",
+   "rawTitle": "Verification note",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Every command here repeats syntax verified on its own tool page — nothing on this page was executed against a live target. Timings are planning guidance, not measurements."
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 0,
+ "commandCount": 0
+}

@@ -1,0 +1,627 @@
+{
+ "id": "4011e51238b5810da681e2c3fa382477",
+ "slug": "exam-execution",
+ "title": "Exam Execution & Reporting — Proof, Timeline and Submission",
+ "navTitle": "",
+ "icon": "🎯",
+ "sector": "start",
+ "group": "start",
+ "groupLabel": "Start & Method",
+ "kind": "workflow",
+ "order": 30,
+ "reviewed": "2026-12-05",
+ "tags": [
+  "exam"
+ ],
+ "description": "the exam is scored on flags plus evidence, not on shells. Build the workspace, capture proof in a form a grader accepts, and keep a timeline — before exam day, so it is habit rather than panic.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "exam-execution-scoring-context",
+   "title": "Scoring context",
+   "rawTitle": "Scoring context",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "Three standalone machines (60 points) plus one Active Directory set of three machines (40 points), **23 hours 45 minutes**, then **24 hours** to upload the report.",
+      "AI chatbots and similar assistants are **prohibited** during the exam.",
+      "Scoring is scaled from **1 December 2026**; the current guide no longer restates a raw pass mark — **confirm with the current official guide**.",
+      "Full rules: **OSCP Exam Rules & Tool Restrictions**. No page here overrides the official guide."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-execution-workspace",
+   "title": "Workspace",
+   "rawTitle": "A. Workspace",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "exam-execution-01",
+     "n": "01",
+     "title": "Create the workspace",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "mkdir -p ~/exam/{scans,loot,screens,notes}\nls -la ~/exam"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "four directories, created once, at the start.",
+      "decision": "every artefact goes into one of them — scans by host, loot by host, screenshots by sequence, notes by host.",
+      "next": "Step 02.",
+      "mistake": "saving evidence to `~/Downloads` or `/tmp`. Files there get lost on reboot or collided between hosts.",
+      "evidence": "the directory listing."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "exam",
+     "tags": [
+      "exam"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "exam-execution-02",
+     "n": "02",
+     "title": "Naming discipline",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "mkdir -p ~/exam/scans/<TARGET_IP> ~/exam/loot/<TARGET_IP>\n# scans: ~/exam/scans/<TARGET_IP>/nmap_full.txt\n# loot:  ~/exam/loot/<TARGET_IP>/<SERVICE>_<WHAT>.txt\n# shots: ~/exam/screens/<TARGET_IP>_<STEP>_<WHAT>.png"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a path you can reconstruct a week later.",
+      "decision": "host-first naming (`<IP>__`) sorts correctly and survives copy/paste into the report.",
+      "next": "Step 03.",
+      "mistake": "`screenshot1.png`. Twenty of those and you cannot tell which host or which privilege level it proves.",
+      "evidence": "the naming scheme in use."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "exam",
+     "tags": [
+      "exam"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-execution-capture-proof",
+   "title": "Capture proof",
+   "rawTitle": "B. Capture proof",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "exam-execution-03",
+     "n": "03",
+     "title": "Linux host proof",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "either",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "whoami; hostname; ip a; cat /etc/hostname\ncat /root/local.txt\ncat /root/proof.txt"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "the flag contents, plus hostname/IP visible **in the same terminal**.",
+      "decision": "`local.txt` proves user, `proof.txt` proves root — capture both at the moment you obtain them.",
+      "next": "screenshot immediately (Step 06).",
+      "mistake": "capturing the flag, then closing the shell, then having no proof of **which** host it came from.",
+      "evidence": "one screen showing the command, the flag, and `ip a`/`hostname`."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "exam",
+     "tags": [
+      "exam"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "exam-execution-04",
+     "n": "04",
+     "title": "Windows host proof",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "windows",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "cmd",
+       "code": "whoami; hostname; ipconfig\ntype C:\\Users\\<USERNAME>\\Desktop\\local.txt\ntype C:\\Users\\Administrator\\Desktop\\proof.txt"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`nt authority\\system` or the Administrator context, the hostname, the IPv4 address, and the flag.",
+      "decision": "Administrator vs SYSTEM matters for the write-up — state which account you used.",
+      "next": "screenshot (Step 06).",
+      "mistake": "running `type` in a different session from `whoami`. The grader must see them together.",
+      "evidence": "the combined output in one screenshot."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "exam",
+     "tags": [
+      "exam"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "exam-execution-05",
+     "n": "05",
+     "title": "Read local and proof files",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "either",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "cat /root/proof.txt 2>/dev/null"
+      },
+      {
+       "lang": "cmd",
+       "code": "type C:\\Users\\Administrator\\Desktop\\proof.txt 2>nul"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "the correct file for the privilege level you reached.",
+      "decision": "`local.txt` without `proof.txt` means the box is half-done — do not move on and forget it.",
+      "next": "continue escalation, then recapture.",
+      "mistake": "copying the flag into notes without a screenshot. Notes are supporting evidence; the screenshot is the proof.",
+      "evidence": "the file path and the flag value."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "exam",
+     "tags": [
+      "exam"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "exam-execution-06",
+     "n": "06",
+     "title": "Screenshot with a naming scheme",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "scrot -s ~/exam/screens/$(date +%H%M%S)_proof.png\n# alternative, if scrot is unavailable: use the hypervisor/VM screenshot tool"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a PNG that includes the flag **and** the host identity.",
+      "decision": "`scrot` is not installed on this host — install it on your own exam VM, or use the VM console's screenshot function. Test the chosen method **before** exam day.",
+      "next": "Step 11 (hash it).",
+      "mistake": "cropping the screenshot so the hostname/IP disappears. Never crop the terminal header.",
+      "evidence": "the PNG file itself, named with host and purpose."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "exam",
+     "tags": [
+      "exam"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "exam-execution-07",
+     "n": "07",
+     "title": "The one-image rule",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "either",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [],
+     "outputs": [],
+     "fields": {
+      "lookFor": "no ambiguity about which machine the flag belongs to.",
+      "decision": "you cannot prove host identity → the flag is worth nothing in a dispute. Recapture.",
+      "next": "hash and file it.",
+      "mistake": "proving root access with a screenshot of `id` only. That shows a privilege level, not a completed box.",
+      "evidence": "the paired images, sequentially numbered."
+     },
+     "nextStep": "",
+     "notes": "A grader should be able to look at **one image** and see: the flag, the account, and the host. If a single terminal cannot show all three (e.g. a GUI-only path), take two consecutive screenshots and label them `<IP>_proof_a` and `<IP>_proof_b`.",
+     "tables": [],
+     "service": "exam",
+     "tags": [
+      "exam"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-execution-timeline-and-notes",
+   "title": "Timeline and notes",
+   "rawTitle": "C. Timeline and notes",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "exam-execution-08",
+     "n": "08",
+     "title": "Timestamp your activity",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "date -u; date +%H:%M:%S >> ~/exam/notes/timeline.txt"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a monotonic log of what you did and when.",
+      "decision": "useful when the report needs \"initial access at …\", and when you must explain a gap.",
+      "next": "append a one-line entry at each major milestone.",
+      "mistake": "writing the timeline at the end from memory. It will be wrong, and it reads like it.",
+      "evidence": "`~/exam/notes/timeline.txt`."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "exam",
+     "tags": [
+      "exam"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "exam-execution-09",
+     "n": "09",
+     "title": "Per-machine notes",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [],
+     "outputs": [],
+     "fields": {
+      "lookFor": "enough detail that you could redo the box from the notes alone.",
+      "decision": "if a step produced a credential or a shell, it belongs in the notes **and** in the final report.",
+      "next": "Step 10.",
+      "mistake": "notes that record only the final command. The report needs the path, including failed branches that explain your choices.",
+      "evidence": "one note file per host."
+     },
+     "nextStep": "",
+     "notes": "Use the **OSCP Machine Notes — Template** page for every host: IP, hostname, open ports, credentials found, exploitation path, privilege escalation, flags, and screenshot filenames.",
+     "tables": [],
+     "service": "exam",
+     "tags": [
+      "exam"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "exam-execution-10",
+     "n": "10",
+     "title": "Time budget",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "other",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a box that has consumed its budget without a foothold.",
+      "decision": "park it, take the easy points elsewhere, come back with fresh eyes.",
+      "next": "move to the next target and log the switch in the timeline.",
+      "mistake": "sinking 8 hours into one machine while three others remain untouched.",
+      "evidence": "the budget vs actual, in the timeline."
+     },
+     "nextStep": "",
+     "notes": "A workable split for 23h45m: roughly 12 hours for the three standalone machines, 6-7 hours for the AD set, and the remaining time for reporting and re-checks. Treat these as targets, not rules — the official guide is authoritative on timing.",
+     "tables": [],
+     "service": "exam",
+     "tags": [
+      "exam"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-execution-integrity-and-recovery",
+   "title": "Integrity and recovery",
+   "rawTitle": "D. Integrity and recovery",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "exam-execution-11",
+     "n": "11",
+     "title": "Hash the evidence",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "md5sum ~/exam/screens/*.png ~/exam/loot/* 2>/dev/null\nsha256sum ~/exam/screens/*.png"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a hash list you can re-verify before upload.",
+      "decision": "hashes differ after copying → the copy corrupted (rare); re-copy before submitting.",
+      "next": "keep the hash file with the report.",
+      "mistake": "hashing an empty glob (no files matched) and calling it verified. Check the file count first.",
+      "evidence": "the hash list and the matching files."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "exam",
+     "tags": [
+      "exam"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "exam-execution-12",
+     "n": "12",
+     "title": "Revert a broken target",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "other",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [],
+     "outputs": [],
+     "fields": {
+      "lookFor": "the documented revert control in the exam environment — not a guess at `vmrun` or a hypervisor CLI.",
+      "decision": "the box is unstable or credentials are bricked → revert, then redo only the steps needed to regain your position.",
+      "next": "re-capture proof if the revert lost it.",
+      "mistake": "reverting after you already captured the flag and losing the shell state — capture and hash proof **before** any revert.",
+      "evidence": "the timeline entry for the revert and the reason."
+     },
+     "nextStep": "",
+     "notes": "If an exploit crashes a service or you lock yourself out, revert the machine to the **exam-provided snapshot** before re-attacking. Re-read the exam guide for the exact revert procedure and any scoring implications.",
+     "tables": [],
+     "service": "exam",
+     "tags": [
+      "exam"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-execution-report-skeleton",
+   "title": "Report skeleton",
+   "rawTitle": "E. Report skeleton",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Section",
+      "Contents"
+     ],
+     "rows": [
+      [
+       "Summary",
+       "Machines compromised, flags, and the AD set status"
+      ],
+      [
+       "Per host",
+       "IP, hostname, ports, initial access, privesc, flags, screenshots"
+      ],
+      [
+       "AD set",
+       "Each host plus the domain controller; the path taken"
+      ],
+      [
+       "Evidence index",
+       "Screenshot filenames and hashes"
+      ],
+      [
+       "Appendix",
+       "Tool output that supports a claim (nmap, secretsdump redacted)"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "**Rule:** every claim in the report points to a screenshot or a command output. If it is not evidenced, do not claim it."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-execution-decision-tree",
+   "title": "Decision tree",
+   "rawTitle": "F. Decision tree",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Situation",
+      "Do this",
+      "Do **not**"
+     ],
+     "rows": [
+      [
+       "Starting the exam",
+       "Workspace + naming (Steps 01-02)",
+       "Start scanning with no structure"
+      ],
+      [
+       "Got user",
+       "Capture `local.txt` • host identity",
+       "Wait until root"
+      ],
+      [
+       "Got root/SYSTEM",
+       "Capture `proof.txt` in the same shell",
+       "Close the shell first"
+      ],
+      [
+       "Screenshot has no host identity",
+       "Recapture (Step 07)",
+       "Crop it later"
+      ],
+      [
+       "Box crashes",
+       "Revert snapshot (Step 12)",
+       "Improvise a repair"
+      ],
+      [
+       "Behind schedule",
+       "Park the box, log it (Step 10)",
+       "Sink the remaining time"
+      ],
+      [
+       "Writing the report",
+       "Follow the skeleton (Section E)",
+       "Paste raw terminal output"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-execution-troubleshooting",
+   "title": "Troubleshooting",
+   "rawTitle": "G. Troubleshooting",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Symptom",
+      "Cause",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "Screenshot tool missing",
+       "Not installed on Kali",
+       "Install before exam day, or use the VM console"
+      ],
+      [
+       "Flag screenshot rejected in review",
+       "No host identity",
+       "Recapture with `ip a`/`ipconfig` visible"
+      ],
+      [
+       "`md5sum: no such file`",
+       "Glob matched nothing",
+       "Check the directory, then re-hash"
+      ],
+      [
+       "Notes unusable",
+       "Written after the fact",
+       "Use the per-machine template live"
+      ],
+      [
+       "Report missing a step",
+       "Relied on memory",
+       "Timeline + notes (Steps 08-09)"
+      ],
+      [
+       "Revert lost the shell",
+       "Reverted after capture",
+       "Capture and hash first"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-execution-pre-submission-checklist",
+   "title": "Pre-submission checklist",
+   "rawTitle": "H. Pre-submission checklist",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "Every flag has a screenshot showing the flag, account, and host.",
+      "Every machine has a note file and a report section.",
+      "Screenshots are named by host and purpose, and hashed.",
+      "The AD set documents all three hosts and the domain controller.",
+      "No claim lacks a command output.",
+      "Report uploaded within the 24-hour window."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-execution-references",
+   "title": "References",
+   "rawTitle": "J. References",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "OffSec OSCP+ exam guide: [https://www.offsec.com/courses/pen-200/](https://www.offsec.com/courses/pen-200/)",
+      "OffSec reporting guidance: [https://help.offsec.com/](https://help.offsec.com/)"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-execution-verification-note",
+   "title": "Verification note",
+   "rawTitle": "K. Verification note",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "The workspace, proof-reading, timestamp and hashing commands are standard shell usage and are **Syntax Checked**. `scrot` is **not installed** on this host, so the screenshot step is **Documented** and must be rehearsed on your own exam VM. The snapshot-revert step is **Documented** because the procedure belongs to the exam environment, not to a local tool. Exam timings and scoring must be confirmed against the current official guide."
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 12,
+ "commandCount": 9
+}

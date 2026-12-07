@@ -1,0 +1,1135 @@
+{
+ "id": "4011e51238b581669e09d615530aa92a",
+ "slug": "nmap",
+ "title": "Nmap — Complete Command Reference",
+ "navTitle": "",
+ "icon": "🛰️",
+ "sector": "recon",
+ "group": "recon",
+ "groupLabel": "Recon & Enumeration",
+ "kind": "workflow",
+ "order": 10,
+ "reviewed": "2026-12-05",
+ "tags": [
+  "nmap"
+ ],
+ "description": "find every reachable service on a host, identify it precisely, prove what you found, and save the evidence — in that order.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "nmap-priority-status-legend",
+   "title": "Priority & status legend",
+   "rawTitle": "Priority & status legend",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "**Priority:** Core = run it almost always · Conditional = when a finding justifies it · Advanced = specialised, do not let it displace core enumeration. **Status:** **Lab Tested** = executed against an authorised lab target · **Simulated** = exercised with simulated output or fixtures · **Syntax Checked** = flags checked against the installed tool here · **Environment Dependent** = needs a specific tool, version or host configuration · **Documented** = standard technique, not run here."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-prerequisites-and-execution-location",
+   "title": "Prerequisites and execution location",
+   "rawTitle": "Prerequisites and execution location",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "**Runs on:** Kali Linux.",
+      "**Needs:** `sudo` for SYN, UDP and OS scans; a route to `<TARGET_IP>`; confirmed scope.",
+      "**Output convention:** write every scan into `<OUTPUT_DIR>` (`./recon/<TARGET_IP>/`)."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-scope-and-target",
+   "title": "Scope and target",
+   "rawTitle": "1. Scope and target",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "nmap-01",
+     "n": "01",
+     "title": "Confirm connectivity before blaming the target",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ip a; ip route get <TARGET_IP>; ping -c 3 <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`tun0` with an IP, a route whose `dev` is that interface, ICMP replies.",
+      "decision": "no route → reconnect the VPN. Route present but no reply → continue; most exam targets drop ICMP.",
+      "next": "Step 02.",
+      "mistake": "scanning your own VPN subnet, or an IP left over from the previous box.",
+      "evidence": "note the confirmed IP in the machine notes."
+     },
+     "nextStep": "",
+     "notes": "**Purpose:** separate \"target is down\" from \"my tunnel is broken\".",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-02",
+     "n": "02",
+     "title": "Create the output directory",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "mkdir -p <OUTPUT_DIR> && cd <OUTPUT_DIR>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "no output = success.",
+      "decision": "if the directory exists, reuse it — never delete earlier scans.",
+      "next": "Step 03.",
+      "mistake": "scanning from `~` and losing the files among other boxes' output.",
+      "evidence": "the directory becomes part of the report trail."
+     },
+     "nextStep": "",
+     "notes": "**Purpose:** every scan lands somewhere predictable and survives the box.",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-host-discovery",
+   "title": "Host discovery",
+   "rawTitle": "2. Host discovery",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "nmap-03",
+     "n": "03",
+     "title": "Ping sweep",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -sn <TARGET_IP>/24 -oN <OUTPUT_FILE>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`Nmap scan report for ` per live host.",
+      "decision": "a host missing here may still be up (ICMP filtered). For a single known target, skip straight to Step 04 with `-Pn`.",
+      "next": "Step 04 on each live host.",
+      "mistake": "treating `-sn` as a port scan — it sends no TCP or UDP port probes, so it cannot find services.",
+      "evidence": "the host list, if you are enumerating a subnet."
+     },
+     "nextStep": "",
+     "notes": "**Purpose:** find live hosts in a range without probing ports.",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-port-discovery",
+   "title": "Port discovery",
+   "rawTitle": "3. Port discovery",
+   "blocks": [
+    {
+     "type": "quote",
+     "text": "**Why two scans?** The default scan covers the 1,000 most common ports and finishes in seconds-to-minutes — it is the fast first look. A 65,535-port scan finds services on high ports (8080, 8443, 5985, 49152+) that the default list never touches. Run the fast scan first so you have something to work with, then the full scan to close the gap."
+    },
+    {
+     "type": "step",
+     "id": "nmap-04",
+     "n": "04",
+     "title": "Initial TCP scan (top 1,000)",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap -sS -T4 -oN <OUTPUT_FILE> <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`open` lines, and any filtered ports with a reason.",
+      "decision": "open ports → Step 06. All 1,000 filtered → Step 05 with `-Pn`, then review filtering.",
+      "next": "Step 05 (full range) — do not stop at the top 1,000.",
+      "mistake": "presenting the top-1,000 result as \"all ports\" and missing the second web app on 8081.",
+      "evidence": "the normal-format file."
+     },
+     "nextStep": "",
+     "notes": "**Purpose:** quick baseline of the ports most likely to matter.",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-05",
+     "n": "05",
+     "title": "Full TCP port discovery",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap -p- --min-rate 5000 -T4 -oA <OUTPUT_FILE> <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "any `open` port not present in Step 04 — these are usually the interesting ones.",
+      "decision": "if the scan finishes suspiciously fast or reports `host seems down`, drop `--min-rate` and retry with `-T3`. False negatives are worse than a slow scan.",
+      "next": "Step 06 on the complete open-port list.",
+      "mistake": "`--min-rate 5000` on a lossy link drops packets → missed ports. Lower the rate before trusting an empty result.",
+      "evidence": "keep the <code>.nmap, <code>.gnmap and <code>.xml from `-oA`."
+     },
+     "nextStep": "",
+     "notes": "**Purpose:** find every listening TCP service.",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-06",
+     "n": "06",
+     "title": "Targeted version and script scan",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap -sCV -p <TARGET_PORT> -oA <OUTPUT_FILE> <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`VERSION` column (product, version, extra info, OS hints) plus default-script output: titles, hostnames, certificates, share names.",
+      "decision": "version known → search for matching CVEs and move to Step 13-18 for the service's NSE scripts. Version hidden (`tcpwrapped`) → try `--version-all` (Step 08).",
+      "next": "Step 07 if a port looks filtered; otherwise Step 08.",
+      "mistake": "running `-sC -p-` in one pass — it is extremely slow. Restrict scripts to discovered ports.",
+      "evidence": "the scan plus the port/service table you will paste into the report."
+     },
+     "nextStep": "",
+     "notes": "**Purpose:** identify the exact product/version on the ports you actually found.",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-07",
+     "n": "07",
+     "title": "Investigate a filtered or ambiguous port",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap -sS -p <TARGET_PORT> --reason --max-retries 3 <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "the `REASON` column (`syn-ack`, `reset`, `no-response`).",
+      "decision": "`reset` = closed · `no-response` = filtered or heavily rate-limited · `syn-ack` = open.",
+      "next": "if filtered, test the same service on an alternate port or move on; do not loop.",
+      "mistake": "assuming \"filtered\" means \"nothing is there\" — a firewall may simply be dropping your probe.",
+      "evidence": "the reason table, if you later report a filtered service."
+     },
+     "nextStep": "",
+     "notes": "**Purpose:** distinguish filtered, closed and open-but-silent.",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-service-and-version-detection",
+   "title": "Service and version detection",
+   "rawTitle": "4. Service and version detection",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "nmap-08",
+     "n": "08",
+     "title": "Heavier version detection",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap -sV --version-all -p <TARGET_PORT> <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a fuller `VERSION` string, sometimes with build numbers.",
+      "decision": "still nothing → banner-grab manually (`nc`) or use the service's own client.",
+      "next": "Step 13 for the relevant service family.",
+      "mistake": "expecting `-sV` to identify vulnerabilities. It reports a version banner; it does **not** prove a service is vulnerable.",
+      "evidence": "the version string you will match against exploit databases."
+     },
+     "nextStep": "",
+     "notes": "**Purpose:** squeeze a version out of a service that returned little.",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-09",
+     "n": "09",
+     "title": "Default scripts without version detection",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap -sC -p <TARGET_PORT> <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "titles, headers, certificate subjects, share and user listings.",
+      "decision": "a script error usually means the service is not what the port suggested — confirm with Step 06.",
+      "next": "the service-specific section below.",
+      "mistake": "`-sC` includes `http-title` etc. but is not a vulnerability scan.",
+      "evidence": "any hostname or username revealed here — it feeds DNS and vhost work."
+     },
+     "nextStep": "",
+     "notes": "**Purpose:** get script output quickly when you already know the version.",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-udp-scanning",
+   "title": "UDP scanning",
+   "rawTitle": "5. UDP scanning",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "nmap-10",
+     "n": "10",
+     "title": "Top UDP ports",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap -sU --top-ports 50 --open -T4 -oN <OUTPUT_FILE> <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`open` or `open|filtered`.",
+      "decision": "`open|filtered` is normal and ambiguous — confirm with the service's own client (`dig`, `snmpwalk`) rather than rescanning.",
+      "next": "Step 11 for a suspected service, then its tool page.",
+      "mistake": "scanning all 65,535 UDP ports on the exam clock. It takes hours.",
+      "evidence": "the UDP table; note which ports were confirmed by a real client."
+     },
+     "nextStep": "",
+     "notes": "**Purpose:** catch services that only speak UDP (DNS 53, SNMP 161, NTP 123, IPMI 623, TFTP 69).",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-11",
+     "n": "11",
+     "title": "Targeted UDP with a script",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap -sU -p <TARGET_PORT> --script snmp-info,ipmi-version <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a script response — that alone proves the port is open.",
+      "decision": "no response → treat as filtered and move on.",
+      "next": "SNMP → SNMP page · IPMI → note the firmware version.",
+      "mistake": "mixing UDP and TCP ports in one `-p` list without `-sU`; nmap scans them as TCP.",
+      "evidence": "the script output block."
+     },
+     "nextStep": "",
+     "notes": "**Purpose:** confirm and fingerprint one UDP service.",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-os-detection",
+   "title": "OS detection",
+   "rawTitle": "6. OS detection",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "nmap-12",
+     "n": "12",
+     "title": "OS fingerprint",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap -O --osscan-guess -p <TARGET_PORT> <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`OS details:` or `Aggressive OS guesses:`.",
+      "decision": "one clean match → trust it enough to pick tools. No match → use service banners and TTL instead.",
+      "next": "choose the matching privilege-escalation page later.",
+      "mistake": "reading a single \"Linux 4.x\" guess as fact — VMs and firewalls routinely mislead it.",
+      "evidence": "the OS guess plus the evidence you actually relied on (banner, TTL)."
+     },
+     "nextStep": "",
+     "notes": "**Purpose:** decide between Linux and Windows tooling early.",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-service-specific-nse",
+   "title": "Service-specific NSE",
+   "rawTitle": "7. Service-specific NSE",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "nmap-13",
+     "n": "13",
+     "title": "HTTP / HTTPS family",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -p <TARGET_PORT> --script http-title,http-headers,http-methods,http-enum,http-robots.txt <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "page title, `Server:` header, allowed methods (`PUT` is interesting), enumerated paths, robots entries.",
+      "decision": "paths found → fetch them manually. `PUT` allowed → note it as a lead, do not upload yet.",
+      "next": "HTTP & HTTPS — Complete Command Reference for the full web workflow.",
+      "mistake": "`http-enum` is noisy and slow against large apps; it is a lead generator, not a directory brute-forcer.",
+      "evidence": "titles and paths; they are often the fastest route into the app."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-14",
+     "n": "14",
+     "title": "SMB family",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -p139,445 --script smb-os-discovery,smb2-security-mode,smb-enum-shares,smb-enum-users <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "hostname/domain/OS, `signing: enabled|disabled`, share names, account names.",
+      "decision": "shares listed → go to SMB — Complete Command Reference. Signing disabled → relay becomes worth investigating (prerequisites still apply).",
+      "next": "SMB — Complete Command Reference Step 05.",
+      "mistake": "reading \"signing disabled\" as \"relay will work\". You still need a coercible authentication and a target that accepts the relayed identity.",
+      "evidence": "the OS/domain block — it is often the first proof you are facing a domain-joined host."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-15",
+     "n": "15",
+     "title": "FTP family",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -p21 --script ftp-anon,ftp-syst,ftp-vsftpd-backdoor <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`Anonymous FTP login allowed`, server type/features, backdoor response.",
+      "decision": "anonymous allowed → FTP — Complete Command Reference Step 04. Backdoor script positive → validate manually before any exploit.",
+      "next": "FTP — Complete Command Reference.",
+      "mistake": "firing a vsftpd exploit because the version is 2.3.4 — most 2.3.4 builds are not the backdoored one.",
+      "evidence": "the version banner and the anonymous result."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-16",
+     "n": "16",
+     "title": "DNS",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -p53 --script dns-nsid,dns-zone-transfer --script-args dns-zone-transfer.domain=<DOMAIN> <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`zone-transfer:` records, or a transfer refusal.",
+      "decision": "transfer succeeds → every hostname goes into `/etc/hosts` and gets probed. Refused → normal; brute-force instead.",
+      "next": "DNS — Complete Command Reference.",
+      "mistake": "running `dns-zone-transfer` without `--script-args` — the script has no domain to ask for.",
+      "evidence": "the full zone dump, if you get one."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-17",
+     "n": "17",
+     "title": "SSH",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -p22 --script ssh-auth-methods,ssh2-enum-algos <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "accepted auth methods; weak KEX/ciphers/host-key algorithms.",
+      "decision": "`publickey` only + a key found on disk = worth trying. Password allowed → one careful attempt, not a brute force.",
+      "next": "SSH — Complete Command Reference.",
+      "mistake": "treating weak algorithms as an authentication bypass. They are not.",
+      "evidence": "the auth-method line, before you attempt a login."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-18",
+     "n": "18",
+     "title": "Database services",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -p3306 --script mysql-info <TARGET_IP>\nnmap -p1433 --script ms-sql-info,ms-sql-ntlm-info <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "protocol version, auth salt, instance name, NTLM domain/host info.",
+      "decision": "MSSQL info leaks a domain name → useful for AD enumeration even before credentials.",
+      "next": "Other Services — Complete Command Reference (MySQL and MSSQL).",
+      "mistake": "`ms-sql-ntlm-info` needs the instance to answer pre-auth; silence is not a closed port.",
+      "evidence": "instance and domain strings."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-19",
+     "n": "19",
+     "title": "Broad vulnerability category",
+     "priority": "Advanced",
+     "priorityRaw": "Advanced",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap --script vuln -p <TARGET_PORT> <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`VULNERABLE` blocks with CVE references.",
+      "decision": "every hit is a lead, not a finding — reproduce manually before reporting or exploiting.",
+      "next": "validate, then exploit research.",
+      "mistake": "running this against fragile services on the exam; some scripts can crash a daemon and cost you the box.",
+      "evidence": "the CVE IDs, with the manual reproduction that confirmed them."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-20",
+     "n": "20",
+     "title": "Find the right script",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ls /usr/share/nmap/scripts | grep -i <KEYWORD>\ngrep -l \"categories\" /usr/share/nmap/scripts/*.nse | head"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a script name matching the service in front of you.",
+      "decision": "no script → read the service's own documentation; NSE coverage is not exhaustive.",
+      "next": "run the script with `--script-help` first.",
+      "mistake": "guessing a script name. `--script-help` and the directory listing are authoritative.",
+      "evidence": "the exact script name you used, so the scan is reproducible."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-output-and-evidence",
+   "title": "Output and evidence",
+   "rawTitle": "8. Output and evidence",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "nmap-21",
+     "n": "21",
+     "title": "Save every format",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap -sCV -p <TARGET_PORT> -oA <OUTPUT_FILE> <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "three files appear: <code>.nmap (readable), <code>.gnmap (grep-able), <code>.xml (machine-readable).",
+      "decision": "use <code>.gnmap for quick greps (`grep open *.gnmap`), <code>.xml for reporting tools.",
+      "next": "Step 22 if you want an HTML appendix.",
+      "mistake": "using `-oN` everywhere and later having to re-scan for structured data.",
+      "evidence": "all three files belong in `<OUTPUT_DIR>`."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-22",
+     "n": "22",
+     "title": "Turn XML into an HTML appendix",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "xsltproc -o <OUTPUT_FILE>.html /usr/share/nmap/nmap.xsl <OUTPUT_FILE>.xml"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a readable HTML file with the port table.",
+      "decision": "useful for the report appendix; not required for scoring.",
+      "next": "attach or reference it in the report notes.",
+      "mistake": "passing the <code>.nmap file instead of the <code>.xml.",
+      "evidence": "the HTML file plus the original XML."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-performance-and-timing",
+   "title": "Performance and timing",
+   "rawTitle": "9. Performance and timing",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "nmap-23",
+     "n": "23",
+     "title": "Tune a slow or lossy scan",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap -p- -T3 --max-retries 2 --host-timeout 30m -oN <OUTPUT_FILE> <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "fewer `no-response` ports and a stable completion.",
+      "decision": "still missing ports → scan in ranges (`-p 1-10000`, `-p 10001-20000`) so a failure is contained.",
+      "next": "Step 06 on the confirmed list.",
+      "mistake": "raising `-T` to compensate for packet loss. It makes loss worse.",
+      "evidence": "the timing options used — they explain why two scans differ."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "nmap-24",
+     "n": "24",
+     "title": "Why aggressive timing lies",
+     "priority": "Core",
+     "priorityRaw": "Core (read)",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [],
+     "outputs": [],
+     "fields": {
+      "lookFor": "",
+      "decision": "",
+      "next": "",
+      "mistake": "",
+      "evidence": ""
+     },
+     "nextStep": "",
+     "notes": "**Purpose:** decide when speed is safe.\n- `-T4` is a reasonable default on a lab VPN.\n- `-T5` and very high `--min-rate` values cause dropped probes and **false negatives**.\n- `--max-retries 0` turns every lost packet into a missing port.\n- Fragmentation (`-f`), decoys (`-D`) and spoofed source ports are **conditional** — they exist to test filtering, not to be defaults, and `-D` produces false positives in host lists.",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-through-a-pivot",
+   "title": "Through a pivot",
+   "rawTitle": "10. Through a pivot",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "nmap-25",
+     "n": "25",
+     "title": "Scan an internal host through SOCKS",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "proxychains4 nmap -sT -Pn -n -p <TARGET_PORT> <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a result at all — proxied scans are slow and lossy.",
+      "decision": "timeout → raise the proxy timeout and scan a single port; a whole-range scan through SOCKS is rarely worth it.",
+      "next": "once the port list is known, use the service's own client through the proxy.",
+      "mistake": "`-sS` through proxychains — SYN scans cannot traverse a SOCKS proxy; you must use `-sT`.",
+      "evidence": "note that the result came via proxy; the report should say so."
+     },
+     "nextStep": "",
+     "notes": "**Pivoting variant (all pages):** if you are targeting an internal host, prepend `proxychains4` and add `-Pn` to skip host discovery, which usually fails through a proxy.",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-reading-the-results",
+   "title": "Reading the results",
+   "rawTitle": "11. Reading the results",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "State",
+      "Meaning",
+      "What to do"
+     ],
+     "rows": [
+      [
+       "`open`",
+       "A service accepted the connection",
+       "Enumerate it"
+      ],
+      [
+       "`closed`",
+       "Host replied with RST; nothing listening",
+       "No further action"
+      ],
+      [
+       "`filtered`",
+       "No reply — firewall dropped it",
+       "Try `--reason`, alternate ports, or move on"
+      ],
+      [
+       "`open|filtered`",
+       "Cannot tell (UDP, or a firewall that eats RSTs)",
+       "Confirm with the service's own client"
+      ]
+     ]
+    },
+    {
+     "type": "ul",
+     "items": [
+      "**Version strings** are banners, not vulnerability proof. `Apache httpd 2.4.49` tells you which CVEs to research; it does not tell you the path is exploitable.",
+      "**TTL** near 64 suggests Linux/Unix, near 128 suggests Windows — a hint for tool selection, never a finding.",
+      "A single `open` port on a host with everything else filtered is a strong signal: it is probably the intended path."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-troubleshooting",
+   "title": "Troubleshooting",
+   "rawTitle": "12. Troubleshooting",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Symptom",
+      "Likely cause",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "`Host seems down`",
+       "ICMP blocked",
+       "Add `-Pn`"
+      ],
+      [
+       "All ports filtered",
+       "Host firewall, or wrong IP",
+       "Verify with `ip route get`; try a known-open port"
+      ],
+      [
+       "Scan hangs on one port",
+       "Service accepts but never replies",
+       "`--host-timeout`, or scan that port with `nc -w 3`"
+      ],
+      [
+       "Missing ports found by another tool",
+       "Rate too high / packet loss",
+       "Drop `--min-rate`, use `-T3`, retry the port"
+      ],
+      [
+       "`Failed to resolve`",
+       "Hostname not in DNS or `/etc/hosts`",
+       "Use the IP, or add the entry"
+      ],
+      [
+       "`QUITTING!` early",
+       "Interface changed mid-scan",
+       "Confirm VPN stability, rerun"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "**Stop condition:** if two different scan strategies agree on the port list, stop scanning and start enumerating. Re-scanning the same host with the same options does not produce new information."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-quick-workflow",
+   "title": "Quick workflow",
+   "rawTitle": "13. Quick workflow",
+   "blocks": [
+    {
+     "type": "ol",
+     "items": [
+      "`ip a; ip route get <TARGET_IP>` — prove connectivity.",
+      "`mkdir -p <OUTPUT_DIR>` — set the evidence path.",
+      "`nmap -sn` — only when sweeping a subnet.",
+      "`sudo nmap -sS -T4 -oN...` — fast baseline.",
+      "`sudo nmap -p- --min-rate 5000 -T4 -oA...` — complete port list.",
+      "`sudo nmap -sCV -p <TARGET_PORT> -oA...` — identify what is open.",
+      "UDP top-50 — if the host looks sparse or a UDP service is suspected.",
+      "Service NSE — Steps 13-18 for every service you found.",
+      "Save <code>.nmap/<code>.gnmap/<code>.xml, then open the matching tool page."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-evidence-to-preserve",
+   "title": "Evidence to preserve",
+   "rawTitle": "14. Evidence to preserve",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "The three output files from `-oA` (do not overwrite them on a retry — use a new name).",
+      "The command line itself, including timing options.",
+      "Any hostname, domain, share or username revealed by NSE — these are credentials-adjacent.",
+      "A screenshot of the port table if the report requires visual proof."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-alternative-ping-sweep",
+   "title": "Alternative ping sweep",
+   "rawTitle": "Alternative ping sweep",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "nmap-26",
+     "n": "26",
+     "title": "Confirm live hosts with fping",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "fping -a -g <TARGET_IP>/24 2>/dev/null\nfping -c 2 -t 500 <TARGET_IP> <DOMAIN_CONTROLLER_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "prereqs": "`fping` is not part of a default Kali install (`sudo apt install fping`). ICMP is often filtered, so a negative result is not proof that a host is down. No sweep was run for this note.",
+      "lookFor": "one line per responding address from `-a`, and packet loss / RTT from `-c`.",
+      "decision": "ICMP blocked → fall back to the TCP/UDP sweeps in Step 03 and Step 10 rather than concluding the host is offline.",
+      "next": "feed the live list into the targeted version scan (Step 06).",
+      "mistake": "trusting a CIDR sweep on a network that rate-limits or drops ICMP; verify with a TCP scan.",
+      "evidence": "the fping output with the address range and timestamp."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "nmap",
+     "tags": [
+      "nmap"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-references",
+   "title": "References",
+   "rawTitle": "16. References",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "Nmap reference guide: [https://nmap.org/book/man.html](https://nmap.org/book/man.html)",
+      "NSE script documentation: [https://nmap.org/nsedoc/](https://nmap.org/nsedoc/)",
+      "Port scanning techniques: [https://nmap.org/book/man-port-scanning-techniques.html](https://nmap.org/book/man-port-scanning-techniques.html)"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "nmap-verification-note",
+   "title": "Verification note",
+   "rawTitle": "17. Verification note",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Every flag on this page was checked against `nmap --help` and the installed script directory on **Nmap 7.99**. No scan here was run against a live target, so all statuses are **Syntax Checked** or **Documented**, never **Lab Tested**. Behaviour that depends on the target (filtering, timing, IPv6) can only be confirmed during real enumeration."
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 26,
+ "commandCount": 25
+}

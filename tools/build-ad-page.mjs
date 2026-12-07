@@ -515,7 +515,8 @@ footer{border-top:1px solid var(--line);background:var(--bg-soft)}
     <div>
       <h2>Provenance</h2>
       <p>Generated ${generatedAt} from the frozen Notion export in <code>content/raw</code> through
-      <code>data/commands.json</code> — the same dataset behind the full cheat sheet. Steps are selected by
+      <code>data/commands.json</code> — the internal aggregate behind the browser dataset
+      (<code>data/index.json</code> and <code>data/pages/</code>). Steps are selected by
       ID, so this page cannot pick up an exploitation step by accident.</p>
       ${
         pv

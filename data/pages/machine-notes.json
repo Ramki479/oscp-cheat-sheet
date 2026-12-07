@@ -1,0 +1,480 @@
+{
+ "id": "4011e51238b5811cb117f8335df3a46f",
+ "slug": "machine-notes",
+ "title": "OSCP Machine Notes — Template",
+ "navTitle": "",
+ "icon": "📝",
+ "sector": "start",
+ "group": "start",
+ "groupLabel": "Start & Method",
+ "kind": "workflow",
+ "order": 50,
+ "reviewed": "2026-12-05",
+ "tags": [
+  "notes"
+ ],
+ "description": "copy this into a new page for every target, fill it in as you work, and you will have a report-ready record without reconstructing anything afterwards.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "machine-notes-how-to-use-it",
+   "title": "How to use it",
+   "rawTitle": "How to use it",
+   "blocks": [
+    {
+     "type": "ol",
+     "items": [
+      "Duplicate this page (or copy the blocks below) once per machine.",
+      "Fill the header **before** you start scanning.",
+      "Append every command **and its output** as you run it — not later.",
+      "Never overwrite an earlier entry; append corrections with a timestamp."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "---"
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "machine-notes-header",
+   "title": "Header",
+   "rawTitle": "Header",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Field",
+      "Value"
+     ],
+     "rows": [
+      [
+       "Machine name",
+       "<MACHINE\\_NAME>"
+      ],
+      [
+       "IP address",
+       "<TARGET\\_IP>"
+      ],
+      [
+       "Operating system",
+       "Linux / Windows / Unknown"
+      ],
+      [
+       "Points available",
+       "<POINTS>"
+      ],
+      [
+       "Objectives (from control panel)",
+       "<OBJECTIVES>"
+      ],
+      [
+       "Started",
+       "HH:MM"
+      ],
+      [
+       "First shell",
+       "HH:MM"
+      ],
+      [
+       "Root/SYSTEM",
+       "HH:MM"
+      ],
+      [
+       "Proof submitted",
+       "☐ control panel · ☐ screenshot"
+      ],
+      [
+       "Reverts used",
+       "<N>"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "---"
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "machine-notes-ports",
+   "title": "Ports",
+   "rawTitle": "Ports",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Port",
+      "Proto",
+      "Service",
+      "Version",
+      "Notes"
+     ],
+     "rows": [
+      [
+       "22",
+       "tcp",
+       "ssh",
+       "OpenSSH 8.2p1",
+       "password auth enabled"
+      ],
+      [
+       "",
+       "",
+       "",
+       "",
+       ""
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Raw scans: `<OUTPUT_DIR>/tcp_full.nmap`, `<OUTPUT_DIR>/svc.nmap`."
+    },
+    {
+     "type": "p",
+     "text": "---"
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "machine-notes-credentials-found",
+   "title": "Credentials found",
+   "rawTitle": "Credentials found",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Username",
+      "Secret",
+      "Type",
+      "Source (exact path)",
+      "Validated on"
+     ],
+     "rows": [
+      [
+       "",
+       "",
+       "password / NTLM / key",
+       "",
+       ""
+      ]
+     ]
+    },
+    {
+     "type": "quote",
+     "text": "Always record **where** a credential came from. The report needs the path, and so does your memory at hour 20."
+    },
+    {
+     "type": "p",
+     "text": "---"
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "machine-notes-enumeration-log",
+   "title": "Enumeration log",
+   "rawTitle": "Enumeration log",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Chronological. One entry per action."
+    },
+    {
+     "type": "h3",
+     "text": "HH:MM — <what you did>"
+    },
+    {
+     "type": "code",
+     "lang": "bash",
+     "code": "<command exactly as run>"
+    },
+    {
+     "type": "code",
+     "lang": "txt",
+     "code": "<relevant output, trimmed to what mattered>"
+    },
+    {
+     "type": "p",
+     "text": "**Why:** <one line> **Next:** <what this told you to do>"
+    },
+    {
+     "type": "p",
+     "text": "---"
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "machine-notes-foothold",
+   "title": "Foothold",
+   "rawTitle": "Foothold",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "machine-notes-01",
+     "n": "01",
+     "title": "<service / vulnerability>",
+     "priority": "Core",
+     "priorityRaw": "",
+     "runOn": "unspecified",
+     "status": "Documented",
+     "statusRaw": "",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "<command>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "",
+      "decision": "",
+      "next": "",
+      "mistake": "",
+      "evidence": ""
+     },
+     "nextStep": "",
+     "notes": "**Output:** <proof it worked — shell prompt, id, whoami>\n**Screenshot:** `<filename>.png`\n**Why it worked:** <version, misconfiguration, credential>",
+     "tables": [],
+     "service": "notes",
+     "tags": [
+      "notes"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "machine-notes-02",
+     "n": "02",
+     "title": "<stabilise access>",
+     "priority": "Core",
+     "priorityRaw": "",
+     "runOn": "unspecified",
+     "status": "Documented",
+     "statusRaw": "",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "<command>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "",
+      "decision": "",
+      "next": "",
+      "mistake": "",
+      "evidence": ""
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "notes",
+     "tags": [
+      "notes"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "machine-notes-privilege-escalation",
+   "title": "Privilege escalation",
+   "rawTitle": "Privilege escalation",
+   "blocks": [
+    {
+     "type": "h3",
+     "text": "Enumeration that mattered"
+    },
+    {
+     "type": "code",
+     "lang": "bash",
+     "code": "<command>"
+    },
+    {
+     "type": "code",
+     "lang": "txt",
+     "code": "<output showing the vector>"
+    },
+    {
+     "type": "h3",
+     "text": "Exploitation"
+    },
+    {
+     "type": "code",
+     "lang": "bash",
+     "code": "<command>"
+    },
+    {
+     "type": "p",
+     "text": "**Result:** `whoami` = <user> · `id` = <groups> **Screenshot:** `<filename>.png`"
+    },
+    {
+     "type": "p",
+     "text": "---"
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "machine-notes-proof",
+   "title": "Proof",
+   "rawTitle": "Proof",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "File",
+      "Path",
+      "Contents",
+      "Read with",
+      "Screenshot"
+     ],
+     "rows": [
+      [
+       "local.txt",
+       "/home/<USER>/local.txt",
+       "<HASH>",
+       "`cat`",
+       "`<file>.png`"
+      ],
+      [
+       "proof.txt",
+       "/root/proof.txt",
+       "<HASH>",
+       "`cat`",
+       "`<file>.png`"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Checklist for each proof:"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "☐ Read from its **original location** with `cat`/`type` in an **interactive shell**",
+      "☐ Target IP visible in the same screenshot (`ip addr` / `ipconfig`)",
+      "☐ Contents submitted in the control panel",
+      "☐ Screenshot inserted into the report next to the command that produced it"
+     ]
+    },
+    {
+     "type": "p",
+     "text": "---"
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "machine-notes-reverts",
+   "title": "Reverts",
+   "rawTitle": "Reverts",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Time",
+      "Reason",
+      "Machine state after"
+     ],
+     "rows": [
+      [
+       "",
+       "",
+       ""
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "---"
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "machine-notes-dead-ends",
+   "title": "Dead ends",
+   "rawTitle": "Dead ends",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Tried",
+      "Why it failed",
+      "Would I retry?"
+     ],
+     "rows": [
+      [
+       "",
+       "",
+       ""
+      ]
+     ]
+    },
+    {
+     "type": "quote",
+     "text": "Dead ends are not wasted: they stop you re-walking the same path at hour 19, and they show a grader you validated a hypothesis."
+    },
+    {
+     "type": "p",
+     "text": "---"
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "machine-notes-final-timeline",
+   "title": "Final timeline",
+   "rawTitle": "Final timeline",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Time",
+      "Event"
+     ],
+     "rows": [
+      [
+       "",
+       ""
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "---"
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "machine-notes-report-notes",
+   "title": "Report notes",
+   "rawTitle": "Report notes",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "Exploit source URL (if unmodified) or modified code + diff explanation (if changed).",
+      "Commands used to generate any shellcode.",
+      "Anything you would do differently."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "---"
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 2,
+ "commandCount": 2
+}

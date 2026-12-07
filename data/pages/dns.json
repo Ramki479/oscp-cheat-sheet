@@ -1,0 +1,578 @@
+{
+ "id": "4011e51238b581b49f33e6d71a304549",
+ "slug": "dns",
+ "title": "DNS — Complete Command Reference",
+ "navTitle": "",
+ "icon": "🌐",
+ "sector": "network",
+ "group": "network",
+ "groupLabel": "Network Services",
+ "kind": "service",
+ "order": 40,
+ "reviewed": "2026-12-05",
+ "tags": [
+  "dns"
+ ],
+ "description": "turn an IP into names, records and (when you are lucky) a full zone — then hand those names to the web and AD pages.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "dns-priority-status-legend",
+   "title": "Priority & status legend",
+   "rawTitle": "Priority & status legend",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "**Priority:** Core / Conditional / Advanced. **Status:** **Lab Tested** = executed against an authorised lab target · **Simulated** = exercised with simulated output or fixtures · **Syntax Checked** = flags checked against the installed tool here · **Environment Dependent** = needs a specific tool, version or host configuration · **Documented** = standard technique, not run here."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-prerequisites-and-execution-location",
+   "title": "Prerequisites and execution location",
+   "rawTitle": "Prerequisites and execution location",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "**Runs on:** Kali Linux.",
+      "**Needs:** `dig` (bind9-dnsutils), `dnsenum`, `dnsrecon`; a wordlist for bruteforce.",
+      "**Always query the target's resolver** with `@<TARGET_IP>`. Without it you are asking your own DNS and learning nothing about the target."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-pivoting-variant-internal-hosts-only",
+   "title": "Pivoting variant — internal hosts only",
+   "rawTitle": "Pivoting variant — internal hosts only",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "SOCKS carries TCP only, so force TCP: `proxychains4 dig +tcp @<TARGET_IP> <DOMAIN>`. A plain UDP `dig` through proxychains will simply time out. Zone transfers are already TCP, so `proxychains4 dig axfr @<TARGET_IP> <DOMAIN>` works unchanged."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-detect-dns",
+   "title": "Detect DNS",
+   "rawTitle": "1. Detect DNS",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "dns-01",
+     "n": "01",
+     "title": "Confirm DNS is listening",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -sCV -p53 <TARGET_IP>\nsudo nmap -sU -p53 --script dns-nsid <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`domain` on 53/tcp, and a BIND/NSID response on UDP.",
+      "decision": "TCP 53 open is required for zone transfers; UDP is enough for ordinary queries.",
+      "next": "Step 02.",
+      "mistake": "concluding \"no DNS\" from a UDP `open|filtered` result — confirm with `dig`.",
+      "evidence": "the version and whether TCP 53 is open."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "dns",
+     "tags": [
+      "dns"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-basic-record-lookups",
+   "title": "Basic record lookups",
+   "rawTitle": "2. Basic record lookups",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "dns-02",
+     "n": "02",
+     "title": "A and AAAA",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "dig @<TARGET_IP> <DOMAIN> A +short\ndig @<TARGET_IP> <DOMAIN> AAAA +short"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "one or more addresses. Empty output with `NOERROR` means the name exists but has no record of that type.",
+      "decision": "an internal IP resolves → add it to your target list and scan it.",
+      "next": "Step 03.",
+      "mistake": "dropping `@<TARGET_IP>` and hitting your own resolver (or the internet).",
+      "evidence": "the resolved addresses."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "dns",
+     "tags": [
+      "dns"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "dns-03",
+     "n": "03",
+     "title": "NS, MX, TXT, CNAME, SOA",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "dig @<TARGET_IP> <DOMAIN> NS +short\ndig @<TARGET_IP> <DOMAIN> MX +short\ndig @<TARGET_IP> <DOMAIN> TXT +short\ndig @<TARGET_IP> <DOMAIN> CNAME +short\ndig @<TARGET_IP> <DOMAIN> SOA +short"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "authoritative name servers, mail hosts, SPF/verification strings, the SOA's primary NS and admin mailbox.",
+      "decision": "NS names → resolve and test each for a zone transfer (Step 05). MX hosts → SMTP enumeration. SOA → the zone's primary server, often the DC.",
+      "next": "Step 04 (reverse) and Step 05 (transfer).",
+      "mistake": "treating TXT as noise — SPF records leak internal hostnames and third-party services.",
+      "evidence": "the record set per type."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "dns",
+     "tags": [
+      "dns"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-reverse-lookups",
+   "title": "Reverse lookups",
+   "rawTitle": "3. Reverse lookups",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "dns-04",
+     "n": "04",
+     "title": "PTR for one address",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "dig -x <TARGET_IP> +short"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a hostname, or nothing.",
+      "decision": "name returned → resolve it forward and check for sibling hosts. Empty → normal.",
+      "next": "Step 05.",
+      "mistake": "expecting PTRs for private ranges unless the DNS server is authoritative for them (common in AD labs).",
+      "evidence": "the name, if any."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "dns",
+     "tags": [
+      "dns"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-zone-transfer",
+   "title": "Zone transfer",
+   "rawTitle": "4. Zone transfer",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "dns-05",
+     "n": "05",
+     "title": "Attempt AXFR",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "dig axfr @<TARGET_IP> <DOMAIN>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a full record listing, or `Transfer failed`.",
+      "decision": "success → every hostname goes into `/etc/hosts` and gets probed (Step 07). Failure → normal, secure configuration; go to Step 06.",
+      "next": "Step 07 on success, Step 06 on failure.",
+      "mistake": "trying only one server. Repeat the AXFR against each NS from Step 03 — one may allow it while another refuses.",
+      "evidence": "the full zone dump, saved to `<OUTPUT_FILE>`."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "dns",
+     "tags": [
+      "dns"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-subdomain-enumeration",
+   "title": "Subdomain enumeration",
+   "rawTitle": "5. Subdomain enumeration",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "dns-06",
+     "n": "06",
+     "title": "dnsenum (records + bruteforce + AXFR)",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "dnsenum --dnsserver <TARGET_IP> -f <WORDLIST> <DOMAIN>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "host records, bruteforced names, and its own AXFR attempt.",
+      "decision": "new hostnames → resolve and probe them. Nothing → try Step 07 with a different wordlist.",
+      "next": "Step 07.",
+      "mistake": "`--dnsserver` is mandatory for internal domains; without it dnsenum queries public DNS and returns nothing useful.",
+      "evidence": "the host list."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "dns",
+     "tags": [
+      "dns"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "dns-07",
+     "n": "07",
+     "title": "dnsrecon (SRV + brute)",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "dnsrecon -d <DOMAIN> -n <TARGET_IP> -t std\ndnsrecon -d <DOMAIN> -n <TARGET_IP> -t brt -D <WORDLIST>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "SRV records, A/NS/MX tables, bruteforced subdomains.",
+      "decision": "SRV records for `_ldap._tcp` / `_kerberos._tcp` → you have found a domain controller (Step 08).",
+      "next": "Step 08 or the web page.",
+      "mistake": "`-t std` is passive-ish and fast; `-t brt` needs a wordlist and time — do not run it blind against a huge list.",
+      "evidence": "the SRV block."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "dns",
+     "tags": [
+      "dns"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-hostname-handling",
+   "title": "Hostname handling",
+   "rawTitle": "6. Hostname handling",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "dns-08",
+     "n": "08",
+     "title": "Map names to IPs",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "echo \"<TARGET_IP> <DOMAIN>\" | sudo tee -a /etc/hosts\ngetent hosts <DOMAIN>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`getent` returning the target IP.",
+      "decision": "names resolve → browse by hostname and re-run vhost discovery.",
+      "next": "HTTP & HTTPS — Complete Command Reference.",
+      "mistake": "overwriting `/etc/hosts` instead of appending, and adding names you have not confirmed.",
+      "evidence": "the `/etc/hosts` line."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "dns",
+     "tags": [
+      "dns"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-active-directory-srv-records",
+   "title": "Active Directory SRV records",
+   "rawTitle": "7. Active Directory SRV records",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "dns-09",
+     "n": "09",
+     "title": "Find the DC through DNS",
+     "priority": "Core",
+     "priorityRaw": "Core (AD labs)",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "dig @<DOMAIN_CONTROLLER_IP> _ldap._tcp.<DOMAIN> SRV +short\ndig @<DOMAIN_CONTROLLER_IP> _kerberos._tcp.<DOMAIN> SRV +short\ndig @<DOMAIN_CONTROLLER_IP> _gc._tcp.<DOMAIN> SRV +short"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`0 100 389..` style answers.",
+      "decision": "a DC hostname appears → add it to `/etc/hosts` and start AD enumeration.",
+      "next": "Active Directory — Complete Command Reference *(batch 3)*.",
+      "mistake": "querying with the FQDN of the DC but not adding the record for `<DOMAIN>` itself — Kerberos needs both name forms.",
+      "evidence": "the SRV answers — they prove the domain name and the DC."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "dns",
+     "tags": [
+      "dns"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-subdomain-takeover-dangling-cname",
+   "title": "Subdomain takeover (dangling CNAME)",
+   "rawTitle": "8. Subdomain takeover (dangling CNAME)",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "dns-10",
+     "n": "10",
+     "title": "Find and claim a dangling CNAME",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "dig CNAME <SUBDOMAIN>.<DOMAIN> +short\nwhile read -r s; do dig CNAME \"$s\" +short; done < <OUTPUT_FILE> | sort -u"
+      },
+      {
+       "lang": "bash",
+       "code": "# scanners are not installed by default; install from source or go\nsubzy run --targets <OUTPUT_FILE> --concurrency 20\nsubjack -w <OUTPUT_FILE> -t 50 -timeout 30 -ssl -v"
+      },
+      {
+       "lang": "bash",
+       "code": "# confirm the orphan: the provider's \"no such resource\" page is the signal\ncurl -s -I \"http://<SUBDOMAIN>.<DOMAIN>\" | head\naws s3api create-bucket --bucket <SUBDOMAIN>.<DOMAIN> --region us-east-1"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "prereqs": "a name in scope whose CNAME points at a cloud service the owner no longer controls (S3, GitHub Pages, Heroku, Azure). Claiming a resource is only authorised when the engagement permits it — otherwise stop at the proof.",
+      "lookFor": "a CNAME into a cloud provider plus that provider's missing-resource response: S3 `NoSuchBucket`, GitHub's *There isn't a GitHub Pages site here*, or Heroku's *No such app*.",
+      "decision": "the target is dangling and the name is claimable → claim it, serve a harmless marker, and record the proof. The name resolves to a live, owned resource → not a takeover; move on.",
+      "next": "report the record and the claim; remove the marker and the claimed resource when the engagement ends.",
+      "mistake": "serving content on a claimed bucket. A takeover proof is a marker file, not a phishing page or a credential form.",
+      "evidence": "the CNAME, the provider error response, the claim command, and the URL of the marker page."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "dns",
+     "tags": [
+      "dns"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-troubleshooting",
+   "title": "Troubleshooting",
+   "rawTitle": "9. Troubleshooting",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Symptom",
+      "Cause",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "`connection timed out; no servers could be reached`",
+       "UDP 53 filtered",
+       "`dig +tcp @<TARGET_IP> <DOMAIN>`"
+      ],
+      [
+       "`REFUSED`",
+       "Recursion disabled for your source",
+       "Query the authoritative zone directly; try AXFR"
+      ],
+      [
+       "`NXDOMAIN`",
+       "Name does not exist",
+       "Correct name, or brute-force"
+      ],
+      [
+       "`SERVFAIL`",
+       "Broken zone or forwarding",
+       "Try another NS"
+      ],
+      [
+       "`no servers could be reached` on `-x`",
+       "Private range not in DNS",
+       "Normal; use forward records instead"
+      ],
+      [
+       "AXFR `Transfer failed`",
+       "Transfers restricted",
+       "Try each NS; otherwise brute-force"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "**Stop condition:** if A, NS and AXFR all fail, DNS is probably not the path. Move on and return only if a hostname appears elsewhere."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-quick-workflow",
+   "title": "Quick workflow",
+   "rawTitle": "10. Quick workflow",
+   "blocks": [
+    {
+     "type": "ol",
+     "items": [
+      "`nmap -sCV -p53` — confirm TCP/UDP DNS.",
+      "`dig @<TARGET_IP> <DOMAIN> A/NS/MX/TXT` — records.",
+      "`dig axfr @<TARGET_IP> <DOMAIN>` — transfers, then against each NS.",
+      "`dnsenum --dnsserver <TARGET_IP> -f <WORDLIST> <DOMAIN>` — brute force.",
+      "Add names to `/etc/hosts` and probe them.",
+      "`dig CNAME` every discovered name — a dangling cloud CNAME is a takeover candidate (Step 10).",
+      "In AD: query the SRV records, then move to the AD page."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-evidence-to-preserve",
+   "title": "Evidence to preserve",
+   "rawTitle": "11. Evidence to preserve",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "The record dump per type.",
+      "Any zone transfer output, unedited.",
+      "The `/etc/hosts` entries you added (they explain later results).",
+      "The resolver you queried — results differ per server."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-references",
+   "title": "References",
+   "rawTitle": "13. References",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "`dig` manual: [https://bind9.readthedocs.io/en/latest/manpages.html](https://bind9.readthedocs.io/en/latest/manpages.html)",
+      "DNS record types: [https://www.rfc-editor.org/rfc/rfc1035](https://www.rfc-editor.org/rfc/rfc1035)",
+      "dnsrecon: [https://github.com/darkoperator/dnsrecon](https://github.com/darkoperator/dnsrecon)",
+      "Subdomain takeover (can-i-take-over-xyz): [https://github.com/EdOverflow/can-i-take-over-xyz](https://github.com/EdOverflow/can-i-take-over-xyz)",
+      "subzy: [https://github.com/LukaSikic/subzy](https://github.com/LukaSikic/subzy)"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "dns-verification-note",
+   "title": "Verification note",
+   "rawTitle": "14. Verification note",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Flags were checked against the local `dig`, `dnsenum` and `dnsrecon` help output. No query was sent to a live target for this page, so all statuses are **Syntax Checked** or **Documented**."
+    },
+    {
+     "type": "p",
+     "text": "Step 10 was adapted from the private lotus-vault field notes. `subzy`, `subjack` and the AWS CLI are not installed on this machine, so the step names them as optional scanners, shows the plain `dig`/`curl` path that needs no extra tooling, and marks the claim command as requiring the AWS CLI and authorisation. No takeover was performed, so the step is **Documented**."
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 10,
+ "commandCount": 12
+}

@@ -1,7 +1,16 @@
 #!/usr/bin/env node
 /**
- * Parse the frozen Notion export (content/raw/*.html) into data/commands.json,
- * data/variables.json and data/meta.json.
+ * Parse the frozen Notion export (content/raw/*.html) into the browser dataset:
+ *
+ *   data/index.json        page metadata, step index, anchors, facets, registries
+ *   data/pages/<slug>.json one full page, fetched only when it is opened
+ *   data/variables.json    variable registry
+ *   data/tools.json        tool registry
+ *   data/meta.json         build report
+ *
+ * data/commands.json is also written as a single aggregate for tools and tests.
+ * It is not part of the browser bundle: the app reads index.json first and then
+ * fetches one page file per route.
  *
  * Notion's MCP fetch returns hybrid HTML: <b>, <code>, <br />, <table>.
  * Tokens such as <TARGET_IP> must survive tag stripping, so they are masked
@@ -11,6 +20,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { loadTaxonomy, summarise } from "./taxonomy.mjs";
+import { buildSearchIndex } from "../assets/search.js";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const RAW = path.join(ROOT, "content", "raw");
@@ -1173,6 +1183,77 @@ const meta = {
 };
 
 fs.mkdirSync(OUT, { recursive: true });
+
+/* ------------------------------------------------------------------ */
+/* browser split                                                       */
+/* ------------------------------------------------------------------ */
+
+// The app boots from index.json (metadata + a flat step index) and fetches a
+// page body only when the user opens it. Everything the shell needs before the
+// first page render lives here; everything that is page-shaped lives in
+// data/pages/<slug>.json.
+const pageMetas = pages.map(({ sections, intro, ...metaPage }) => metaPage);
+
+const stepIndex = [];
+const anchors = [];
+const serviceCounts = {};
+const anchorSeen = new Set();
+for (const page of pages) {
+  for (const section of page.sections) {
+    // Same resolution order as the old in-memory scan: a section id, then its
+    // aliases, then the step ids that live in it. First match wins.
+    const addAnchor = (id, kind, target) => {
+      if (anchorSeen.has(id)) return;
+      anchorSeen.add(id);
+      anchors.push({ id, page: page.slug, kind, target });
+    };
+    addAnchor(section.id, "section", section.id);
+    for (const alias of section.aliases || []) addAnchor(alias, "section", section.id);
+    for (const block of section.blocks) {
+      if (block.type !== "step") continue;
+      addAnchor(block.id, "step", block.id);
+      const tags = block.tags || [];
+      stepIndex.push({
+        id: block.id, slug: page.slug, section: section.id,
+        n: block.n, title: block.title, priority: block.priority,
+        status: block.status, runOn: block.runOn, tags
+      });
+      for (const tag of tags) serviceCounts[tag] = (serviceCounts[tag] || 0) + 1;
+    }
+  }
+}
+
+// Search metadata is derived from the same index the lazy in-app index builds,
+// so filters, redaction and "frequent command" checks work before any page body
+// has been fetched.
+const searchMeta = buildSearchIndex(pages, tools);
+
+const index = {
+  generatedAt: meta.generatedAt,
+  pageCount: pages.length,
+  sectorCount: sectorSummary.length,
+  pages: pageMetas,
+  steps: stepIndex,
+  anchors,
+  services,
+  sectors: sectorSummary,
+  groups,
+  serviceCounts,
+  facetValues: searchMeta.facetValues,
+  templates: [...searchMeta.knownTemplates].sort(),
+  vocabulary: [...searchMeta.vocabulary].sort()
+};
+
+const pagesDir = path.join(OUT, "pages");
+fs.rmSync(pagesDir, { recursive: true, force: true });
+fs.mkdirSync(pagesDir, { recursive: true });
+for (const page of pages) {
+  fs.writeFileSync(path.join(pagesDir, `${page.slug}.json`), JSON.stringify(page, null, 1));
+}
+
+fs.writeFileSync(path.join(OUT, "index.json"), JSON.stringify(index, null, 1));
+
+// Tooling and tests read the aggregate; the browser never does.
 fs.writeFileSync(path.join(OUT, "commands.json"), JSON.stringify({ pages, services, sectors: sectorSummary, groups }, null, 1));
 fs.writeFileSync(path.join(OUT, "variables.json"), JSON.stringify({ variables }, null, 1));
 fs.writeFileSync(path.join(OUT, "meta.json"), JSON.stringify(meta, null, 1));

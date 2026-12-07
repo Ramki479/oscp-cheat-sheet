@@ -1,0 +1,769 @@
+{
+ "id": "4011e51238b581649211c0c5db9c94f8",
+ "slug": "http",
+ "title": "HTTP & HTTPS — Complete Command Reference",
+ "navTitle": "",
+ "icon": "🕸️",
+ "sector": "web",
+ "group": "web",
+ "groupLabel": "Web Attacks",
+ "kind": "web",
+ "order": 10,
+ "reviewed": "2026-12-05",
+ "tags": [
+  "http"
+ ],
+ "description": "fingerprint the web app, map its surface, and know which request to send next — with passive checks separated from intrusive ones.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "http-priority-status-legend",
+   "title": "Priority & status legend",
+   "rawTitle": "Priority & status legend",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "**Priority:** Core / Conditional / Advanced. **Status:** **Lab Tested** = executed against an authorised lab target · **Simulated** = exercised with simulated output or fixtures · **Syntax Checked** = flags checked against the installed tool here · **Environment Dependent** = needs a specific tool, version or host configuration · **Documented** = standard technique, not run here."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-prerequisites-and-execution-location",
+   "title": "Prerequisites and execution location",
+   "rawTitle": "Prerequisites and execution location",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "**Runs on:** Kali Linux.",
+      "**Needs:** `curl`, `whatweb`, `nikto`, `openssl`, `ffuf` (installed); `sslscan`, `testssl.sh`, `hakrawler`, `katana` (optional).",
+      "**Three tiers, keep them separate:**",
+      "**Passive fingerprinting** — headers, titles, certificates. Safe, low noise.",
+      "**Manual validation** — fetch a path, read the response. Still safe.",
+      "**Intrusive checks** — fuzzing, auth attempts, injection probes. Can lock accounts, trigger WAFs or crash the app. Only with authorisation."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-pivoting-variant-internal-hosts-only",
+   "title": "Pivoting variant — internal hosts only",
+   "rawTitle": "Pivoting variant — internal hosts only",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "`proxychains4 curl -i -sS http://<TARGET_IP>/` works for single requests. For anything stateful (sessions, Burp, a browser), forward the port instead: `ssh -L 8080:<TARGET_IP>:80 <USERNAME>@<PIVOT_HOST>` and browse `http://127.0.0.1:8080/` — that keeps cookies, redirects and Burp's proxy chain intact."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-detect-and-fingerprint",
+   "title": "Detect and fingerprint",
+   "rawTitle": "1. Detect and fingerprint",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "http-01",
+     "n": "01",
+     "title": "Identify the web service",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -sCV -p<HTTP_PORT> --script http-title,http-headers,http-methods <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "server banner, page title, allowed methods (`PUT`, `DELETE` are leads), redirects.",
+      "decision": "non-standard port or odd banner → Step 02. `PUT` allowed → note it, do not upload.",
+      "next": "Step 02.",
+      "mistake": "scanning only 80/443. Repeat for every HTTP-ish port from the full scan (8080, 8000, 8443, 3000, 5000).",
+      "evidence": "the title/server pair for each port — they often differ per vhost."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "http-02",
+     "n": "02",
+     "title": "Fingerprint the stack",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "whatweb -a 1 http://<TARGET_IP>/\nwhatweb -a 3 http://<TARGET_IP>/ --no-errors"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "CMS + version, framework, JS libraries, server, cookies set by the app.",
+      "decision": "a CMS with a version → search for matching plugins/CVEs. A custom app → go to Step 03 and manual review.",
+      "next": "Step 03.",
+      "mistake": "`-a 3` is aggressive and detectable; start with `-a 1` and only escalate when you need more detail.",
+      "evidence": "the plugin/version list."
+     },
+     "nextStep": "",
+     "notes": "**Old page content preserved:** the original `WhatWeb` note also used `whatweb --no-errors 192.168.1.0/24` (network sweep) and `whatweb -v`. Both are valid; the sweep form is only useful on a subnet you own.",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-headers-status-codes-redirects-cookies",
+   "title": "Headers, status codes, redirects, cookies",
+   "rawTitle": "2. Headers, status codes, redirects, cookies",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "http-03",
+     "n": "03",
+     "title": "Read the response properly",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "curl -i -sS http://<TARGET_IP>/\ncurl -i -sS -L http://<TARGET_IP>/ -o <OUTPUT_FILE>\ncurl -I -sS https://<TARGET_IP>/ -k"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`Server:`, `X-Powered-By:`, `Set-Cookie:`, `Location:`, security headers that are missing.",
+      "decision": "`Location:` to a hostname → add it to `/etc/hosts` and re-request. Cookie flags missing (`HttpOnly`, `Secure`) → note for later.",
+      "next": "Step 04.",
+      "mistake": "`-I` sends HEAD; some apps behave differently than with GET. Use `-i` when the body matters.",
+      "evidence": "the full header block."
+     },
+     "nextStep": "",
+     "notes": "**Old page content preserved:** the original `curl` note listed `curl -v`, `curl -X POST`, and `curl -IL`. All still valid: `-v` for the TLS/connection trace, `-X POST -d 'a=b'` for form posts, `-IL` for headers after redirects.",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "http-04",
+     "n": "04",
+     "title": "Compare codes and redirects across paths",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "for p in / /admin /login /api /robots.txt; do\n  printf '%-12s ' \"$p\"; curl -s -o /dev/null -w '%{http_code} %{size_download} %{redirect_url}\\n' \"http://<TARGET_IP>$p\"\ndone"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "200 vs 301/302 vs 401/403 vs 404, and different response sizes.",
+      "decision": "401/403 proves the path exists — worth deeper inspection. 302 to `/login` is normal for a protected app.",
+      "next": "Step 05.",
+      "mistake": "treating every 200 as \"found\" — wildcard/catch-all apps return 200 for everything; compare body sizes.",
+      "evidence": "the code/size table."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-robots-txt-sitemap-and-source",
+   "title": "robots.txt, sitemap and source",
+   "rawTitle": "3. robots.txt, sitemap and source",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "http-05",
+     "n": "05",
+     "title": "Read the app's own hints",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "curl -sS http://<TARGET_IP>/robots.txt\ncurl -sS http://<TARGET_IP>/sitemap.xml\ncurl -sS http://<TARGET_IP>/ | grep -Eo '(src|href)=\"[^\"]+\"' | sort -u"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`Disallow:` paths, sitemap URLs, script/style references, comments in the HTML.",
+      "decision": "any listed path → request it directly. JS files → Step 08.",
+      "next": "Step 06.",
+      "mistake": "checking robots only on the main host — each vhost has its own.",
+      "evidence": "the disallowed paths and any endpoint-looking URL."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-tls-and-certificates",
+   "title": "TLS and certificates",
+   "rawTitle": "4. TLS and certificates",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "http-06",
+     "n": "06",
+     "title": "Inspect the certificate",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "openssl s_client -connect <TARGET_IP>:443 -servername <DOMAIN> </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "CN, SANs, validity dates, internal issuer.",
+      "decision": "SANs contain hostnames you have not seen → add them to `/etc/hosts` and probe.",
+      "next": "Step 07.",
+      "mistake": "omitting `-servername` — without SNI you get the default vhost's certificate and miss the rest.",
+      "evidence": "the SAN list — often the cheapest source of new hostnames."
+     },
+     "nextStep": "",
+     "notes": "**Old page content preserved:** `openssl s_client -connect example.com:443` (the original note) is the same command without SNI or the certificate decode pipe.",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "http-07",
+     "n": "07",
+     "title": "Enumerate TLS configuration",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Environment Dependent",
+     "statusRaw": "Environment Dependent",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sslscan <TARGET_IP>:443\ntestssl.sh --quiet <TARGET_IP>:443"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "prereqs": "`sslscan` is installed and its flags were checked; `testssl.sh` is **not** installed on the build host used for this audit (`sudo apt install testssl.sh`, or the upstream git checkout on `$PATH`) — that missing second command is why this step is **Environment Dependent**. Step 06 (`openssl s_client`) answers the same certificate questions with no extra tooling.",
+      "lookFor": "protocol versions, weak ciphers, expired/self-signed certificates, known TLS CVEs.",
+      "decision": "legacy protocols enabled → note it as a hardening finding. It is rarely a direct path to a shell.",
+      "next": "Step 09.",
+      "mistake": "reporting a TLS weakness as an exploitation finding — it is a configuration issue unless you can demonstrate impact.",
+      "evidence": "the protocol/cipher summary line."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-virtual-host-discovery",
+   "title": "Virtual-host discovery",
+   "rawTitle": "5. Virtual-host discovery",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "http-08",
+     "n": "08",
+     "title": "Find hidden vhosts",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ffuf -u http://<TARGET_IP>/ -H \"Host: FUZZ.<DOMAIN>\" -w <WORDLIST> -ac -mc all -fc 404"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a different body size or status per `Host` value.",
+      "decision": "a hit → add it to `/etc/hosts` and run Steps 01-05 against it as a new site.",
+      "next": "Step 09.",
+      "mistake": "relying on status codes — many servers return 200 for unknown hosts. Filter by size, or use `-ac`.",
+      "evidence": "the vhost name and its size difference."
+     },
+     "nextStep": "",
+     "notes": "**Content discovery belongs on one page.** Wordlist-driven directory/file brute force (`feroxbuster`, `gobuster`, `ffuf` path mode) is documented in **Directory and Virtual Host Enumeration — Complete Command Reference** *(batch 5)*. This page covers the manual and fingerprinting side only, so the two never drift apart.",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-authentication-mechanisms",
+   "title": "Authentication mechanisms",
+   "rawTitle": "6. Authentication mechanisms",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "http-09",
+     "n": "09",
+     "title": "Identify the auth type",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "curl -i -sS http://<TARGET_IP>/admin\ncurl -i -sS -u <USERNAME>:<PASSWORD> http://<TARGET_IP>/admin"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`WWW-Authenticate: Basic realm=...` (HTTP Basic), a login form in the HTML (form/session), `Set-Cookie` after login.",
+      "decision": "Basic auth → credentials are sent in every request; try found credentials. Form login → capture the request in Burp and replay it.",
+      "next": "Step 10.",
+      "mistake": "assuming a 401 means \"no access\" — it often confirms the path exists and tells you the realm name.",
+      "evidence": "the `WWW-Authenticate` header or the form's action/method."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "http-10",
+     "n": "10",
+     "title": "Session handling",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "curl -i -sS -c cookies.txt -d 'username=<USERNAME>&password=<PASSWORD>' http://<TARGET_IP>/login\ncurl -sS -b cookies.txt http://<TARGET_IP>/dashboard"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a session cookie, then a successful authenticated page.",
+      "decision": "session works → browse the authenticated surface; it is usually where the vulnerability lives.",
+      "next": "Step 11.",
+      "mistake": "guessing the form field names — copy them from the actual HTML or Burp.",
+      "evidence": "the request that authenticated and the response that proved it."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-javascript-and-endpoint-discovery",
+   "title": "JavaScript and endpoint discovery",
+   "rawTitle": "7. JavaScript and endpoint discovery",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "http-11",
+     "n": "11",
+     "title": "Mine the JavaScript",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "curl -sS http://<TARGET_IP>/ | grep -Eo 'src=\"[^\"]+\\.js[^\"]*\"' | sort -u\ncurl -sS http://<TARGET_IP>/js/app.js | grep -Eo '\"/[a-zA-Z0-9_/.-]+\"' | sort -u"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "API paths, hidden admin routes, API keys, feature flags.",
+      "decision": "endpoints found → request them (Step 04) and check for missing auth.",
+      "next": "Step 12.",
+      "mistake": "only reading the visible page — SPAs put everything in the bundle.",
+      "evidence": "the endpoint list with the file it came from."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "http-12",
+     "n": "12",
+     "title": "Crawl with a tool",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Environment Dependent",
+     "statusRaw": "Environment Dependent",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "hakrawler -url http://<TARGET_IP> -depth 3 -plain\nkatana -u http://<TARGET_IP> -d 3 -silent"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "prereqs": "`hakrawler` (`go install github.com/hakluke/hakrawler@latest`) and `katana` (`go install github.com/projectdiscovery/katana/cmd/katana@latest`) — **neither is installed on the build host used for this audit**, hence **Environment Dependent**. The `curl` + `grep` crawl at Step 11 and `feroxbuster` at Step 14 need no extra tooling.",
+      "lookFor": "URLs, parameters, forms, JS files.",
+      "decision": "new endpoints → Step 04. Nothing new → the app is small; go manual.",
+      "next": "Step 04 (new endpoints) or Step 14 (manual validation).",
+      "mistake": "crawlers miss authenticated areas — replay with a session cookie.",
+      "evidence": "the URL list."
+     },
+     "nextStep": "",
+     "notes": "**Old page content preserved:** the original notes had `hakrawler -url http://TARGET` and `katana -u http://TARGET -d 3`; the forms above add `-plain`/`-silent` for pipe-friendly output.",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-application-level-manual-testing",
+   "title": "Application-level manual testing",
+   "rawTitle": "8. Application-level manual testing",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "http-13",
+     "n": "13",
+     "title": "Broad scanner pass",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nikto -h http://<TARGET_IP>\nnikto -h https://<TARGET_IP> -ssl"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "dangerous files, outdated components, missing headers, exposed directories.",
+      "decision": "every hit must be manually reproduced before it goes in the report.",
+      "next": "Step 14.",
+      "mistake": "reporting Nikto output verbatim — it is noisy and produces false positives.",
+      "evidence": "only the confirmed findings."
+     },
+     "nextStep": "",
+     "notes": "**Old page content preserved:** the original Nikto note also used `nikto -h TARGET -p 8080` for a non-standard port; that form is still correct.",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "http-14",
+     "n": "14",
+     "title": "Manual validation checklist",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [],
+     "outputs": [],
+     "fields": {
+      "lookFor": "",
+      "decision": "",
+      "next": "",
+      "mistake": "",
+      "evidence": ""
+     },
+     "nextStep": "",
+     "notes": "- **Parameters** — try a quote (`'`) and watch for SQL errors; try `../../` for traversal.\n- **File upload** — extension filtering, content-type checks, upload directory reachable over HTTP.\n- **Auth logic** — forced browsing, IDOR (change an object id), default credentials.\n- **Verbose errors** — stack traces reveal paths, frameworks and sometimes credentials.\n- **Known CMS plugins** — enumerate versions, match against public advisories.\n> Only run the intrusive items above where the engagement allows it. On the exam, an unrequested destructive test can invalidate a machine.",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "http-15",
+     "n": "15",
+     "title": "Consider automated scanners carefully",
+     "priority": "Advanced",
+     "priorityRaw": "Advanced",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [],
+     "outputs": [],
+     "fields": {
+      "lookFor": "",
+      "decision": "",
+      "next": "",
+      "mistake": "",
+      "evidence": ""
+     },
+     "nextStep": "",
+     "notes": "Automated web scanners (sqlmap with aggressive options, nuclei, wapiti) may be restricted by the current exam rules. **Confirm with the current official OffSec exam guide before relying on one.** Manual validation is always permitted and usually faster on a small app.",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-burp-suite-handoff",
+   "title": "Burp Suite handoff",
+   "rawTitle": "9. Burp Suite handoff",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "http-16",
+     "n": "16",
+     "title": "Get traffic into Burp",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [],
+     "outputs": [],
+     "fields": {
+      "lookFor": "requests that differ from the browser's (hidden parameters, JSON bodies, custom headers).",
+      "decision": "an endpoint worth manipulating → Repeater. A parameter worth enumerating → Intruder (mind the rate).",
+      "next": "return to Step 14 with real requests.",
+      "mistake": "testing without Burp's proxy in scope, then losing the request that worked.",
+      "evidence": "export the request/response pair for the report."
+     },
+     "nextStep": "",
+     "notes": "1. Browser proxy → `127.0.0.1:8080` (or use FoxyProxy with a profile).\n2. Install Burp's CA: browse to `http://burp/cert`, import into the browser trust store.\n3. Set **Target → Scope** to the lab host so history stays readable.\n4. `curl` requests can be replayed: copy as `curl` from Burp, or send a request to **Repeater** and edit it.",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-troubleshooting",
+   "title": "Troubleshooting",
+   "rawTitle": "10. Troubleshooting",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Symptom",
+      "Cause",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "`curl: (60) SSL certificate problem`",
+       "Self-signed cert",
+       "`-k`"
+      ],
+      [
+       "`curl: (7) Failed to connect`",
+       "Wrong port, or service bound to [localhost](http://localhost)",
+       "Re-check the port scan; pivot through the host"
+      ],
+      [
+       "Redirect loop",
+       "Cookie or host mismatch",
+       "Use the hostname from `Location`, not the IP"
+      ],
+      [
+       "403 on every path",
+       "WAF or IP allow-list",
+       "Slow down, change User-Agent, check for vhosts"
+      ],
+      [
+       "200 on everything",
+       "Catch-all/wildcard",
+       "Filter by size (`-fs`), not status"
+      ],
+      [
+       "Empty body but 200",
+       "JS-rendered SPA",
+       "Read the bundle (Step 11)"
+      ],
+      [
+       "Site works with IP, breaks with hostname",
+       "Missing `/etc/hosts` entry",
+       "Add it"
+      ],
+      [
+       "`nikto` finds nothing",
+       "Wrong scheme/port",
+       "Try `-ssl`, and the exact port"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "**Stop condition:** when headers, source, robots and one manual pass produce no lead, move to another service. Re-fuzzing the same wordlist is not new information."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-quick-workflow",
+   "title": "Quick workflow",
+   "rawTitle": "11. Quick workflow",
+   "blocks": [
+    {
+     "type": "ol",
+     "items": [
+      "`nmap -sCV -p<HTTP_PORT> --script http-title,http-headers`.",
+      "`whatweb -a 1` → `-a 3` if needed.",
+      "`curl -i -sS -L` — headers, redirects, cookies.",
+      "`robots.txt`, `sitemap.xml`, page source.",
+      "`openssl s_client... subjectAltName` — new hostnames.",
+      "`ffuf` vhost discovery → add names to `/etc/hosts`.",
+      "Auth: identify mechanism, capture a session.",
+      "JS: endpoints and hidden routes.",
+      "`nikto` for breadth, then manual validation.",
+      "Burp for anything stateful.",
+      "Directory brute force → the Directory & VHost page."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-evidence-to-preserve",
+   "title": "Evidence to preserve",
+   "rawTitle": "12. Evidence to preserve",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "The header block per port (server, framework, cookies).",
+      "Certificate SAN list.",
+      "Every vhost/hostname you added to `/etc/hosts`.",
+      "The authenticated request/response pair.",
+      "Confirmed Nikto findings only, each with a manual reproduction."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-references",
+   "title": "References",
+   "rawTitle": "14. References",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "curl manual: [https://curl.se/docs/manpage.html](https://curl.se/docs/manpage.html)",
+      "WhatWeb: [https://github.com/urbanadventurer/WhatWeb](https://github.com/urbanadventurer/WhatWeb)",
+      "Nikto: [https://github.com/sullo/nikto](https://github.com/sullo/nikto)",
+      "OWASP Web Security Testing Guide: [https://owasp.org/www-project-web-security-testing-guide/](https://owasp.org/www-project-web-security-testing-guide/)"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "http-verification-note",
+   "title": "Verification note",
+   "rawTitle": "15. Verification note",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "`curl`, `whatweb`, `nikto`, `openssl` and `ffuf` flags were checked against local help output. `sslscan`, `testssl.sh`, `hakrawler` and `katana` are documented from their published usage, not executed here — hence **Documented**. No HTTP request was sent to a live target for this page."
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 16,
+ "commandCount": 13
+}

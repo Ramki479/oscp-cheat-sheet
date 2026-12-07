@@ -1,0 +1,536 @@
+{
+ "id": "4011e51238b5812da889ffa4a882fe39",
+ "slug": "troubleshooting",
+ "title": "Troubleshooting — Complete Command Reference",
+ "navTitle": "",
+ "icon": "🩺",
+ "sector": "start",
+ "group": "start",
+ "groupLabel": "Start & Method",
+ "kind": "workflow",
+ "order": 60,
+ "reviewed": "2026-12-05",
+ "tags": [
+  "troubleshooting"
+ ],
+ "description": "when something \"does not connect\", find the layer that is broken in under two minutes — interface/route, DNS, TCP, HTTP, or the proxy in between — instead of re-running the exploit.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "troubleshooting-isolate-the-layer",
+   "title": "Isolate the layer",
+   "rawTitle": "Isolate the layer",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Test",
+      "Layer",
+      "A healthy result"
+     ],
+     "rows": [
+      [
+       "`ip a`, `ip route`, `ping`",
+       "L3",
+       "an address, a default route, replies"
+      ],
+      [
+       "`dig`, `getent hosts`",
+       "DNS",
+       "the expected IP"
+      ],
+      [
+       "`nc -nv IP PORT`",
+       "L4",
+       "`succeeded` / `open`"
+      ],
+      [
+       "`ss -tlnp`",
+       "local stack",
+       "your listener bound"
+      ],
+      [
+       "`curl -v`",
+       "L7",
+       "headers, status code"
+      ],
+      [
+       "`tcpdump`",
+       "ground truth",
+       "SYN, SYN-ACK, or nothing"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Work **down** the list. The first failing row is the problem."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "troubleshooting-connectivity-and-routing",
+   "title": "Connectivity and routing",
+   "rawTitle": "A. Connectivity and routing",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "troubleshooting-01",
+     "n": "01",
+     "title": "Check the local stack and route",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ip a; ip route; ping -c 3 <TARGET_IP>\nip route get <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "an address on the correct interface, a default route, and ICMP replies.",
+      "decision": "no reply but the route exists → ICMP may be filtered; continue to Step 03 (TCP). Wrong interface/route → fix VPN/routing before anything else.",
+      "next": "Step 02.",
+      "mistake": "treating a failed `ping` as \"host down\". Many exam targets drop ICMP while serving TCP perfectly.",
+      "evidence": "the `ip a`/`ip route` output and the ping result."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "troubleshooting",
+     "tags": [
+      "troubleshooting"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "troubleshooting-02",
+     "n": "02",
+     "title": "Check DNS",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "cat /etc/resolv.conf\ndig +short <DOMAIN>\ngetent hosts <DOMAIN>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "the intended resolver, the expected A record, and `getent` agreeing with `dig`.",
+      "decision": "`dig` works but an application fails → the app uses `/etc/hosts` or a different resolver. Add the entry explicitly.",
+      "next": "Step 03.",
+      "mistake": "debugging DNS when you should use the IP. If the record is wrong, put the mapping in `/etc/hosts` and move on.",
+      "evidence": "the resolver config and the resolved address."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "troubleshooting",
+     "tags": [
+      "troubleshooting"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "troubleshooting-ports-and-listeners",
+   "title": "Ports and listeners",
+   "rawTitle": "B. Ports and listeners",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "troubleshooting-03",
+     "n": "03",
+     "title": "Raw TCP probe",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nc -nv <TARGET_IP> <TARGET_PORT>\n# scriptable\nnc -z -v <TARGET_IP> <TARGET_PORT> && echo OPEN || echo CLOSED"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`succeeded` / `open`, or a banner.",
+      "decision": "open but the exploit fails → the service is there; the problem is protocol/credentials. Closed/timeout → firewall or wrong port.",
+      "next": "Step 04 (if you expect a listener) or Step 05 (HTTP).",
+      "mistake": "testing through proxychains when the tool uses UDP, or forgetting that `-z` sends no payload and some services log it.",
+      "evidence": "the probe result."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "troubleshooting",
+     "tags": [
+      "troubleshooting"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "troubleshooting-04",
+     "n": "04",
+     "title": "See what is listening locally",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "either",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ss -tlnp\nss -tulpn"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "the port bound to `0.0.0.0` vs `127.0.0.1`.",
+      "decision": "bound to `127.0.0.1` → only local processes can reach it; tunnel in (Tunneling page). Not listening → the service is down.",
+      "next": "Step 05 or the pivot.",
+      "mistake": "starting a listener on `127.0.0.1` and expecting a remote callback. Bind `0.0.0.0` or the correct interface.",
+      "evidence": "the `ss` line for the port."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "troubleshooting",
+     "tags": [
+      "troubleshooting"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "troubleshooting-application-layer",
+   "title": "Application layer",
+   "rawTitle": "C. Application layer",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "troubleshooting-05",
+     "n": "05",
+     "title": "Verbose HTTP",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "curl -v http://<TARGET_IP>:<TARGET_PORT>/\ncurl -vk https://<TARGET_IP>:<TARGET_PORT>/\ncurl -v --resolve <DOMAIN>:<TARGET_PORT>:<TARGET_IP> https://<DOMAIN>:<TARGET_PORT>/"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`Connected to …`, the request line, response headers, and the status code.",
+      "decision": "HTTP works but the browser/app does not → vhost or Host header. TLS handshake fails → `-k` or SNI (use `--resolve`).",
+      "next": "the HTTP or Directory & VHost page.",
+      "mistake": "reading only the body. `-v` shows the redirect, the auth challenge, and the exact header causing the failure.",
+      "evidence": "the `-v` transcript."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "troubleshooting",
+     "tags": [
+      "troubleshooting"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "troubleshooting-ground-truth",
+   "title": "Ground truth",
+   "rawTitle": "D. Ground truth",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "troubleshooting-06",
+     "n": "06",
+     "title": "Capture traffic",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo tcpdump -i <INTERFACE> -nn -A port <TARGET_PORT>\nsudo tcpdump -i <INTERFACE> -nn -w <OUTPUT_FILE> host <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "whether packets leave, and whether anything returns.",
+      "decision": "SYN out, nothing back → filtered/routed wrong. SYN, RST → port closed. SYN, SYN-ACK, then RST → TLS/app mismatch. Nothing at all → wrong interface.",
+      "next": "fix the layer the capture proves is broken.",
+      "mistake": "capturing on `eth0` while the traffic uses `tun0`. Confirm with `ip route get <TARGET_IP>`.",
+      "evidence": "the pcap file, or the filtered output showing the handshake."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "troubleshooting",
+     "tags": [
+      "troubleshooting"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "troubleshooting-07",
+     "n": "07",
+     "title": "Read the failure correctly",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [],
+     "outputs": [],
+     "fields": {
+      "lookFor": "",
+      "decision": "",
+      "next": "",
+      "mistake": "jumping to the exploit when the handshake already shows the port is closed. Read the four packets first.",
+      "evidence": ""
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [
+      {
+       "type": "table",
+       "headers": [
+        "Capture / probe result",
+        "Meaning",
+        "Next"
+       ],
+       "rows": [
+        [
+         "SYN sent, no reply",
+         "Filtered, or wrong route",
+         "`ip route get`, try the pivot"
+        ],
+        [
+         "SYN → RST",
+         "Closed",
+         "Wrong port / service down"
+        ],
+        [
+         "SYN → SYN-ACK → RST",
+         "App or TLS mismatch",
+         "`curl -v`, `-k`, SNI"
+        ],
+        [
+         "Connection open, no data",
+         "Protocol mismatch",
+         "Try the right client"
+        ],
+        [
+         "Works locally, fails remotely",
+         "Bound to 127.0.0.1",
+         "Rebind / tunnel"
+        ],
+        [
+         "Works from pivot, not Kali",
+         "Routing between Kali and pivot",
+         "Check the tunnel"
+        ]
+       ]
+      }
+     ],
+     "service": "troubleshooting",
+     "tags": [
+      "troubleshooting"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "troubleshooting-proxy-and-pivot-checks",
+   "title": "Proxy and pivot checks",
+   "rawTitle": "E. Proxy and pivot checks",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "troubleshooting-08",
+     "n": "08",
+     "title": "Verify the path through a proxy",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "proxychains4 -q curl -v http://<INTERNAL_IP>/\nproxychains4 -q nc -nv <INTERNAL_IP> <TARGET_PORT>\nnmap -Pn -sT -p <TARGET_PORT> <INTERNAL_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "responses that only appear when the proxy is in use.",
+      "decision": "`curl` fails but `nc` works → application issue, not routing. Both fail → the pivot cannot reach the target; test from the pivot itself.",
+      "next": "fix the tunnel (Tunneling & Pivoting).",
+      "mistake": "using `-sS` or ICMP through a SOCKS proxy. Use `-sT -Pn`.",
+      "evidence": "the proxied transcript."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "troubleshooting",
+     "tags": [
+      "troubleshooting"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "troubleshooting-09",
+     "n": "09",
+     "title": "Systematic checklist",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [],
+     "outputs": [],
+     "fields": {
+      "lookFor": "",
+      "decision": "",
+      "next": "",
+      "mistake": "",
+      "evidence": ""
+     },
+     "nextStep": "",
+     "notes": "1. `ip a` — am I on the right network?\n2. `ip route get <TARGET_IP>` — which interface will it use?\n3. `getent hosts` — does the name resolve to the IP I expect?\n4. `nc -nv` — is the port actually open?\n5. `ss -tlnp` — is my listener bound where I think?\n6. `curl -v` — what does the application say?\n7. `tcpdump` — what actually crosses the wire?\n8. Only then revisit the exploit.\n**Rule:** never change the exploit until one of these eight tests has failed. Guessing wastes more time than measuring.",
+     "tables": [],
+     "service": "troubleshooting",
+     "tags": [
+      "troubleshooting"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "troubleshooting-decision-tree",
+   "title": "Decision tree",
+   "rawTitle": "F. Decision tree",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Symptom",
+      "Start at",
+      "Do **not**"
+     ],
+     "rows": [
+      [
+       "Nothing responds at all",
+       "Step 01",
+       "Reinstall the tool"
+      ],
+      [
+       "Name does not resolve",
+       "Step 02",
+       "Hard-code and forget the cause"
+      ],
+      [
+       "Port \"closed\"",
+       "Step 03",
+       "Assume the host is down"
+      ],
+      [
+       "Callback never arrives",
+       "Step 04",
+       "Regenerate the payload"
+      ],
+      [
+       "HTTP 400/404/redirect",
+       "Step 05",
+       "Blame the exploit"
+      ],
+      [
+       "Works locally, fails remotely",
+       "Step 04 (bind address)",
+       "Add firewall rules blindly"
+      ],
+      [
+       "Only through a proxy",
+       "Step 08",
+       "Use a SYN scan"
+      ],
+      [
+       "Everything looks fine",
+       "Step 06 (capture)",
+       "Keep retrying"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "troubleshooting-evidence-to-preserve",
+   "title": "Evidence to preserve",
+   "rawTitle": "G. Evidence to preserve",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "The failing command and its full output.",
+      "The layer that was actually broken, and the test that proved it.",
+      "Any routing or `/etc/hosts` change you made (so you can undo it).",
+      "The pcap if the failure was intermittent."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "troubleshooting-references",
+   "title": "References",
+   "rawTitle": "I. References",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "tcpdump: [https://www.tcpdump.org/manpages/tcpdump.1.html](https://www.tcpdump.org/manpages/tcpdump.1.html)",
+      "curl: [https://curl.se/docs/manpage.html](https://curl.se/docs/manpage.html)",
+      "proxychains-ng: [https://github.com/rofl0r/proxychains-ng](https://github.com/rofl0r/proxychains-ng)"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "troubleshooting-verification-note",
+   "title": "Verification note",
+   "rawTitle": "J. Verification note",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "`ping`, `ip`, `ss`, `dig`, `getent`, `curl`, `nc` and `tcpdump` are installed here and their flags were checked locally, so those commands are **Syntax Checked**. No failure scenario was reproduced against a live target for this page, so no step is **Lab Tested**; the packet-level interpretations are documented behaviour, not observed captures from this session."
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 9,
+ "commandCount": 7
+}

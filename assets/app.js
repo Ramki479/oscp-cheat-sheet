@@ -1,7 +1,7 @@
 import {
   PINNED_VARIABLES, STATUS_ORDER, PRIORITY_ORDER,
   applyVariables, buildAliasIndex, filterBlocks, tokensFromBlocks,
-  serviceGroups, serviceCounts, findStep, isValidToken,
+  serviceGroups, isValidToken,
   valueKind, validateValue, renderCommand
 } from "./engine.js";
 import {
@@ -28,7 +28,19 @@ import {
 const state = {
   pages: [], services: [], sectors: [], groups: {}, variables: [], tools: [], meta: null,
   aliasIndex: {},
+  // data/index.json boots the shell; data/pages/<slug>.json is fetched on route.
+  pageCache: new Map(),
+  pageLoads: new Map(),
+  stepIndex: [],
+  stepById: new Map(),
+  anchorIndex: new Map(),
+  serviceCounts: {},
+  facetValues: {},
+  knownTemplates: new Set(),
+  vocabulary: new Set(),
   searchIndex: null,
+  searchPromise: null,
+  renderSeq: 0,
   values: {},
   custom: [],
   remember: false,
@@ -171,16 +183,25 @@ function closeShortcuts() {
 
 async function boot() {
   try {
-    const [cmd, vars, tools, meta] = await Promise.all([
-      fetch("data/commands.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+    const [index, vars, tools, meta] = await Promise.all([
+      fetch("data/index.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
       fetch("data/variables.json").then(r => r.json()),
       fetch("data/tools.json").then(r => r.json()),
       fetch("data/meta.json").then(r => r.json())
     ]);
-    state.pages = cmd.pages;
-    state.services = cmd.services;
-    state.sectors = cmd.sectors || [];
-    state.groups = cmd.groups || Object.fromEntries(state.sectors.map(s => [s.id, s.label]));
+    // Pages arrive as metadata only. ensurePage() swaps in the full body once a
+    // route needs it, so the shell stays small and browsing stays one request.
+    state.pages = (index.pages || []).map(page => ({ ...page, sections: [] }));
+    state.services = index.services || [];
+    state.sectors = index.sectors || [];
+    state.groups = index.groups || Object.fromEntries(state.sectors.map(s => [s.id, s.label]));
+    state.stepIndex = index.steps || [];
+    state.stepById = new Map(state.stepIndex.map(step => [step.id, step]));
+    state.anchorIndex = new Map((index.anchors || []).map(anchor => [anchor.id, anchor]));
+    state.serviceCounts = index.serviceCounts || {};
+    state.facetValues = index.facetValues || {};
+    state.knownTemplates = new Set((index.templates || []).map(t => String(t).toLowerCase()));
+    state.vocabulary = new Set(index.vocabulary || []);
     state.variables = vars.variables;
     state.tools = tools.tools || [];
     state.meta = meta;
@@ -194,7 +215,8 @@ async function boot() {
   }
 
   state.aliasIndex = buildAliasIndex(state.variables);
-  state.searchIndex = buildSearchIndex(state.pages, state.tools);
+  // The full search index is built from page bodies on first search. Search
+  // metadata (facets, vocabulary, templates) already came from index.json.
   loadPersisted();
   state.route = parseHash();
   if (!routeExists(state.route)) state.route = { type: "service", id: "smb" };
@@ -277,19 +299,10 @@ function findHashTarget(hash) {
   // Old combined-page step anchors (published before the Batch 1 split) map to
   // the step that now covers the same move.
   id = LEGACY_STEP_ALIASES[id] || id;
-  for (const page of state.pages) {
-    for (const section of page.sections) {
-      if (section.id === id || (section.aliases || []).includes(id)) {
-        return { page: page.slug, kind: "section", id: section.id };
-      }
-      for (const block of section.blocks) {
-        if (block.type === "step" && block.id === id) {
-          return { page: page.slug, kind: "step", id: block.id };
-        }
-      }
-    }
-  }
-  return null;
+  // index.json ships every section/alias/step anchor, so deep links resolve
+  // before the owning page body has been fetched.
+  const anchor = state.anchorIndex.get(id);
+  return anchor ? { page: anchor.page, kind: anchor.kind, id: anchor.target } : null;
 }
 
 function routeExists(route) {
@@ -336,6 +349,86 @@ function serviceLabel(id) {
 
 function pageBySlug(slug) {
   return state.pages.find(p => p.slug === slug);
+}
+
+/* ------------------------------------------------------------------ */
+/* lazy page loading                                                   */
+/* ------------------------------------------------------------------ */
+
+const PAGE_CONCURRENCY = 4;
+
+function pageUrl(slug) {
+  return `data/pages/${encodeURIComponent(slug)}.json`;
+}
+
+/** Fetch one page body once; concurrent callers share the in-flight request. */
+function ensurePage(slug) {
+  if (!slug) return Promise.resolve(null);
+  if (state.pageCache.has(slug)) return Promise.resolve(state.pageCache.get(slug));
+  const inflight = state.pageLoads.get(slug);
+  if (inflight) return inflight;
+  const load = fetch(pageUrl(slug))
+    .then(response => {
+      if (!response.ok) throw new Error(`${response.status} loading ${slug}`);
+      return response.json();
+    })
+    .then(page => {
+      state.pageCache.set(slug, page);
+      state.pageLoads.delete(slug);
+      const index = state.pages.findIndex(p => p.slug === slug);
+      if (index >= 0) state.pages[index] = page;
+      return page;
+    })
+    .catch(error => {
+      state.pageLoads.delete(slug);
+      throw error;
+    });
+  state.pageLoads.set(slug, load);
+  return load;
+}
+
+/** Load a set of pages with a small concurrency cap, not one request per slug at once. */
+async function ensurePages(slugs) {
+  const queue = [...new Set(slugs)].filter(slug => slug && !state.pageCache.has(slug));
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < queue.length) {
+      const slug = queue[cursor++];
+      await ensurePage(slug);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PAGE_CONCURRENCY, queue.length) }, worker));
+}
+
+function servicePageSlugs(serviceId) {
+  return [...new Set(state.stepIndex
+    .filter(step => (step.tags || []).includes(serviceId))
+    .map(step => step.slug))];
+}
+
+function ensureServicePages(serviceId) {
+  return ensurePages(servicePageSlugs(serviceId));
+}
+
+function ensureAllPages() {
+  return ensurePages(state.pages.map(page => page.slug));
+}
+
+/** Build the full-text index on demand; it needs every page body. */
+function ensureSearchIndex() {
+  if (state.searchIndex) return Promise.resolve(state.searchIndex);
+  if (!state.searchPromise) {
+    state.searchPromise = ensureAllPages()
+      .then(() => {
+        state.searchIndex = buildSearchIndex(state.pages, state.tools);
+        return state.searchIndex;
+      })
+      .catch(error => {
+        state.searchPromise = null;
+        throw error;
+      });
+  }
+  return state.searchPromise;
 }
 
 function sectorById(id) {
@@ -582,25 +675,15 @@ function renderServiceBar() {
   );
 }
 
-function renderMain() {
-  renderServiceBar();
-  const main = $("#content");
-  main.replaceChildren();
+function renderLoadError(main, label, error) {
+  main.replaceChildren(el("div", { class: "empty" },
+    el("h2", { text: `Could not load ${label}` }),
+    el("p", { class: "muted", text: String(error?.message || error) }),
+    el("p", { class: "muted small", text: "Check the connection, then reload. Offline, only pages you have already opened are available." })
+  ));
+}
 
-  if (syncGuide()) {
-    renderGuide(main);
-  } else if (state.query.trim().length >= 2) {
-    renderSearch(main);
-  } else if (state.route.type === "home") {
-    renderHome(main);
-  } else if (state.route.type === "sector") {
-    renderSector(main, state.route.id);
-  } else if (state.route.type === "service") {
-    renderService(main, state.route.id);
-  } else {
-    renderPage(main, state.route.id);
-  }
-
+function finishRender(main) {
   main.append(renderFooter());
   renderSidebarActive();
   updateAllRendered();
@@ -632,6 +715,71 @@ function renderMain() {
   }
 }
 
+function renderMain() {
+  const seq = ++state.renderSeq;
+  const main = $("#content");
+  // A paint only lands if no newer render started while data was loading.
+  const paint = (draw) => {
+    if (seq !== state.renderSeq) return;
+    main.replaceChildren();
+    draw();
+    finishRender(main);
+  };
+  const wait = (message) => {
+    if (seq !== state.renderSeq) return;
+    main.replaceChildren(el("div", { class: "empty" }, el("p", { text: message })));
+  };
+
+  renderServiceBar();
+
+  if (syncGuide()) {
+    paint(() => renderGuide(main));
+    return;
+  }
+  if (state.query.trim().length >= 2) {
+    if (state.searchIndex) {
+      paint(() => renderSearch(main));
+      return;
+    }
+    wait("Building the search index…");
+    ensureSearchIndex()
+      .then(() => {
+        if (seq === state.renderSeq && state.query.trim().length >= 2) paint(() => renderSearch(main));
+      })
+      .catch(error => {
+        if (seq === state.renderSeq) renderLoadError(main, "the search index", error);
+      });
+    return;
+  }
+  if (state.route.type === "home") {
+    paint(() => renderHome(main));
+    return;
+  }
+  if (state.route.type === "sector") {
+    paint(() => renderSector(main, state.route.id));
+    return;
+  }
+  if (state.route.type === "service") {
+    const id = state.route.id;
+    const label = serviceLabel(id);
+    wait(`Loading ${label} steps…`);
+    ensureServicePages(id)
+      .then(() => paint(() => renderService(main, id)))
+      .catch(error => {
+        if (seq === state.renderSeq) renderLoadError(main, `${label} steps`, error);
+      });
+    return;
+  }
+  const slug = state.route.id;
+  const page = pageBySlug(slug);
+  wait(`Loading ${shortTitle(page?.title || slug)}…`);
+  ensurePage(slug)
+    .then(() => paint(() => renderPage(main, slug)))
+    .catch(error => {
+      if (seq === state.renderSeq) renderLoadError(main, page?.title || slug, error);
+    });
+}
+
 function renderSidebarActive() {
   const activeSlug = state.route.type === "page" ? state.route.id : null;
   document.querySelectorAll(".nav-item").forEach(btn => {
@@ -654,7 +802,7 @@ function renderSidebarActive() {
 }
 
 function serviceChips(activeId) {
-  const counts = serviceCounts(state.pages);
+  const counts = state.serviceCounts;
   const preferred = ["nmap", "smb", "ftp", "dns", "http", "ssh", "nfs", "smtp", "snmp", "mysql", "mssql", "rdp", "winrm", "ipmi", "ad", "impacket", "netexec", "bloodhound", "kerberos", "passwords", "linux", "windows", "privesc", "shells", "pivoting", "exploitation"];
   // Preferred services first, then every remaining tagged service so no view
   // is reachable only by typing its hash.
@@ -1710,7 +1858,7 @@ function renderSearchFilters(parsed, facets) {
       onchange: e => applyFacet(key, e.target.value)
     });
     select.append(el("option", { value: "", text: `All ${label.toLowerCase()}` }));
-    const values = state.searchIndex?.facetValues[key] || [];
+    const values = state.facetValues[key] || [];
     for (const value of values) {
       select.append(el("option", { value, text: facetLabel(key, value) }));
     }
@@ -1748,7 +1896,9 @@ function activateSuggestion() {
 
 function renderSearchSuggest() {
   const box = $("#searchSuggest");
-  if (!box || !state.searchIndex) return;
+  if (!box) return;
+  // Recent searches and frequent commands come from persisted state, so the
+  // dropdown renders before any page body or the full search index loads.
   const parts = [];
   if (state.recentSearches.length) {
     const list = el("div", { class: "suggest-group" }, el("div", { class: "suggest-head", text: "Recent searches" }));
@@ -1849,12 +1999,13 @@ function sensitiveValues() {
 }
 
 function idLabel(id) {
-  const found = findStep(state.pages, id);
-  if (found) {
+  const step = state.stepById.get(id);
+  if (step) {
+    const page = pageBySlug(step.slug);
     return {
-      label: `${found.step.n} · ${plainTitle(found.step.title)}`,
-      sub: `${shortTitle(found.page.title)} · ${found.step.id}`,
-      page: found.page.slug
+      label: `${step.n} · ${plainTitle(step.title)}`,
+      sub: `${shortTitle(page?.title || step.slug)} · ${step.id}`,
+      page: step.slug
     };
   }
   const custom = state.customCommands.find(c => c.id === id);
@@ -2326,7 +2477,7 @@ function renderMachineTab() {
     )
   ));
 
-  const total = state.searchIndex?.docs.length || 0;
+  const total = state.stepIndex.length;
   body.append(el("div", { class: "quick-subhead", text: `Progress · ${machine.done.length}/${total} steps` }));
   if (!machine.done.length) {
     body.append(quickEmpty("No steps marked yet. Use ○ on a step header to mark it done."));
@@ -2365,11 +2516,10 @@ function saveEvidence() {
 }
 
 function openEvidence(stepId = "") {
-  const docs = state.searchIndex?.docs || [];
-  const valid = new Set(docs.map(d => d.id));
+  const valid = state.stepById;
   state.quickEvidenceStep = valid.has(stepId)
     ? stepId
-    : (valid.has(state.quickEvidenceStep) ? state.quickEvidenceStep : (state.recentSteps.find(id => valid.has(id)) || docs[0]?.id || ""));
+    : (valid.has(state.quickEvidenceStep) ? state.quickEvidenceStep : (state.recentSteps.find(id => valid.has(id)) || state.stepIndex[0]?.id || ""));
   recordRecentStep(state.quickEvidenceStep);
   openQuick("evidence");
 }
@@ -2379,7 +2529,7 @@ function addEvidence(stepId, type, detail) {
     stepId, type, detail, machineId: evidenceScopeId()
   }, {
     sensitiveValues: sensitiveValues(),
-    validStepIds: (state.searchIndex?.docs || []).map(d => d.id),
+    validStepIds: state.stepIndex.map(step => step.id),
     validMachineIds: [...state.machines.map(m => m.id), ""]
   }, makeEvidenceId());
   if (!record) { toast("Choose a step and write a short observation"); return; }
@@ -2401,9 +2551,7 @@ function deleteEvidence(id) {
 function renderEvidenceTab() {
   const body = $("#quickBody");
   const machine = activeMachine();
-  const docs = state.searchIndex?.docs || [];
-  const valid = new Set(docs.map(d => d.id));
-  if (!valid.has(state.quickEvidenceStep)) state.quickEvidenceStep = docs[0]?.id || "";
+  if (!state.stepById.has(state.quickEvidenceStep)) state.quickEvidenceStep = state.stepIndex[0]?.id || "";
 
   body.append(el("p", { class: "muted small", text: machine
     ? `Attaching evidence to ${machine.name}. It stays on this device and is never treated as proof of execution.`
@@ -2412,9 +2560,9 @@ function renderEvidenceTab() {
   const stepSelect = el("select", {
     id: "evidenceStep", "aria-label": "Evidence step"
   });
-  for (const doc of docs) {
-    const info = idLabel(doc.id);
-    stepSelect.append(el("option", { value: doc.id, text: info.label }));
+  for (const step of state.stepIndex) {
+    const info = idLabel(step.id);
+    stepSelect.append(el("option", { value: step.id, text: info.label }));
   }
   stepSelect.value = state.quickEvidenceStep;
   stepSelect.addEventListener("change", () => { state.quickEvidenceStep = stepSelect.value; });
@@ -2704,7 +2852,7 @@ function loadPersisted() {
       state.commandFrequency = search.frequent && typeof search.frequent === "object" && !Array.isArray(search.frequent)
         ? search.frequent : {};
       const manage = normaliseManage(JSON.parse(localStorage.getItem(LS.manage) || "{}"), {
-        stepIds: (state.searchIndex?.docs || []).map(d => d.id),
+        stepIds: state.stepIndex.map(step => step.id),
         sensitiveValues: sensitiveValues()
       });
       state.favorites = manage.favorites;
@@ -2714,13 +2862,13 @@ function loadPersisted() {
       state.history = manage.history;
       const workspace = normaliseMachines(JSON.parse(localStorage.getItem(LS.machine) || "{}"), {
         sensitiveValues: sensitiveValues(),
-        validStepIds: (state.searchIndex?.docs || []).map(d => d.id)
+        validStepIds: state.stepIndex.map(step => step.id)
       });
       state.machines = workspace.machines;
       state.activeMachineId = workspace.active;
       state.evidence = normaliseEvidenceState(JSON.parse(localStorage.getItem(LS.evidence) || "{}"), {
         sensitiveValues: sensitiveValues(),
-        validStepIds: (state.searchIndex?.docs || []).map(d => d.id),
+        validStepIds: state.stepIndex.map(step => step.id),
         validMachineIds: [...state.machines.map(m => m.id), ""]
       });
     }
@@ -2769,16 +2917,16 @@ function saveManage() {
  * [redacted], and the redacted fragment is dropped by rememberSearch().
  */
 function sanitizeQueryForStorage(raw) {
-  if (!state.searchIndex) return "";
+  if (!state.knownTemplates.size) return "";
   const parsed = parseSearchQuery(raw);
   const parts = [];
   for (const command of parsed.exactCommands) {
     const key = command.trim().toLowerCase();
-    parts.push(state.searchIndex.knownTemplates.has(key) ? `cmd:${queryLiteral(command.trim())}` : "[redacted]");
+    parts.push(state.knownTemplates.has(key) ? `cmd:${queryLiteral(command.trim())}` : "[redacted]");
   }
   for (const phrase of parsed.phrases) {
     const key = phrase.trim().toLowerCase();
-    parts.push(state.searchIndex.knownTemplates.has(key) ? queryLiteral(phrase.trim()) : "[redacted]");
+    parts.push(state.knownTemplates.has(key) ? queryLiteral(phrase.trim()) : "[redacted]");
   }
   for (const [rawKey, values] of Object.entries(parsed.filters)) {
     const key = canonicalKey(rawKey);
@@ -2787,7 +2935,7 @@ function sanitizeQueryForStorage(raw) {
     for (const value of values) {
       const rawValue = String(value).trim().replace(/^['"]|['"]$/g, "");
       const canonical = canonicalizeFacetValue(key, rawValue);
-      const known = (state.searchIndex.facetValues[key] || []).some(v => v === canonical || v.includes(canonical));
+      const known = (state.facetValues[key] || []).some(v => v === canonical || v.includes(canonical));
       const shapeOk = /^[a-z0-9][a-z0-9 ._/-]{0,39}$/i.test(rawValue);
       allowed.push(known && shapeOk ? rawValue.replace(/\s+/g, " ").slice(0, 40) : "[redacted]");
     }
@@ -2795,7 +2943,7 @@ function sanitizeQueryForStorage(raw) {
     if (kept.length) parts.push(`${key}:${kept.join(",")}`);
   }
   for (const term of parsed.terms) {
-    parts.push(state.searchIndex.vocabulary.has(term) ? term : "[redacted]");
+    parts.push(state.vocabulary.has(term) ? term : "[redacted]");
   }
   return parts.filter(p => p && p !== "[redacted]").join(" ").replace(/\s+/g, " ").trim().slice(0, 200);
 }
@@ -2818,7 +2966,7 @@ function rememberSearch(raw) {
 }
 
 function recordFrequent(template) {
-  if (!state.searchIndex?.knownTemplates.has(String(template).trim().toLowerCase())) return;
+  if (!state.knownTemplates.has(String(template).trim().toLowerCase())) return;
   state.commandFrequency[template] = (state.commandFrequency[template] || 0) + 1;
   const keys = Object.keys(state.commandFrequency);
   if (keys.length > 40) {

@@ -1,0 +1,1525 @@
+{
+ "id": "tool-reference",
+ "slug": "tool-reference",
+ "title": "Tool Reference — Executables, Packages & Verification Status",
+ "navTitle": "",
+ "icon": "🧰",
+ "sector": "reference",
+ "group": "reference",
+ "groupLabel": "Reference",
+ "kind": "reference",
+ "order": 10,
+ "reviewed": "2026-12-05",
+ "tags": [],
+ "description": "One row per tool these commands actually use: the name you type, the package that installs it, the privileges it needs, the version caveats, and the pages that rely on it.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "tool-reference-status",
+   "title": "Verification status",
+   "rawTitle": "Verification status",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Every step on this site carries exactly one of these five labels. The label records what was done to the command during the build and audit — it is never a claim about what the command will do to your target."
+    },
+    {
+     "type": "table",
+     "headers": [
+      "Status",
+      "What it means",
+      "Steps"
+     ],
+     "rows": [
+      [
+       "Lab Tested",
+       "Executed successfully against an authorised lab target; command, output and environment recorded in audit/evidence.",
+       "0"
+      ],
+      [
+       "Simulated",
+       "Exercised with simulated output or fixtures — syntax and decision logic followed, but no real target was contacted.",
+       "0"
+      ],
+      [
+       "Syntax Checked",
+       "Flags and quoting checked against the tool installed on the build host; no target was contacted.",
+       "271"
+      ],
+      [
+       "Environment Dependent",
+       "Correct only where a specific tool, tool version or host configuration exists — the Prerequisites line names it.",
+       "16"
+      ],
+      [
+       "Documented",
+       "Standard technique from the source handbook; not executed and not checked against an installed tool.",
+       "428"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "`Lab Tested` and `Simulated` are only used where a corresponding run is recorded under `audit/`. A green badge is evidence of a run, not a promise that the technique works against your target."
+    }
+   ]
+  },
+  {
+   "id": "tool-reference-enumeration",
+   "title": "Enumeration & Network",
+   "rawTitle": "Enumeration & Network",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Tool",
+      "Run as",
+      "Package / install",
+      "OS",
+      "Privileges",
+      "Compatibility notes",
+      "Used on"
+     ],
+     "rows": [
+      [
+       "**Berkeley r-services**",
+       "`rlogin`",
+       "rsh-client and rwho; `sudo apt install rsh-client rwho`",
+       "Kali / Linux",
+       "user",
+       "Host trust is controlled by ~/.rhosts and /etc/hosts.equiv; clients are absent from a default Kali install.",
+       "r-services"
+      ],
+      [
+       "**braa**",
+       "`braa`",
+       "braa; `sudo apt install braa`",
+       "Kali / Linux",
+       "user",
+       "Fast SNMP subtree walker; one community string per target.",
+       "SNMP"
+      ],
+      [
+       "**dig**",
+       "`dig`",
+       "bind9-dnsutils (dnsutils on older releases); `sudo apt install bind9-dnsutils`",
+       "Kali / Linux",
+       "user",
+       "AXFR only works if the server allows zone transfer.",
+       "Troubleshooting, Directory & Virtual Host Enumeration, OSINT & External Footprinting, DNS, SMTP, Active Directory"
+      ],
+      [
+       "**dnsenum**",
+       "`dnsenum`",
+       "dnsenum (Perl); `sudo apt install dnsenum`",
+       "Kali / Linux",
+       "user",
+       "Wraps dig/WHOIS; the WHOIS stages need egress to the internet.",
+       "DNS"
+      ],
+      [
+       "**dnsrecon**",
+       "`dnsrecon`",
+       "dnsrecon; `sudo apt install dnsrecon`",
+       "Kali / Linux",
+       "user",
+       "Flag names differ from dnsenum; --help is the reference.",
+       "DNS"
+      ],
+      [
+       "**enum4linux-ng**",
+       "`enum4linux-ng` · also `enum4linux`",
+       "enum4linux-ng (pipx or apt); `sudo apt install enum4linux-ng`",
+       "Kali / Linux",
+       "user",
+       "The NG rewrite is Python 3 and takes different flags (-A instead of -a).",
+       "Active Directory"
+      ],
+      [
+       "**fping**",
+       "`fping`",
+       "fping; `sudo apt install fping`",
+       "Kali / Linux",
+       "user",
+       "ICMP is frequently filtered; a negative sweep is not proof a host is down. Verify with a TCP scan.",
+       "Nmap"
+      ],
+      [
+       "**host**",
+       "`host`",
+       "bind9-dnsutils; `sudo apt install bind9-dnsutils`",
+       "Kali / Linux",
+       "user",
+       "Lightweight resolver query; use dig when you need the full answer section.",
+       "SMTP, Windows Privilege Escalation"
+      ],
+      [
+       "**ipmitool**",
+       "`ipmitool`",
+       "ipmitool; `sudo apt install ipmitool`",
+       "Kali / Linux",
+       "user",
+       "Not installed on the audit host. Default credentials (ADMIN/ADMIN, root/calvin) are worth one attempt on IPMI 2.0.",
+       "IPMI"
+      ],
+      [
+       "**linPEAS**",
+       "`linpeas.sh`",
+       "GitHub: peass-ng/PEASS-ng releases; `download linpeas.sh onto the target and chmod +x it`",
+       "Linux",
+       "user",
+       "Architecture matters (amd64 vs arm64) and the script needs a shell plus read access. Very noisy output; the colour-coded HIGH/MEDIUM lines are what matter.",
+       "Linux Privilege Escalation"
+      ],
+      [
+       "**mysql client**",
+       "`mysql`",
+       "default-mysql-client (mariadb-client); `sudo apt install default-mysql-client`",
+       "Kali / Linux",
+       "user with database credentials",
+       "MariaDB and MySQL clients differ in some flags; --protocol=TCP forces the network path.",
+       "Databases"
+      ],
+      [
+       "**mysqldump**",
+       "`mysqldump`",
+       "default-mysql-client; `sudo apt install default-mysql-client`",
+       "Kali / Linux",
+       "user with database credentials",
+       "Requires SELECT and LOCK TABLES for a consistent dump; --single-transaction avoids locking InnoDB.",
+       "Databases"
+      ],
+      [
+       "**Nmap**",
+       "`nmap`",
+       "nmap; `sudo apt install nmap`",
+       "Kali / Linux",
+       "user; root for -sS, -sU, -O and most NSE scripts",
+       "Checked on 7.99. --script names must exist in /usr/share/nmap/scripts.",
+       "Exam Triage, Troubleshooting, Nmap, Vulnerability Assessment, FTP, SSH, SMB, DNS, NFS, SMTP, SNMP, Databases, RDP, WinRM, IPMI, TFTP, POP3 & IMAP, Oracle TNS, Rsync, r-services, VNC & X11, HTTP & HTTPS, Common Web Applications, Payloads & Web Shells, Active Directory, Tunneling & Pivoting"
+      ],
+      [
+       "**Node.js**",
+       "`node`",
+       "nodejs; `sudo apt install nodejs`",
+       "Kali / Linux",
+       "user",
+       "The inspector client ships with Node; the remote target must expose --inspect.",
+       "Debug Ports"
+      ],
+      [
+       "**onesixtyone**",
+       "`onesixtyone`",
+       "onesixtyone; `sudo apt install onesixtyone`",
+       "Kali / Linux",
+       "user",
+       "UDP only; does not traverse a SOCKS proxy.",
+       "SNMP"
+      ],
+      [
+       "**Oracle Database Attacking Tool**",
+       "`odat.py`",
+       "GitHub: quentinhardy/odat; `git clone https://github.com/quentinhardy/odat`",
+       "Kali / Linux",
+       "user",
+       "Needs a valid SID and the Python dependencies from the project README; modules differ by target version.",
+       "Oracle TNS"
+      ],
+      [
+       "**pspy**",
+       "`pspy64`",
+       "GitHub: DominicBreuker/pspy releases; `download pspy64 onto the target and chmod +x it`",
+       "Linux",
+       "user (no root needed)",
+       "Watches process events without root; run it for several minutes to catch cron or timers.",
+       "Linux Privilege Escalation"
+      ],
+      [
+       "**psql**",
+       "`psql`",
+       "postgresql-client; `sudo apt install postgresql-client`",
+       "Kali / Linux",
+       "user with database credentials",
+       "Version mismatch with the server is usually tolerated; -d is required by some configurations.",
+       "Databases"
+      ],
+      [
+       "**rpcinfo**",
+       "`rpcinfo`",
+       "rpcbind; `sudo apt install rpcbind`",
+       "Kali / Linux",
+       "user",
+       "Queries the portmapper; the server may hide programs behind a firewall even when 111 is open.",
+       "NFS"
+      ],
+      [
+       "**rsync**",
+       "`rsync`",
+       "rsync; `sudo apt install rsync`",
+       "Kali / Linux",
+       "user",
+       "Daemon mode uses TCP 873; rsync over SSH uses port 22 and is a different path.",
+       "NFS, Rsync, r-services, Linux Privilege Escalation"
+      ],
+      [
+       "**showmount**",
+       "`showmount`",
+       "nfs-common; `sudo apt install nfs-common`",
+       "Kali / Linux",
+       "user",
+       "-e lists exports; mounting needs root and the matching nfs kernel module.",
+       "NFS, Linux Privilege Escalation"
+      ],
+      [
+       "**smtp-user-enum**",
+       "`smtp-user-enum`",
+       "smtp-user-enum (Perl); `sudo apt install smtp-user-enum`",
+       "Kali / Linux",
+       "user",
+       "VRFY/RCPT/EXPN support depends on the server; modern MTAs usually refuse all three.",
+       "SMTP"
+      ],
+      [
+       "**snmpwalk**",
+       "`snmpwalk`",
+       "snmp; `sudo apt install snmp`",
+       "Kali / Linux",
+       "user",
+       "Needs the community string; v1/v2c flags differ from v3 (-v 3 -l authPriv).",
+       "SNMP"
+      ],
+      [
+       "**SQL*Plus**",
+       "`sqlplus`",
+       "Oracle Instant Client; `install Oracle Instant Client plus the SQL*Plus package`",
+       "Kali / Linux",
+       "user with database credentials",
+       "Client major version must be supported by the server; very old clients fail against 19c and later.",
+       "Oracle TNS"
+      ],
+      [
+       "**sqsh**",
+       "`sqsh`",
+       "sqsh; `sudo apt install sqsh`",
+       "Kali / Linux",
+       "user with database credentials",
+       "FreeTDS client for MSSQL; -h suppresses headers and keeps output copy-friendly.",
+       "Databases"
+      ],
+      [
+       "**swaks**",
+       "`swaks`",
+       "swaks; `sudo apt install swaks`",
+       "Kali / Linux",
+       "user with mail credentials for authenticated tests",
+       "Supports STARTTLS and implicit TLS; port 465 needs -tls-on-connect.",
+       "SMTP"
+      ],
+      [
+       "**tcpdump**",
+       "`tcpdump`",
+       "tcpdump; `sudo apt install tcpdump`",
+       "Kali / Linux",
+       "root (or CAP_NET_RAW)",
+       "Use -w to capture and read it back with -r; filtering on the interface you actually route through (tun0) avoids empty captures.",
+       "Troubleshooting, Credential Hunting"
+      ],
+      [
+       "**telnet**",
+       "`telnet`",
+       "telnet; `sudo apt install telnet`",
+       "Kali / Linux",
+       "user",
+       "Raw TCP client; nc is a drop-in replacement when telnet is not installed.",
+       "POP3 & IMAP"
+      ],
+      [
+       "**tftp client**",
+       "`tftp`",
+       "tftp-hpa; `sudo apt install tftp-hpa`",
+       "Kali / Linux",
+       "user",
+       "UDP only; the non-interactive -c form must put -c last on the command line.",
+       "TFTP"
+      ],
+      [
+       "**TigerVNC viewer**",
+       "`vncviewer`",
+       "tigervnc-viewer; `sudo apt install tigervnc-viewer`",
+       "Kali / Linux",
+       "user",
+       "Display :0 is TCP 5900; prefer a password file over putting the password on the command line.",
+       "VNC & X11"
+      ],
+      [
+       "**X11 utilities**",
+       "`xdpyinfo`",
+       "x11-utils; `sudo apt install x11-utils`",
+       "Kali / Linux",
+       "user",
+       "Display :0 maps to TCP 6000; access depends on the server xhost and authority policy.",
+       "VNC & X11"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tool-reference-smb",
+   "title": "SMB & Remote Execution",
+   "rawTitle": "SMB & Remote Execution",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Tool",
+      "Run as",
+      "Package / install",
+      "OS",
+      "Privileges",
+      "Compatibility notes",
+      "Used on"
+     ],
+     "rows": [
+      [
+       "**Impacket**",
+       "`impacket-<module>` · also `secretsdump.py`, `psexec.py`, `wmiexec.py`, `smbexec.py`, `atexec.py`, `smbserver.py`, `rpcdump.py`, `ntlmrelayx.py`, `changepasswd.py`, `owneredit.py`, `dacledit.py`, `rbcd.py`, `addcomputer.py`, `GetNPUsers.py`, `GetUserSPNs.py`, `getTGT.py`, `getST.py`, `mssqlclient.py`",
+       "impacket (python3-impacket); `sudo apt install python3-impacket  # or: pipx install impacket`",
+       "Kali / Linux",
+       "user; root for psexec, smbserver and ntlmrelayx (ports 445/80)",
+       "Kali and Debian install impacket-<module> wrappers; a source checkout or upstream pip install gives <module>.py. The arguments are identical.",
+       "Exam Triage, NFS, Databases, RDP, Shells & File Transfer, File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Post-Exploitation & Lateral Movement, Pass the Ticket & Pass the Certificate, AD Trusts, Windows Privilege Escalation"
+      ],
+      [
+       "**NetExec**",
+       "`nxc` · also `crackmapexec`",
+       "netexec (pipx install netexec); `pipx install netexec`",
+       "Kali / Linux",
+       "user; admin on the target for Pwn3d!",
+       "Checked on 1.5.1. CrackMapExec (cme) is deprecated but still installs and takes the same arguments; prefer nxc.",
+       "Exam Triage, SMB, NFS, SNMP, WinRM, POP3 & IMAP, Login Brute Forcing, Shells & File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Post-Exploitation & Lateral Movement, Pass the Ticket & Pass the Certificate, AD Trusts, Windows Privilege Escalation, Passwords & Hashes, Tunneling & Pivoting, Credential Hunting"
+      ],
+      [
+       "**rpcclient**",
+       "`rpcclient`",
+       "smbclient (Samba client); `sudo apt install smbclient`",
+       "Kali / Linux",
+       "user",
+       "Legacy MS-RPC commands; many need credentials, a null session rarely answers them now.",
+       "Exam Triage, SMB"
+      ],
+      [
+       "**smbclient**",
+       "`smbclient`",
+       "smbclient (Samba client); `sudo apt install smbclient`",
+       "Kali / Linux",
+       "user",
+       "Checked on Samba 4.24.5. -N is an anonymous/null session, not a guest account.",
+       "SMB, Credential Hunting"
+      ],
+      [
+       "**smbmap**",
+       "`smbmap`",
+       "smbmap; `sudo apt install smbmap`",
+       "Kali / Linux",
+       "user",
+       "Checked on 1.10.7. Empty -u/-p is a null session.",
+       "SMB"
+      ],
+      [
+       "**Snaffler**",
+       "`Snaffler.exe`",
+       "GitHub: shad0wf0x/Snaffler; `download Snaffler.exe onto the Windows host`",
+       "Windows",
+       "user with read access to the shares",
+       "Frequently flagged by AV/EDR; hits need manual triage. Not installed or run for this project.",
+       "SMB"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tool-reference-ad",
+   "title": "Active Directory & Kerberos",
+   "rawTitle": "Active Directory & Kerberos",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Tool",
+      "Run as",
+      "Package / install",
+      "OS",
+      "Privileges",
+      "Compatibility notes",
+      "Used on"
+     ],
+     "rows": [
+      [
+       "**BloodHound (CE)**",
+       "`bloodhound`",
+       "bloodhound + neo4j; `sudo apt install bloodhound neo4j`",
+       "Kali / Linux (desktop)",
+       "user",
+       "CE 7.x changed the default port and credentials from the 4.x generation; check the login screen before assuming neo4j/neo4j.",
+       "BloodHound"
+      ],
+      [
+       "**BloodHound.py (collector)**",
+       "`bloodhound-python` · also `BloodHound.py`",
+       "bloodhound (pipx install bloodhound); `pipx install bloodhound`",
+       "Kali / Linux",
+       "user with a valid domain credential",
+       "Needs DNS resolution of the domain and TCP to the DC. Writes a zip the BloodHound UI ingests.",
+       "Exam Triage, Active Directory, BloodHound, Windows Privilege Escalation"
+      ],
+      [
+       "**bloodyAD**",
+       "`bloodyAD`",
+       "bloodyAD (PyPI); `pipx install bloodyAD`",
+       "Kali / Linux",
+       "user with the relevant AD right",
+       "The command was renamed from bloodyAD.py to bloodyAD in 1.x. Not installed on the audit host.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**Certipy**",
+       "`certipy`",
+       "certipy-ad (PyPI); `pipx install certipy-ad`",
+       "Kali / Linux",
+       "user with a domain credential",
+       "The package is certipy-ad but the executable is certipy. Flags and output paths changed between v4 and v5 — run certipy -h. Not installed on the audit host.",
+       "Active Directory, Pass the Ticket & Pass the Certificate, Windows Privilege Escalation"
+      ],
+      [
+       "**kerbrute**",
+       "`kerbrute`",
+       "release binary or go install github.com/ropnop/kerbrute@latest; `go install github.com/ropnop/kerbrute@latest`",
+       "Kali / Linux",
+       "user",
+       "Go binary, not a distro package on every build. User enumeration is loud in the DC logs.",
+       "Exam Triage, Active Directory"
+      ],
+      [
+       "**ldapsearch**",
+       "`ldapsearch`",
+       "ldap-utils; `sudo apt install ldap-utils`",
+       "Kali / Linux",
+       "user",
+       "AD answers LDAP on 389/636/3268; use -x for simple bind.",
+       "Active Directory, AD Trusts"
+      ],
+      [
+       "**Neo4j**",
+       "`neo4j`",
+       "neo4j; `sudo apt install neo4j`",
+       "Kali / Linux",
+       "user (service control may need root)",
+       "BloodHound CE and 4.x expect different Neo4j versions; use the one BloodHound was packaged against.",
+       "BloodHound"
+      ],
+      [
+       "**noPac (PoC)**",
+       "`noPac.py`",
+       "GitHub: cube0x0/noPac; `git clone https://github.com/cube0x0/noPac && pip3 install -r noPac/requirements.txt`",
+       "Kali / Linux",
+       "user with a domain credential",
+       "A PoC repository, not a package: run it from the clone directory. Not present on the audit host.",
+       "Bleeding Edge Vulnerabilities"
+      ],
+      [
+       "**PetitPotam**",
+       "`PetitPotam.py`",
+       "GitHub: topotam/PetitPotam (Impacket example); `git clone https://github.com/topotam/PetitPotam`",
+       "Kali / Linux",
+       "user (no credential needed)",
+       "Ships as an example script inside Impacket; some packages install impacket-PetitPotam instead. Not present on the audit host.",
+       "Bleeding Edge Vulnerabilities"
+      ],
+      [
+       "**PowerView**",
+       "`PowerView.ps1`",
+       "GitHub: PowerShellMafia/PowerSploit (Recon); `download PowerView.ps1 onto the Windows host and Import-Module it`",
+       "Windows (PowerShell)",
+       "domain user",
+       "Execution policy and AMSI can block import; LAPS functions require delegated read rights. Not run for this project.",
+       "Active Directory"
+      ],
+      [
+       "**setspn**",
+       "`setspn`",
+       "Windows Server AD DS tools (RSAT); `built in on domain controllers / RSAT workstations`",
+       "Windows",
+       "domain user for queries; admin to register SPNs",
+       "Querying SPNs needs no elevation; modifying them does. Run from a domain-joined host.",
+       "Active Directory"
+      ],
+      [
+       "**SharpGPOAbuse**",
+       "`SharpGPOAbuse.exe`",
+       "GitHub: byt3bl33d3r/SharpGPOAbuse; `download the release binary onto the target`",
+       "Windows",
+       "GPO write access",
+       "Only works on a GPO the account can edit and that is linked to the target OU.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**windapsearch**",
+       "`windapsearch.py`",
+       "GitHub: ropnop/windapsearch; `git clone https://github.com/ropnop/windapsearch && pip3 install -r requirements.txt`",
+       "Kali / Linux",
+       "user with a domain account",
+       "Needs a source checkout, not a distro package; the DC must resolve before querying. Not installed or run for this project.",
+       "Active Directory"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tool-reference-web",
+   "title": "Web & TLS",
+   "rawTitle": "Web & TLS",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Tool",
+      "Run as",
+      "Package / install",
+      "OS",
+      "Privileges",
+      "Compatibility notes",
+      "Used on"
+     ],
+     "rows": [
+      [
+       "**curl**",
+       "`curl`",
+       "curl; `sudo apt install curl`",
+       "Kali / Linux",
+       "user",
+       "No default timeout: add --max-time on anything that can hang. -I is HEAD and behaves differently from a GET.",
+       "Exam Triage, Troubleshooting, Directory & Virtual Host Enumeration, OSINT & External Footprinting, Vulnerability Assessment, FTP, DNS, WinRM, Debug Ports, POP3 & IMAP, Oracle TNS, HTTP & HTTPS, SQL Injection, Cross-Site Scripting, File Inclusion, Command Injection, File Upload, IDOR, XXE, Common Web Applications, Security Filters & HTTP Verb Tampering, Login Brute Forcing, Web Proxies, Shells & File Transfer, File Transfer, Tunneling & Pivoting, Credential Hunting"
+      ],
+      [
+       "**feroxbuster**",
+       "`feroxbuster`",
+       "feroxbuster; `sudo apt install feroxbuster`",
+       "Kali / Linux",
+       "user",
+       "Checked on 2.13.1. Recursive by default, which is noisier than ffuf.",
+       "Directory & Virtual Host Enumeration"
+      ],
+      [
+       "**ffuf**",
+       "`ffuf`",
+       "ffuf; `sudo apt install ffuf`",
+       "Kali / Linux",
+       "user",
+       "Checked on 2.1.0-dev. -s hides connection errors and exits 0 with no hits, so do not use it blind.",
+       "Exam Triage, Directory & Virtual Host Enumeration, HTTP & HTTPS, File Upload, IDOR, Web Proxies"
+      ],
+      [
+       "**Gobuster**",
+       "`gobuster`",
+       "gobuster; `sudo apt install gobuster`",
+       "Kali / Linux",
+       "user",
+       "Checked on 3.8.2. dir and vhost share flags but not all of them.",
+       "Directory & Virtual Host Enumeration"
+      ],
+      [
+       "**hakrawler**",
+       "`hakrawler`",
+       "Go tool: github.com/hakluke/hakrawler; `go install github.com/hakluke/hakrawler@latest`",
+       "Kali / Linux",
+       "user",
+       "Not installed on the audit host and not packaged for Kali; -plain makes the output pipe-friendly.",
+       "HTTP & HTTPS"
+      ],
+      [
+       "**katana**",
+       "`katana`",
+       "Go tool: github.com/projectdiscovery/katana; `go install github.com/projectdiscovery/katana/cmd/katana@latest`",
+       "Kali / Linux",
+       "user",
+       "Not installed on the audit host. ProjectDiscovery releases change flags often; -silent -d is stable.",
+       "HTTP & HTTPS"
+      ],
+      [
+       "**Nikto**",
+       "`nikto`",
+       "nikto; `sudo apt install nikto`",
+       "Kali / Linux",
+       "user",
+       "Checked on 2.6.0. Very noisy; the exam rules may treat broad scanners as restricted.",
+       "HTTP & HTTPS"
+      ],
+      [
+       "**OpenSSL**",
+       "`openssl`",
+       "openssl; `sudo apt install openssl`",
+       "Kali / Linux",
+       "user",
+       "Checked on 3.6.3. s_client needs </dev/null and -servername for SNI; without the redirect the pipe to x509 hangs.",
+       "SMTP, POP3 & IMAP, HTTP & HTTPS, Web Proxies, File Transfer, Linux Privilege Escalation"
+      ],
+      [
+       "**sqlmap**",
+       "`sqlmap`",
+       "sqlmap; `sudo apt install sqlmap`",
+       "Kali / Linux",
+       "user",
+       "Automates injection detection and dumping. Prefer manual proof first; --batch stops interactive prompts, and --os-shell changes target state.",
+       "SQL Injection, Web Proxies"
+      ],
+      [
+       "**sslscan**",
+       "`sslscan`",
+       "sslscan; `sudo apt install sslscan`",
+       "Kali / Linux",
+       "user",
+       "Installed and checked here. Reports ciphers and protocol versions, not CVEs.",
+       "HTTP & HTTPS"
+      ],
+      [
+       "**testssl.sh**",
+       "`testssl.sh`",
+       "testssl.sh; `sudo apt install testssl.sh  # or the upstream git checkout on $PATH`",
+       "Kali / Linux",
+       "user",
+       "Not installed on the audit host. It is a shell script plus a bundled OpenSSL; --quiet suppresses the banner, not the findings.",
+       "HTTP & HTTPS"
+      ],
+      [
+       "**wget**",
+       "`wget`",
+       "wget; `sudo apt install wget`",
+       "Kali / Linux",
+       "user",
+       "-m mirrors recursively; anonymous FTP needs anonymous:anonymous@ in the URL.",
+       "FTP, Command Injection, Shells & File Transfer, File Transfer, Linux Privilege Escalation"
+      ],
+      [
+       "**WhatWeb**",
+       "`whatweb`",
+       "whatweb; `sudo apt install whatweb`",
+       "Kali / Linux",
+       "user",
+       "Checked on 0.6.4. -a sets aggression; default is passive.",
+       "HTTP & HTTPS, Common Web Applications"
+      ],
+      [
+       "**xsltproc**",
+       "`xsltproc`",
+       "xsltproc (libxslt); `sudo apt install xsltproc`",
+       "Kali / Linux",
+       "user",
+       "Transforms nmap XML into HTML with nmap's own .xsl from /usr/share/nmap/nmap.xsl.",
+       "Nmap"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tool-reference-creds",
+   "title": "Credentials & Cracking",
+   "rawTitle": "Credentials & Cracking",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Tool",
+      "Run as",
+      "Package / install",
+      "OS",
+      "Privileges",
+      "Compatibility notes",
+      "Used on"
+     ],
+     "rows": [
+      [
+       "**DomainPasswordSpray**",
+       "`Invoke-DomainPasswordSpray`",
+       "GitHub: dafthack/DomainPasswordSpray; `download DomainPasswordSpray.ps1 onto the Windows host and Import-Module it`",
+       "Windows (PowerShell)",
+       "domain user",
+       "Uses one password per user; read the lockout policy first. Not installed or run for this project.",
+       "Active Directory"
+      ],
+      [
+       "**gpp-decrypt**",
+       "`gpp-decrypt`",
+       "Kali: gpp-decrypt; `preinstalled on Kali`",
+       "Kali",
+       "user",
+       "Decrypts an existing cpassword; Microsoft patched new GPP writes but old values remain.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**hashcat**",
+       "`hashcat`",
+       "hashcat + hashcat-data; `sudo apt install hashcat hashcat-data`",
+       "Kali / Linux",
+       "user (GPU drivers for GPU mode)",
+       "Rule files ship in hashcat-data and the set differs by release: best64.rule is absent on the audit host while other rules are present. Check ls /usr/share/hashcat/rules before using -r.",
+       "IPMI, Active Directory, Passwords & Hashes, Cracking Protected Files & Archives, Password Managers"
+      ],
+      [
+       "**hashid**",
+       "`hashid`",
+       "hashid; `pip3 install hashid`",
+       "Kali / Linux",
+       "user",
+       "Suggests candidates; it cannot tell two similar formats apart. Confirm with hashcat --example-hashes.",
+       "Passwords & Hashes"
+      ],
+      [
+       "**Hydra**",
+       "`hydra`",
+       "hydra; `sudo apt install hydra`",
+       "Kali / Linux",
+       "user",
+       "Rate limits and account lockout are real; check the password policy before spraying.",
+       "Exam Triage, Databases, RDP, POP3 & IMAP, VNC & X11, Login Brute Forcing, Passwords & Hashes"
+      ],
+      [
+       "**Inveigh**",
+       "`Invoke-Inveigh`",
+       "GitHub: Kevin-Robertson/Inveigh; `download Inveigh.ps1 onto the Windows host and Import-Module it`",
+       "Windows (PowerShell)",
+       "user; local admin for some capture modes",
+       "Execution policy and AMSI can block the script; Get-Inveigh reads the captured challenges. Not installed or run for this project.",
+       "Passwords & Hashes"
+      ],
+      [
+       "**John the Ripper**",
+       "`john`",
+       "john (jumbo build); `sudo apt install john`",
+       "Kali / Linux",
+       "user",
+       "Needs the jumbo build for --format=NT and most hash formats; the core build supports far less.",
+       "SSH, Passwords & Hashes, Cracking Protected Files & Archives, Password Managers"
+      ],
+      [
+       "**ProcDump**",
+       "`procdump.exe`",
+       "Microsoft Sysinternals; `download ProcDump onto the target`",
+       "Windows",
+       "SeDebugPrivilege",
+       "Use -accepteula in a non-interactive shell; Credential Guard changes what is recoverable.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**pypykatz**",
+       "`pypykatz`",
+       "PyPI: pypykatz; `pipx install pypykatz`",
+       "Kali",
+       "user",
+       "Parses an existing LSASS dump; Credential Guard limits what is recoverable.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**Responder**",
+       "`responder`",
+       "responder; `sudo apt install responder`",
+       "Kali / Linux",
+       "root for raw sockets and the rogue servers",
+       "Must listen on the same broadcast domain as the victims; LLMNR/NBT-NS poisoning is noisy and needs written scope.",
+       "Passwords & Hashes"
+      ],
+      [
+       "**SharpChrome**",
+       "`SharpChrome.exe`",
+       "GitHub: GhostPack/SharpDPAPI; `download the release binary onto the target`",
+       "Windows",
+       "user",
+       "Browser databases may be locked while the browser is running; copy first.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**SharpDPAPI**",
+       "`SharpDPAPI.exe`",
+       "GitHub: GhostPack/SharpDPAPI; `download the release binary onto the target`",
+       "Windows",
+       "user",
+       "DPAPI decryption is tied to the user context that can read the master key.",
+       "Windows Privilege Escalation, Credential Hunting"
+      ],
+      [
+       "**ssh2john**",
+       "`ssh2john` · also `ssh2john.py`",
+       "john (jumbo build); `sudo apt install john`",
+       "Kali / Linux",
+       "user",
+       "Also shipped as ssh2john.py in /usr/share/john on some builds; output feeds john directly.",
+       "SSH, Cracking Protected Files & Archives"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tool-reference-transfer",
+   "title": "Shells, Transfer & Pivoting",
+   "rawTitle": "Shells, Transfer & Pivoting",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Tool",
+      "Run as",
+      "Package / install",
+      "OS",
+      "Privileges",
+      "Compatibility notes",
+      "Used on"
+     ],
+     "rows": [
+      [
+       "**chisel**",
+       "`chisel`",
+       "chisel; `sudo apt install chisel`",
+       "Kali / Linux",
+       "user",
+       "The client must match the server version; run the binary for both sides.",
+       "Exam Triage, Tunneling & Pivoting"
+      ],
+      [
+       "**Evil-WinRM**",
+       "`evil-winrm`",
+       "evil-winrm (Ruby gem); `sudo gem install evil-winrm`",
+       "Kali / Linux",
+       "user with WinRM access",
+       "Needs 5985/5986 and the account in Remote Management Users or Administrators.",
+       "RDP, WinRM, Active Directory, Post-Exploitation & Lateral Movement"
+      ],
+      [
+       "**FreeRDP**",
+       "`xfreerdp` · also `xfreerdp3`",
+       "freerdp3-x11 (freerdp2-x11 on older releases); `sudo apt install freerdp3-x11`",
+       "Kali / Linux",
+       "user",
+       "Kali now ships the FreeRDP 3 binary; /cert:ignore and /dynamic-resolution replaced the old /sec:tls flags.",
+       "RDP"
+      ],
+      [
+       "**FRP**",
+       "`frps`",
+       "GitHub: fatedier/frp releases; `download matching frps and frpc binaries for both hosts`",
+       "Kali / Linux server; cross-platform client",
+       "user",
+       "v2 TOML config is shown; v1 used INI. Both ends must run the same major version. Not run for this project.",
+       "Tunneling & Pivoting"
+      ],
+      [
+       "**ftp (client)**",
+       "`ftp`",
+       "ftp (Debian/Kali) or inetutils-ftp; `sudo apt install ftp`",
+       "Kali / Linux",
+       "user",
+       "-p enables passive mode (not \"port\"). Interactive only, so it needs a TTY.",
+       "FTP"
+      ],
+      [
+       "**fuser**",
+       "`fuser`",
+       "psmisc; `sudo apt install psmisc`",
+       "Kali / Linux",
+       "user for own processes; root for other users' processes",
+       "Kills by port; identify the PID before killing on a shared machine.",
+       "Tunneling & Pivoting"
+      ],
+      [
+       "**gost**",
+       "`gost`",
+       "GitHub: go-gost/gost; `download the release binary for your architecture`",
+       "Kali / Linux",
+       "user for unprivileged ports",
+       "v3 flags are shown; v2 uses a different command syntax. Not installed or run for this project.",
+       "Tunneling & Pivoting"
+      ],
+      [
+       "**ip**",
+       "`ip`",
+       "iproute2; `sudo apt install iproute2`",
+       "Kali / Linux",
+       "user for show; root for link and route changes",
+       "Flags checked against the build host; prefer ip over ifconfig/route on Linux.",
+       "Exam Execution & Reporting, Troubleshooting, Nmap, Exploit Research & Payload Handling, Tunneling & Pivoting"
+      ],
+      [
+       "**iptables**",
+       "`iptables`",
+       "iptables; `sudo apt install iptables`",
+       "Kali / Linux",
+       "root",
+       "nft-based hosts may use nft instead; rules shown are runtime-only. Not applied to a live host for this project.",
+       "Tunneling & Pivoting"
+      ],
+      [
+       "**lftp**",
+       "`lftp`",
+       "lftp; `sudo apt install lftp`",
+       "Kali / Linux",
+       "user",
+       "Not installed on the audit host. Optional: ftp and wget cover the same ground.",
+       "FTP"
+      ],
+      [
+       "**Ligolo-ng**",
+       "`proxy`",
+       "GitHub: nicocha30/ligolo-ng releases; `download proxy and agent, then chmod +x both binaries`",
+       "Kali / Linux proxy; cross-platform agent",
+       "root or CAP_NET_ADMIN on the proxy for TUN/routes; user on the agent",
+       "v0.6+ console uses interface_create, route_add and tunnel_start; older releases differ. Not installed or run for this project.",
+       "Tunneling & Pivoting"
+      ],
+      [
+       "**MinGW-w64 cross-compiler**",
+       "`x86_64-w64-mingw32-gcc`",
+       "Debian: mingw-w64; `sudo apt install mingw-w64`",
+       "Kali",
+       "user",
+       "Match the target architecture; compile exploits on Kali and transfer the binary.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**msfconsole**",
+       "`msfconsole`",
+       "metasploit-framework; `sudo apt install metasploit-framework`",
+       "Kali / Linux",
+       "user",
+       "First start initialises the database and can take minutes. The exam rules restrict mass scanners and Metasploit modules — read them first.",
+       "RDP, IPMI, Common Web Applications, Exploit Research & Payload Handling, Payloads & Web Shells, Metasploit Framework, Bleeding Edge Vulnerabilities, Windows Privilege Escalation, Tunneling & Pivoting"
+      ],
+      [
+       "**msfvenom**",
+       "`msfvenom`",
+       "metasploit-framework; `sudo apt install metasploit-framework`",
+       "Kali / Linux",
+       "user",
+       "Payload and encoder names change between releases (x64/x86 sha1 encoders are gone); msfvenom -l payloads is authoritative.",
+       "Common Web Applications, Exploit Research & Payload Handling, Payloads & Web Shells, Metasploit Framework, Bleeding Edge Vulnerabilities"
+      ],
+      [
+       "**Ncat**",
+       "`ncat`",
+       "nmap (ncat); `sudo apt install nmap`",
+       "Kali / Linux; cross-platform",
+       "user",
+       "Not the same as OpenBSD nc; --proxy and --exec are Ncat options. Not run for this project.",
+       "Tunneling & Pivoting"
+      ],
+      [
+       "**netcat**",
+       "`nc`",
+       "netcat-openbsd; `sudo apt install netcat-openbsd`",
+       "Kali / Linux",
+       "user; root to bind low ports",
+       "OpenBSD netcat has no -e; use mkfifo or the bash /dev/tcp trick. -w sets a timeout.",
+       "Troubleshooting, FTP, SMTP, Debug Ports, POP3 & IMAP, Rsync, r-services, VNC & X11, File Inclusion, Command Injection, Common Web Applications, Exploit Research & Payload Handling, Payloads & Web Shells, Shells & File Transfer, File Transfer, Tunneling & Pivoting"
+      ],
+      [
+       "**netstat**",
+       "`netstat`",
+       "net-tools (Linux); built in on Windows; `sudo apt install net-tools`",
+       "Kali / Linux and Windows",
+       "user for basic listing; root/System for owning PIDs",
+       "Legacy tool; ss and Get-NetTCPConnection are preferred where available.",
+       "WinRM, Debug Ports, Windows Privilege Escalation, Tunneling & Pivoting"
+      ],
+      [
+       "**OpenSSH client**",
+       "`ssh`",
+       "openssh-client; `sudo apt install openssh-client`",
+       "Kali / Linux",
+       "user",
+       "-o PreferredAuthentications=none is the fast way to list allowed methods.",
+       "Exam Triage, SSH, NFS, POP3 & IMAP, Rsync, Tunneling & Pivoting, Cracking Protected Files & Archives"
+      ],
+      [
+       "**Plink**",
+       "`plink.exe`",
+       "PuTTY (plink.exe); `download plink.exe from the PuTTY project site`",
+       "Windows",
+       "user",
+       "First use asks for host-key confirmation; -batch -hostkey avoids the prompt. Not run for this project.",
+       "Tunneling & Pivoting"
+      ],
+      [
+       "**ProxyChains**",
+       "`proxychains4` · also `proxychains`",
+       "proxychains4; `sudo apt install proxychains4`",
+       "Kali / Linux",
+       "user",
+       "TCP only. Check /etc/proxychains4.conf (not proxychains.conf on Kali) for the socks line.",
+       "Exam Triage, Troubleshooting, Nmap, Tunneling & Pivoting"
+      ],
+      [
+       "**Python 3**",
+       "`python3`",
+       "python3; `sudo apt install python3`",
+       "Kali / Linux",
+       "user",
+       "python3 -m http.server is the transfer server; the pty module gives a stable shell.",
+       "SMTP, RDP, Cross-Site Scripting, File Inclusion, Command Injection, XXE, Payloads & Web Shells, Shells & File Transfer, File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Pass the Ticket & Pass the Certificate, Linux Privilege Escalation, Tunneling & Pivoting, Credential Hunting, Password Managers"
+      ],
+      [
+       "**rlwrap**",
+       "`rlwrap`",
+       "rlwrap; `sudo apt install rlwrap`",
+       "Kali / Linux",
+       "user",
+       "Gives history and line editing to shells and clients that have none; it is not a PTY fix on its own.",
+       "Exploit Research & Payload Handling, Payloads & Web Shells"
+      ],
+      [
+       "**rpivot**",
+       "`server.py`",
+       "GitHub: klsecservices/rpivot; `clone the repository and check your fork's Python version`",
+       "Kali / Linux",
+       "user",
+       "Creates SOCKS4 on 127.0.0.1; flags vary by fork and some still need Python 2. Not installed or run for this project.",
+       "Tunneling & Pivoting"
+      ],
+      [
+       "**scp**",
+       "`scp`",
+       "openssh-client; `sudo apt install openssh-client`",
+       "Kali / Linux",
+       "user",
+       "OpenSSH 9 defaults to the SFTP protocol; -O forces the legacy SCP protocol for old servers.",
+       "Shells & File Transfer"
+      ],
+      [
+       "**scrot**",
+       "`scrot`",
+       "scrot; `sudo apt install scrot`",
+       "Kali / Linux (X11 desktop)",
+       "user with a display",
+       "Needs DISPLAY (or Xvfb in a headless session). Proof screenshots must include the target IP in the same image.",
+       "Exam Execution & Reporting"
+      ],
+      [
+       "**searchsploit**",
+       "`searchsploit`",
+       "exploitdb; `sudo apt install exploitdb`",
+       "Kali / Linux",
+       "user",
+       "Local copy of Exploit-DB; searchsploit -u updates it. Paths in old exploits are usually wrong for your target.",
+       "Exam Triage, FTP, SMTP, Common Web Applications, Exploit Research & Payload Handling, Metasploit Framework, Linux Privilege Escalation, Windows Privilege Escalation"
+      ],
+      [
+       "**socat**",
+       "`socat`",
+       "socat; `sudo apt install socat`",
+       "Kali / Linux",
+       "user; root to bind low ports",
+       "The TCP4-LISTEN,reuseaddr,fork + EXEC:pty pair is what makes a shell stable.",
+       "Payloads & Web Shells, Shells & File Transfer, Tunneling & Pivoting"
+      ],
+      [
+       "**ss**",
+       "`ss`",
+       "iproute2; `sudo apt install iproute2`",
+       "Kali / Linux",
+       "user",
+       "Flags checked against the build host; -p needs privileges to see every process.",
+       "Troubleshooting, Vulnerability Assessment, Debug Ports, Web Proxies, Linux Privilege Escalation, Tunneling & Pivoting"
+      ],
+      [
+       "**ssh-keygen**",
+       "`ssh-keygen`",
+       "openssh-client; `sudo apt install openssh-client`",
+       "Kali / Linux",
+       "user",
+       "Legacy RSA/SHA-1 keys may be refused by newer servers; -m PEM helps old clients.",
+       "SSH, Rsync, Cracking Protected Files & Archives"
+      ],
+      [
+       "**sshpass**",
+       "`sshpass`",
+       "sshpass; `sudo apt install sshpass`",
+       "Kali / Linux",
+       "user",
+       "Not installed on the audit host and not part of a minimal Debian install. For one known credential, not a wordlist loop.",
+       "SSH, Login Brute Forcing, Credential Hunting"
+      ],
+      [
+       "**sshuttle**",
+       "`sshuttle`",
+       "sshuttle; `sudo apt install sshuttle`",
+       "Kali / Linux",
+       "root on the attacker host, SSH access to the pivot",
+       "Not installed on the audit host. Carries TCP only; UDP needs another tunnel.",
+       "Tunneling & Pivoting"
+      ],
+      [
+       "**sysctl**",
+       "`sysctl`",
+       "procps; `sudo apt install procps`",
+       "Kali / Linux",
+       "user to read; root to write",
+       "Values shown are runtime-only and are not persisted to /etc/sysctl.conf.",
+       "Tunneling & Pivoting"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tool-reference-windows",
+   "title": "Windows Host Tools",
+   "rawTitle": "Windows Host Tools",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Tool",
+      "Run as",
+      "Package / install",
+      "OS",
+      "Privileges",
+      "Compatibility notes",
+      "Used on"
+     ],
+     "rows": [
+      [
+       "**AccessChk (Sysinternals)**",
+       "`accesschk.exe`",
+       "Microsoft Sysinternals; `download from learn.microsoft.com/sysinternals`",
+       "Windows",
+       "user; -a on services is more reliable as admin",
+       "Accepts the EULA only with /accepteula on first run, which silently breaks scripted checks.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**appcmd**",
+       "`appcmd.exe`",
+       "Windows IIS; `installed with the IIS role`",
+       "Windows",
+       "user (some queries need admin)",
+       "Lists application pools and configuration; the binary lives under inetsrv.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**certutil**",
+       "`certutil`",
+       "ships with Windows; `built in`",
+       "Windows",
+       "user",
+       "Built in, but -urlcache -split -f is blocked or logged by some EDR products. It also hashes files (-hashfile).",
+       "Shells & File Transfer, Windows Privilege Escalation"
+      ],
+      [
+       "**cmdkey**",
+       "`cmdkey`",
+       "ships with Windows; `built in`",
+       "Windows",
+       "user",
+       "Stores credentials in the user profile; /list shows them, /delete:target removes them.",
+       "Exam Triage, Windows Privilege Escalation, Credential Hunting"
+      ],
+      [
+       "**EoPLoadDriver**",
+       "`EoPLoadDriver.exe`",
+       "GitHub: TarlogicSecurity/EoPLoadDriver; `download the release binary onto the target`",
+       "Windows",
+       "SeLoadDriverPrivilege",
+       "The driver must be signed and not blocked by HVCI; a bad driver can crash the host.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**Get-Acl**",
+       "`Get-Acl`",
+       "PowerShell cmdlet (Microsoft.PowerShell.Security); `built in`",
+       "Windows (PowerShell)",
+       "user",
+       "Takes a registry or filesystem provider path: HKLM:\\SOFTWARE\\Vendor. A cmd.exe-style HKLM:SOFTWARE path is invalid.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**Get-FileHash**",
+       "`Get-FileHash`",
+       "PowerShell cmdlet (Microsoft.PowerShell.Utility); `built in`",
+       "Windows (PowerShell)",
+       "user",
+       "PowerShell only — it is not a cmd.exe built-in. certutil -hashfile is the cmd.exe equivalent.",
+       "Shells & File Transfer"
+      ],
+      [
+       "**GodPotato**",
+       "`GodPotato.exe`",
+       "GitHub: BeichenDream/GodPotato; `download the release binary onto the target`",
+       "Windows",
+       "SeImpersonatePrivilege",
+       "Covers newer Windows builds where PrintSpoofer fails; still needs an impersonation privilege.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**icacls**",
+       "`icacls`",
+       "ships with Windows; `built in`",
+       "Windows",
+       "owner or admin to change permissions",
+       "Grant syntax is /grant USER:(F) — the colon matters. Check with icacls <path> before and after.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**Incognito**",
+       "`incognito.exe`",
+       "GitHub: SecWiki/windows-kernel-exploits (compiled); `download the binary onto the target`",
+       "Windows",
+       "SeImpersonatePrivilege",
+       "Lists and uses existing tokens; check the resulting integrity level.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**Invoke-PrivescCheck**",
+       "`Invoke-PrivescCheck`",
+       "GitHub: itm4n/PrivescCheck; `download PrivescCheck.ps1 onto the target and dot-source it`",
+       "Windows (PowerShell)",
+       "user",
+       "Dot-source the script first (. .\\PrivescCheck.ps1) or the cmdlet is not found. -Extended is slower and much noisier.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**JuicyPotatoNG**",
+       "`JuicyPotatoNG.exe`",
+       "GitHub: antonioCoco/JuicyPotatoNG; `download the release binary onto the target`",
+       "Windows",
+       "SeImpersonatePrivilege",
+       "Targets newer builds where the original JuicyPotato was patched.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**klist**",
+       "`klist`",
+       "ships with Windows; `built in`",
+       "Windows",
+       "user",
+       "Shows the current logon session's tickets; purge with klist purge (not /purge).",
+       "Bleeding Edge Vulnerabilities, Pass the Ticket & Pass the Certificate, AD Trusts"
+      ],
+      [
+       "**mimikatz**",
+       "`mimikatz.exe`",
+       "GitHub: gentilkiwi/mimikatz; `download the release binary onto the target`",
+       "Windows",
+       "local administrator (SYSTEM for some modules)",
+       "Almost always blocked by AV/Defender; lsadump::dcsync also needs DCSync rights or a DC.",
+       "Bleeding Edge Vulnerabilities, Pass the Ticket & Pass the Certificate, AD Trusts, Windows Privilege Escalation, Passwords & Hashes, Credential Hunting"
+      ],
+      [
+       "**msiexec**",
+       "`msiexec`",
+       "ships with Windows; `built in`",
+       "Windows",
+       "user; /q installs usually need admin",
+       "/q /i http://... pulls a remote MSI; /a is the administrative (extract) mode.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**net (Windows)**",
+       "`net`",
+       "ships with Windows; `built in`",
+       "Windows",
+       "user; admin for account and group changes",
+       "net user/group/localgroup are local; net rpc ... on Kali is Samba's client, a different tool with the same name.",
+       "RDP, WinRM, File Transfer, Active Directory, BloodHound, Windows Privilege Escalation, Credential Hunting"
+      ],
+      [
+       "**netsh**",
+       "`netsh`",
+       "ships with Windows; `built in`",
+       "Windows",
+       "local administrator",
+       "interface portproxy needs the IP Helper service running; rules survive reboots.",
+       "Tunneling & Pivoting"
+      ],
+      [
+       "**PipeList**",
+       "`pipelist.exe`",
+       "Microsoft Sysinternals; `download PipeList onto the target`",
+       "Windows",
+       "user",
+       "A writable pipe is only useful if the privileged service impersonates its client.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**PowerShell**",
+       "`powershell`",
+       "ships with Windows (pwsh is PowerShell 7); `built in`",
+       "Windows",
+       "user; admin for machine-level changes",
+       "Execution policy and AMSI block many one-liners; -EncodedCommand is the usual workaround and is heavily logged.",
+       "File Transfer, Windows Privilege Escalation"
+      ],
+      [
+       "**PowerUp**",
+       "`PowerUp.ps1`",
+       "GitHub: PowerShellMafia/PowerSploit; `download PowerUp.ps1 and dot-source it`",
+       "Windows",
+       "user",
+       "PowerShell script; a modifiable result still needs an ACL check.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**PrintSpoofer**",
+       "`PrintSpoofer.exe`",
+       "GitHub: itm4n/PrintSpoofer; `download the release binary onto the target`",
+       "Windows",
+       "SeImpersonatePrivilege",
+       "Works on Windows 10/Server 2016-2019; patched behaviour on newer builds, where GodPotato or a different vector is needed.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**reg.exe**",
+       "`reg`",
+       "ships with Windows; `built in`",
+       "Windows",
+       "user; admin for HKLM writes",
+       "Use reg query/save/export; PowerShell's HKLM:\\ paths are a different syntax and do not mix with reg.exe arguments.",
+       "Exam Triage, RDP, Windows Privilege Escalation"
+      ],
+      [
+       "**Rubeus**",
+       "`Rubeus.exe`",
+       "GitHub: GhostPack/Rubeus (prebuilt release); `download the release binary onto the target`",
+       "Windows",
+       "domain user; local admin for some actions",
+       "Defender flags the default build; rename or rebuild. Kerberos actions need a synced clock.",
+       "Bleeding Edge Vulnerabilities, Pass the Ticket & Pass the Certificate, Windows Privilege Escalation"
+      ],
+      [
+       "**sc.exe**",
+       "`sc`",
+       "ships with Windows; `built in`",
+       "Windows",
+       "local administrator for create/config/start",
+       "Quote the binPath value: sc create svc binPath= \"cmd /c ...\" needs the space after the equals sign.",
+       "RDP, Windows Privilege Escalation"
+      ],
+      [
+       "**schtasks**",
+       "`schtasks`",
+       "ships with Windows; `built in`",
+       "Windows",
+       "local administrator for /ru SYSTEM",
+       "/ru SYSTEM requires an elevated shell; /tr quoting is the usual failure point.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**Seatbelt**",
+       "`Seatbelt.exe`",
+       "GitHub: GhostPack/Seatbelt; `download the release binary onto the target`",
+       "Windows",
+       "user",
+       "Needs .NET Framework; start with -group=system for host context.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**SharpHound**",
+       "`SharpHound.exe`",
+       "bundled with BloodHound (Collectors directory); `copy from the BloodHound installation or the SharpHound release page`",
+       "Windows",
+       "domain user on the target",
+       "The .exe needs .NET; SharpHound.ps1 runs where execution policy allows. Output is a zip for the BloodHound UI.",
+       "BloodHound, Windows Privilege Escalation"
+      ],
+      [
+       "**SharpUp**",
+       "`SharpUp.exe`",
+       "GitHub: GhostPack/SharpUp; `download the release binary onto the target`",
+       "Windows",
+       "user",
+       "C# audit that works when PowerShell is restricted; needs .NET Framework.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**UACME (Akagi)**",
+       "`Akagi64.exe`",
+       "GitHub: hfiref0x/UACME; `download the release binary onto the target`",
+       "Windows",
+       "Administrators (Medium token)",
+       "UACME IDs are build-specific; a failed ID can leave registry keys behind.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**Watson**",
+       "`Watson.exe`",
+       "GitHub: rasta-mouse/Watson; `download the release binary onto the target`",
+       "Windows",
+       "user",
+       "Needs .NET Framework 4.0+; a missing patch is a lead, not proof.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**WES-NG**",
+       "`wes.py`",
+       "PyPI: wesng; `pipx install wesng`",
+       "Kali",
+       "user",
+       "Feed it an unedited systeminfo.txt; false positives are common on custom images.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**winPEAS**",
+       "`winPEASx64.exe`",
+       "GitHub: peass-ng/PEASS-ng releases; `download the release binary onto the target`",
+       "Windows",
+       "user",
+       "Very noisy and often flagged by AV; read the colour-coded output, do not paste it into a report.",
+       "Windows Privilege Escalation"
+      ],
+      [
+       "**WMIC**",
+       "`wmic`",
+       "ships with Windows (deprecated); `built in; removed from Windows 11 24H2+`",
+       "Windows",
+       "user; admin for process create",
+       "Deprecated and absent on recent builds; PowerShell CIM cmdlets replace it.",
+       "Exam Triage, Windows Privilege Escalation"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tool-reference-naming",
+   "title": "Names that trip people up",
+   "rawTitle": "Names that trip people up",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "**Impacket**: Kali and Debian install `impacket-secretsdump`, `impacket-psexec` and friends; a source checkout or upstream `pip install impacket` gives `secretsdump.py`, `psexec.py`. Same arguments — if one name is `command not found`, use the other.",
+      "**NetExec vs CrackMapExec**: `nxc` is the maintained tool; `crackmapexec` is deprecated but still installs and accepts the same arguments. This site uses `nxc` unless a page says otherwise.",
+      "**certipy vs certipy-ad**: the PyPI package is `certipy-ad`, the executable is `certipy`. Flags changed between v4 and v5.",
+      "**Not packaged by default**: `testssl.sh`, `hakrawler`, `katana`, `sshpass`, `lftp`, `ipmitool`, `certipy` and `bloodyAD` are missing from a stock build; every step that needs one says so in its Prerequisites line.",
+      "**PowerShell vs cmd.exe**: `Get-Acl`, `Get-FileHash` and `Invoke-WebRequest` are PowerShell cmdlets, not cmd.exe built-ins; `certutil`, `reg`, `sc` and `icacls` are native binaries.",
+      "**`net` is two tools**: `net user` on Windows is a built-in; `net rpc` on Kali is Samba's client. They are not interchangeable."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tool-reference-assumed",
+   "title": "Assumed present",
+   "rawTitle": "Assumed present",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Shell built-ins and base utilities are not tracked row by row: `cd`, `ls`, `cat`, `echo`, `grep`, `awk`, `sed`, `cut`, `sort`, `uniq`, `head`, `wc`, `find`, `chmod`, `mkdir`, `cp`, `mv`, `rm`, `tar`, `base64`, `md5sum`, `sha256sum`, `id`, `whoami`, `uname`, `ps`, `ip`, `ss`, `netstat`, `systemctl`, `crontab`, `getcap`, `mount`, `file`, `ping`, `getent`, `hostname` and `stty`; the Windows equivalents `dir`, `type`, `copy`, `findstr`, `tasklist`, `systeminfo`, `ipconfig` and `hostname`; the PowerShell formatting cmdlets `Select-Object` and `Format-List`; `rpcclient` subcommands such as `enumdomgroups`; SQL statements (`SELECT`, `SHOW`, `enable_xp_cmdshell`) sent to a database; Cypher statements (`MATCH`, `RETURN`) sent to BloodHound; and msfconsole commands (`use`, `set`, `run`). If one of those misbehaves, the problem is the target's configuration or you are in the wrong prompt, not a missing package."
+    }
+   ]
+  }
+ ],
+ "stepCount": 0,
+ "commandCount": 0,
+ "generated": true
+}

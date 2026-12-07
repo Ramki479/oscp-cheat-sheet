@@ -1,0 +1,407 @@
+{
+ "slug": "vnc-x11",
+ "title": "VNC & X11 — Complete Command Reference",
+ "navTitle": "",
+ "icon": "🖼️",
+ "sector": "network",
+ "group": "network",
+ "groupLabel": "Network Services",
+ "kind": "service",
+ "order": 180,
+ "reviewed": "2026-12-05",
+ "tags": [
+  "vnc",
+  "x11"
+ ],
+ "description": "VNC and X11 are the graphical remote-access services: VNC on 5900+ and X11 on 6000+. VNC sometimes has no password and sometimes accepts an eight-character one you can crack; X11 with `xhost +` needs no authentication at all and lets you query and screenshot the desktop. Both are quick wins when a scan shows them, and both are easy to miss because they live on high ports.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "vnc-x11-detect-vnc-and-x11",
+   "title": "Detect VNC and X11",
+   "rawTitle": "Detect VNC and X11",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "vnc-x11-01",
+     "n": "01",
+     "title": "Scan the display ports",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap -sV -p5900-5903,6000-6003 <TARGET_IP>\nnmap -p5900 --script vnc-info <TARGET_IP>\nnmap -p6000 --script x11-access <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`5900/tcp open` with `RFB`, `6000/tcp open` with `X11`, and the security types reported by `vnc-info`.",
+      "decision": "VNC answers → Step 02. X11 answers → Step 06. Both → do VNC first, it is usually quicker to prove.",
+      "next": "Step 02 or Step 06.",
+      "mistake": "scanning only 5900/6000. Each extra display adds one to both ranges (5901/6001 for `:1`), so scan a small block.",
+      "evidence": "the open ports, service names, and protocol versions."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "x11",
+     "tags": [
+      "x11"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "vnc-x11-anonymous-access",
+   "title": "Anonymous access",
+   "rawTitle": "Anonymous access",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "vnc-x11-02",
+     "n": "02",
+     "title": "Read the VNC security type",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -p5900 --script vnc-info <TARGET_IP>\nnc -nv <TARGET_IP> 5900"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`RFB 003.008`, then the security types; `None (1)` means no authentication.",
+      "decision": "`None` → Step 03. `VNC Authentication (2)` → Step 04. `Tight`/`RealVNC` with a banner → Step 05.",
+      "next": "Step 03, Step 04, or Step 05.",
+      "mistake": "treating the `RFB` banner as proof of access. The banner only proves the port is VNC; the security type decides whether you can get in.",
+      "evidence": "the banner and the security-type list."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "vnc",
+     "tags": [
+      "vnc"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "vnc-x11-03",
+     "n": "03",
+     "title": "Connect without a password",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "vncviewer <TARGET_IP>:5900\nvncviewer <TARGET_IP>:0"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a desktop with no password prompt.",
+      "decision": "desktop appears → Step 07. Prompt appears → go to Step 04. Connection closes immediately → the server rejected your client version; try `-encodings` or another viewer.",
+      "next": "Step 07.",
+      "mistake": "confusing `:5900` with display `:0`. `vncviewer <IP>:5900` and `vncviewer <IP>:0` reach the same display; `:5901` is the next one.",
+      "evidence": "a screenshot of the desktop and the host identity."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "vnc",
+     "tags": [
+      "vnc"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "vnc-x11-enumerate",
+   "title": "Enumerate",
+   "rawTitle": "Enumerate",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "vnc-x11-04",
+     "n": "04",
+     "title": "Brute-force the VNC password",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "hydra -P <WORDLIST> <TARGET_IP> vnc\nhydra -P <WORDLIST> -s 5900 <TARGET_IP> vnc\nhydra -P <WORDLIST> -s 5901 <TARGET_IP> vnc\nvncviewer <TARGET_IP>:5900"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "prereqs": "VNC authentication is enabled and the target is not protected by a lockout you have not read. VNC passwords are truncated to eight characters, so a long wordlist is wasted effort.",
+      "lookFor": "a `[5900][vnc] host:... password:...` line from hydra.",
+      "decision": "a password is found → connect with Step 03. No hit → the password is not in the list; try a targeted list from the organisation.",
+      "next": "Step 03.",
+      "mistake": "using a password longer than eight characters in the list. VNC compares only the first eight, so `Password123` and `Password456` are the same guess.",
+      "evidence": "the hydra output and the successful connection."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "vnc",
+     "tags": [
+      "vnc"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "vnc-x11-05",
+     "n": "05",
+     "title": "Check the RealVNC bypass",
+     "priority": "Advanced",
+     "priorityRaw": "Advanced",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -p5900 --script realvnc-auth-bypass <TARGET_IP>\nvncviewer <TARGET_IP>:5900"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`VULNERABLE` from the script and a desktop without a password.",
+      "decision": "vulnerable and the viewer connects → Step 07. Not vulnerable → return to Step 04 or move on.",
+      "next": "Step 07.",
+      "mistake": "firing this at every VNC server. The bypass is specific to old RealVNC builds; confirm the product and version first.",
+      "evidence": "the script result and the desktop screenshot."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "vnc",
+     "tags": [
+      "vnc"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "vnc-x11-06",
+     "n": "06",
+     "title": "Query X11 without authentication",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -p6000 --script x11-access <TARGET_IP>\nxdpyinfo -display <TARGET_IP>:0\nxwininfo -root -display <TARGET_IP>:0"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`X server allows access` from nmap and a long `xdpyinfo` capability dump.",
+      "decision": "`xdpyinfo` returns → Step 07. `unable to open display` → X11 requires a cookie; the port is open but access is denied.",
+      "next": "Step 07.",
+      "mistake": "using display `:6000`. The TCP port is 6000 but the display name is `:0`; `xdpyinfo -display <IP>:6000` is wrong.",
+      "evidence": "the nmap access result and the `xdpyinfo` output."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "x11",
+     "tags": [
+      "x11"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "vnc-x11-07",
+     "n": "07",
+     "title": "Capture the screen and enumerate",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "xwd -root -display <TARGET_IP>:0 -out screen.xwd\nxwininfo -root -display <TARGET_IP>:0"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a non-empty `screen.xwd`, a desktop with a logged-in user, open terminals, or a password manager.",
+      "decision": "the screenshot shows a session → capture it as proof and look for credentials on screen. If VNC gave a shell-capable desktop, enumerate locally.",
+      "next": "local enumeration from the desktop.",
+      "mistake": "treating the screenshot as a shell. It is proof of access; to act, use the VNC session or the X11 keyboard path if the tooling supports it.",
+      "evidence": "the screenshot file, the `xwininfo` tree, and what it proves."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "x11",
+     "tags": [
+      "x11"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "vnc-x11-decision-tree",
+   "title": "Decision tree",
+   "rawTitle": "Decision tree",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Finding",
+      "Do this",
+      "Do not"
+     ],
+     "rows": [
+      [
+       "5900 open",
+       "Read the security type (Step 02)",
+       "Assume a password"
+      ],
+      [
+       "Security type `None`",
+       "Connect (Step 03)",
+       "Brute-force an open server"
+      ],
+      [
+       "VNC auth enabled",
+       "Crack with hydra (Step 04)",
+       "Use >8-character guesses"
+      ],
+      [
+       "Old RealVNC",
+       "Check the bypass (Step 05)",
+       "Try it on every version"
+      ],
+      [
+       "6000 open",
+       "Test X11 access (Step 06)",
+       "Use `:6000` as the display"
+      ],
+      [
+       "X11 allows access",
+       "Screenshot and enumerate (Step 07)",
+       "Stop at `xdpyinfo`"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "vnc-x11-troubleshooting",
+   "title": "Troubleshooting",
+   "rawTitle": "Troubleshooting",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Symptom",
+      "Cause",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "`No password configured`",
+       "VNC server has no auth",
+       "Connect and capture proof"
+      ],
+      [
+       "Viewer disconnects",
+       "Protocol or encoding mismatch",
+       "Try another viewer or `-encodings`"
+      ],
+      [
+       "Hydra finds nothing",
+       "Long password or lockout",
+       "Use an 8-character list"
+      ],
+      [
+       "`unable to open display`",
+       "X11 cookie required",
+       "Try another display or move on"
+      ],
+      [
+       "`xwd` empty file",
+       "Wrong display or access denied",
+       "Confirm with `xdpyinfo` first"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "vnc-x11-evidence",
+   "title": "Evidence",
+   "rawTitle": "Evidence",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "The open ports and the VNC/X11 banners.",
+      "The VNC security type and how access was obtained.",
+      "A desktop screenshot showing host identity.",
+      "For X11: `xdpyinfo`/`xwininfo` output and the captured screen.",
+      "Any credential visible on screen (redacted in a shared report)."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "vnc-x11-references",
+   "title": "References",
+   "rawTitle": "References",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "`man vncviewer`, `man xdpyinfo`, `man xwd`.",
+      "RFC 6143, the RFB protocol:"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "vnc-x11-verification-note",
+   "title": "Verification note",
+   "rawTitle": "Verification note",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "VNC and X11 material is original to this page, with commands checked against the locally installed `vncviewer`, `xdpyinfo`, `xwininfo`, `xwd` and `hydra` help output. No display server was contacted, so every step is **Documented**. `ImageMagick` is not installed here; convert `screen.xwd` on a host that has it. RealVNC bypass and X11 access are version and configuration dependent."
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 7,
+ "commandCount": 7
+}

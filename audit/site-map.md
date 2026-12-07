@@ -1,6 +1,6 @@
 # Site map
 
-Generated 2026-12-07T05:57:15.672Z from content/sectors.json and the page sidecars.
+Generated 2026-12-07T06:28:02.849Z from content/sectors.json and the page sidecars.
 
 **9 sectors · 60 pages · 715 steps · 828 commands**
 

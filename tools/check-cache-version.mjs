@@ -22,9 +22,10 @@ import { execFileSync } from "node:child_process";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 
-// Everything precached by sw.js: the dataset plus the shell the browser keeps offline.
+// Everything the browser keeps offline: the boot index, every lazily fetched
+// page file, the registries and the shell.
 const TRACKED = [
-  "data/commands.json",
+  "data/index.json",
   "data/variables.json",
   "data/tools.json",
   "data/meta.json",
@@ -40,6 +41,13 @@ const TRACKED = [
   "manifest.webmanifest",
   "icons/icon.svg"
 ];
+
+const PAGES = path.join(ROOT, "data", "pages");
+if (fs.existsSync(PAGES)) {
+  for (const file of fs.readdirSync(PAGES).sort()) {
+    if (file.endsWith(".json")) TRACKED.push(`data/pages/${file}`);
+  }
+}
 
 const WORKTREE = "<worktree>";
 const base = process.argv[2] || "HEAD";

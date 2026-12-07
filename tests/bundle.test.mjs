@@ -16,7 +16,7 @@ const REQUIRED = [
   "assets/app.js",
   "assets/engine.js",
   "icons/icon.svg",
-  "data/commands.json",
+  "data/index.json",
   "data/variables.json",
   "data/meta.json",
   "data/tools.json"
@@ -36,6 +36,14 @@ test("bundle step produces the publish directory hosts expect", () => {
 test("bundle step keeps sources out of the public directory", () => {
   const leaked = NOT_SERVED.filter(dir => fs.existsSync(path.join(BUILD, dir)));
   assert.deepEqual(leaked, [], "build/ must not ship sources, tests or raw content");
+});
+
+test("bundle step ships the split dataset, not the internal aggregate", () => {
+  assert.ok(fs.existsSync(path.join(BUILD, "data", "index.json")), "missing data/index.json");
+  assert.ok(fs.existsSync(path.join(BUILD, "data", "pages", "smb.json")), "missing a page body");
+  assert.equal(fs.existsSync(path.join(BUILD, "data", "commands.json")), false, "commands.json is internal only");
+  const pageFiles = fs.readdirSync(path.join(BUILD, "data", "pages")).filter(f => f.endsWith(".json"));
+  assert.ok(pageFiles.length >= 60, `expected every page body, got ${pageFiles.length}`);
 });
 
 test("bundled shell points at files the bundle actually contains", () => {

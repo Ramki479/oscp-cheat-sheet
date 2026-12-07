@@ -1,0 +1,316 @@
+{
+ "id": "4011e51238b58192a726f4738738085a",
+ "slug": "exam-checklist",
+ "title": "OSCP Exam Checklist & Evidence Collection",
+ "navTitle": "",
+ "icon": "✅",
+ "sector": "start",
+ "group": "start",
+ "groupLabel": "Start & Method",
+ "kind": "workflow",
+ "order": 40,
+ "reviewed": "2026-12-05",
+ "tags": [
+  "exam"
+ ],
+ "description": "a tick-list for the 24 hours before the exam, the first 30 minutes, every machine, every proof, and the submission window. If a box is unticked, do not move on.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "exam-checklist-t-7-days",
+   "title": "T-7 days",
+   "rawTitle": "T-7 days",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "☐ Re-read the current official exam guide; note its date.",
+      "☐ Confirm tool restrictions (SQLmap, mass scanners, AI chatbots) and Metasploit limits.",
+      "☐ Check Kali is updated: `sudo apt update && sudo apt full-upgrade`.",
+      "☐ Confirm your wordlists exist: `ls /usr/share/seclists/Discovery/Web-Content/`.",
+      "☐ Test the report template: one dummy machine, one PDF export, one <code>.7z.",
+      "☐ Practise the proof screenshot: `cat` + `ip addr` in the same terminal, one image.",
+      "☐ Confirm your note-taking page structure (Machine Notes template)."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-checklist-t-24-hours",
+   "title": "T-24 hours",
+   "rawTitle": "T-24 hours",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "☐ Sleep. A 23h45m exam is an endurance event.",
+      "☐ Prepare food, water, coffee, and a second internet connection if possible.",
+      "☐ Charge laptop, test webcam/microphone for proctoring.",
+      "☐ Clean the desktop; close anything you do not want a proctor to see.",
+      "☐ Create `~/exam/{recon,loot,notes,report}`.",
+      "☐ Confirm the VPN client works with a practice <code>.ovpn if you have one."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-checklist-first-30-minutes",
+   "title": "First 30 minutes",
+   "rawTitle": "First 30 minutes",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "☐ Start the proctoring session and authenticate.",
+      "☐ Download and extract the exam connection pack.",
+      "☐ Connect: `sudo openvpn <VPN_FILE>.ovpn`; confirm `tun0` with `ip a`.",
+      "☐ Note the **exact** start time; compute the hard stop (23:45 later).",
+      "☐ Open the control panel; read **every** machine's specific objectives.",
+      "☐ Create one notes page per machine from the template.",
+      "☐ Confirm target IPs and put them in the notes.",
+      "☐ Do **not** start scanning before the notes exist."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-checklist-per-machine",
+   "title": "Per machine",
+   "rawTitle": "Per machine",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "☐ Record name, IP, OS, points, objectives.",
+      "☐ Full TCP scan (`-p-`) with `-oA` into `<OUTPUT_DIR>`.",
+      "☐ Version + default scripts on open ports.",
+      "☐ UDP top-50 if the host looks sparse.",
+      "☐ Service-specific enumeration from the matching handbook page.",
+      "☐ Credentials table: username, secret, source path, where validated.",
+      "☐ After **every** new credential, re-enumerate SMB shares, WinRM, RDP, SSH and web logins.",
+      "☐ Local enumeration immediately after the first shell.",
+      "☐ Privesc attempt documented with the command that proved it.",
+      "☐ Revert log updated if you revert.",
+      "☐ Dead ends recorded (they explain your time)."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-checklist-per-proof",
+   "title": "Per proof",
+   "rawTitle": "Per proof",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "☐ `local.txt` read with `cat`/`type` **from its original path**.",
+      "☐ `proof.txt` read the same way, as root/Administrator/SYSTEM.",
+      "☐ Screenshot shows **file contents + IP address** (`ip addr`/`ipconfig`).",
+      "☐ Shell is **interactive** — not a web shell, not a one-liner from a tool.",
+      "☐ Contents pasted into the **control panel** before the exam ends.",
+      "☐ Screenshot filename recorded in the notes next to the command.",
+      "☐ Screenshot inserted into the report beside the step that produced it."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-checklist-evidence-conventions",
+   "title": "Evidence conventions",
+   "rawTitle": "Evidence conventions",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Item",
+      "Convention"
+     ],
+     "rows": [
+      [
+       "Directory",
+       "`~/exam/loot/<TARGET_IP>/`"
+      ],
+      [
+       "Scan output",
+       "`<TARGET_IP>--<step>.nmap/.xml`"
+      ],
+      [
+       "Screenshots",
+       "`<TARGET_IP>--<what>.png`"
+      ],
+      [
+       "Notes",
+       "one page per machine, append-only"
+      ],
+      [
+       "Credentials",
+       "username · secret · type · exact source path · where validated"
+      ]
+     ]
+    },
+    {
+     "type": "quote",
+     "text": "The report must let a competent reader repeat your attack. If a command is not in the notes, it will not be in the report."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-checklist-time-checkpoints",
+   "title": "Time checkpoints",
+   "rawTitle": "Time checkpoints",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Elapsed",
+      "You should be here"
+     ],
+     "rows": [
+      [
+       "0:15",
+       "VPN up, objectives read, notes created"
+      ],
+      [
+       "4:00",
+       "First standalone owned, proof captured"
+      ],
+      [
+       "8:00",
+       "Second standalone owned, or a clear blocker documented"
+      ],
+      [
+       "12:00",
+       "Third standalone owned, or re-prioritised"
+      ],
+      [
+       "17:00",
+       "AD set: all three machines owned"
+      ],
+      [
+       "20:00",
+       "Report writing started"
+      ],
+      [
+       "22:00",
+       "Report drafted; proofs re-checked"
+      ],
+      [
+       "23:00",
+       "Submission package built and tested"
+      ],
+      [
+       "23:45",
+       "**Exam ends** — no more submissions to the control panel"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-checklist-last-60-minutes-of-the-exam",
+   "title": "Last 60 minutes of the exam",
+   "rawTitle": "Last 60 minutes of the exam",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "☐ Every `local.txt` and `proof.txt` submitted in the control panel.",
+      "☐ Every proof has a screenshot with the IP visible.",
+      "☐ Report has one section per machine, in the order you want them graded.",
+      "☐ Commands and outputs are present for each attack step.",
+      "☐ Modified exploits include the diff explanation; unmodified ones include only the URL.",
+      "☐ Report exported to PDF and archived to <code>.7z without a password.",
+      "☐ File name matches `OSCP-OS-XXXXX-Exam-Report.7z`."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-checklist-submission-within-24-hours",
+   "title": "Submission (within 24 hours)",
+   "rawTitle": "Submission (within 24 hours)",
+   "blocks": [
+    {
+     "type": "code",
+     "lang": "bash",
+     "code": "7z a OSCP-OS-XXXXX-Exam-Report.7z OSCP-OS-XXXXX-Exam-Report.pdf\nls -lh OSCP-OS-XXXXX-Exam-Report.7z\nmd5sum OSCP-OS-XXXXX-Exam-Report.7z"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "☐ Upload to [https://upload.offsec.com](https://upload.offsec.com) (under 200 MB).",
+      "☐ Compare the MD5 shown by the site with your local `md5sum`.",
+      "☐ Click **Submit File**.",
+      "☐ Wait for the confirmation email (check spam).",
+      "☐ Keep a local copy of the archive."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-checklist-if-something-goes-wrong",
+   "title": "If something goes wrong",
+   "rawTitle": "If something goes wrong",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Problem",
+      "Action"
+     ],
+     "rows": [
+      [
+       "VPN will not connect",
+       "Reconnect; if it persists, report in the proctoring chat immediately"
+      ],
+      [
+       "Machine unresponsive",
+       "Revert once, wait, then report it"
+      ],
+      [
+       "Proctoring tool drops",
+       "Reconnect it first; contact support via live chat if it fails"
+      ],
+      [
+       "You lose a shell",
+       "Revert only if needed; otherwise re-exploit from your notes"
+      ],
+      [
+       "Report will not upload",
+       "Try a different browser or the Kali VM; verify size and MD5"
+      ],
+      [
+       "Missing screenshot discovered late",
+       "It cannot be added after submission — document what you have"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "exam-checklist-verification-note",
+   "title": "Verification note",
+   "rawTitle": "Verification note",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Rule-derived items (proof format, submission naming, upload window) come from the official OSCP+ Exam Guide, checked 22 October 2026. Time checkpoints and conventions are planning advice, not OffSec requirements."
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 0,
+ "commandCount": 0
+}

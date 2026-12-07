@@ -1,0 +1,414 @@
+{
+ "slug": "web-proxies",
+ "title": "Web Proxies — Burp Suite & ZAP",
+ "navTitle": "",
+ "icon": "🕸️",
+ "sector": "web",
+ "group": "web",
+ "groupLabel": "Web Attacks",
+ "kind": "web",
+ "order": 120,
+ "reviewed": "2026-12-05",
+ "tags": [
+  "proxy"
+ ],
+ "description": "a proxy is where a request stops being a page and becomes something you can edit. Scope the target, trust the proxy CA so HTTPS is readable, intercept one request, then replay and mutate it. The same listener also routes `curl`, `ffuf` and `sqlmap`, so browser work and CLI work share one history that becomes your evidence.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "web-proxies-detect-and-scope-the-target",
+   "title": "Detect and scope the target",
+   "rawTitle": "Detect and scope the target",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "web-proxies-01",
+     "n": "01",
+     "title": "Start the listener and prove the route",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ss -tulnp | grep -E \"8080|8081\"\ncurl -x http://127.0.0.1:8080 -sS -I \"http://<TARGET_IP>/\"\ncurl -x http://127.0.0.1:8080 -k -sS -I \"https://<TARGET_IP>/\""
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "the proxy port listening, and the target's headers arriving through it. Burp defaults to `8080`, ZAP to `8080` or `8090`.",
+      "decision": "traffic flows → Step 02. `connection refused` → the proxy is not running or the port is wrong; fix that before touching the browser.",
+      "next": "Step 02.",
+      "mistake": "setting the browser proxy but not the scope. Out-of-scope traffic fills the history and can leave the ruleset during an exam.",
+      "evidence": "the listening port, the proxied request, and the scope entry for `<TARGET_IP>`."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "proxy",
+     "tags": [
+      "proxy"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "web-proxies-02",
+     "n": "02",
+     "title": "Trust the proxy CA for HTTPS",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "curl -sS http://127.0.0.1:8080/cert -o burp_cacert.der\nopenssl x509 -inform DER -in burp_cacert.der -out burp_cacert.pem\nsudo cp burp_cacert.pem /usr/local/share/ca-certificates/burp.crt\nsudo update-ca-certificates\ncurl --cacert burp_cacert.pem -x http://127.0.0.1:8080 -sS -I \"https://<TARGET_IP>/\""
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "no TLS warning, and a decrypted request in the proxy history. For ZAP, export the root certificate from the options and import it the same way.",
+      "decision": "HTTPS decrypts → Step 03. Certificate errors persist → the browser is using its own store; import the CA into the browser profile as well.",
+      "next": "Step 03.",
+      "mistake": "installing the CA only system-wide. Firefox and Burp's embedded browser each have their own trust store.",
+      "evidence": "the CA fingerprint, the trust-store install, and one decrypted HTTPS request."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "proxy",
+     "tags": [
+      "proxy"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "web-proxies-intercept-and-modify",
+   "title": "Intercept and modify",
+   "rawTitle": "Intercept and modify",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "web-proxies-03",
+     "n": "03",
+     "title": "Intercept one request and change it",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "# the same edit, without a GUI, is a plain curl request\ncurl -sS -x http://127.0.0.1:8080 -X POST \"http://<TARGET_IP>/api/profile\" \\\n  --data \"role=user\" -o baseline.html\ncurl -sS -x http://127.0.0.1:8080 -X POST \"http://<TARGET_IP>/api/profile\" \\\n  --data \"role=admin\" -o modified.html\ndiff <(grep -oE '\"(role|admin|user)\"' baseline.html) <(grep -oE '\"(role|admin|user)\"' modified.html)"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "prereqs": "the proxy is scoped and the CA is trusted. Intercept pauses the browser; turn it off when you are done.",
+      "lookFor": "the request paused in the proxy, the edited parameter forwarded, and a different response body or status.",
+      "decision": "the server accepts the edit → pursue the parameter (IDOR, mass assignment, access control). Rejected → note the validation and try a different field.",
+      "next": "Step 04.",
+      "mistake": "editing a value the server ignores. Confirm the response actually changes; a 200 with identical HTML proves nothing.",
+      "evidence": "the original request, the modified request, and the differing response."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "proxy",
+     "tags": [
+      "proxy"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "web-proxies-04",
+     "n": "04",
+     "title": "Replay and compare",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "curl -sS -x http://127.0.0.1:8080 \"http://<TARGET_IP>/item?id=1\" -o id1.html\ncurl -sS -x http://127.0.0.1:8080 \"http://<TARGET_IP>/item?id=2\" -o id2.html\ndiff -u id1.html id2.html | head -40\ncurl -sS -x http://127.0.0.1:8080 -b \"session=<COOKIE_VALUE>\" \"http://<TARGET_IP>/admin\" -o admin.html -w \"%{http_code}\\n\""
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a small, meaningful difference between two identifiers, or a privileged page returning content with a borrowed cookie.",
+      "decision": "one field controls access → the matching page (IDOR, XSS, SQL Injection) for the full exploit. Nothing changes → the parameter is not used.",
+      "next": "the page for the finding, with the proxy history as evidence.",
+      "mistake": "comparing full pages with timestamps and CSRF tokens. Strip those before diffing or the noise hides the change.",
+      "evidence": "both requests, the diff, and the status/body that differs."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "proxy",
+     "tags": [
+      "proxy"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "web-proxies-automate-and-route-tools",
+   "title": "Automate and route tools",
+   "rawTitle": "Automate and route tools",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "web-proxies-05",
+     "n": "05",
+     "title": "Sweep a parameter with Intruder or a loop",
+     "priority": "Advanced",
+     "priorityRaw": "Advanced",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "for id in $(seq 1 50); do\n  code=$(curl -sS -o \"body_$id.html\" -w \"%{http_code}\" \"http://<TARGET_IP>/item?id=$id\")\n  size=$(wc -c < \"body_$id.html\")\n  printf '%s %s %s\\n' \"$id\" \"$code\" \"$size\"\ndone\nffuf -x http://127.0.0.1:8080 -u \"http://<TARGET_IP>/item?id=FUZZ\" -w ids.txt -mc all -fs 0"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a status or body size that stands out from the rest. In Burp Intruder, Sniper on one parameter with a numbers payload does the same.",
+      "decision": "an outlier returns other users' data → IDOR. A different error appears → injection; switch to the matching page.",
+      "next": "the matching exploit page, or Step 06 to route the exploit through the proxy.",
+      "mistake": "using Intruder's default 10 threads against a fragile app. Lower it and set a delay; a crashed service ends the test.",
+      "evidence": "the payload list, the response table, and the outlier body."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "proxy",
+     "tags": [
+      "proxy"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "web-proxies-06",
+     "n": "06",
+     "title": "Route CLI tools through the proxy",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "export http_proxy=\"http://127.0.0.1:8080\" https_proxy=\"http://127.0.0.1:8080\"\ncurl -sS -x http://127.0.0.1:8080 \"http://<TARGET_IP>/\"\nsqlmap -u \"http://<TARGET_IP>/item?id=1\" --proxy=\"http://127.0.0.1:8080\" --batch\nffuf -x http://127.0.0.1:8080 -u \"http://<TARGET_IP>/FUZZ\" -w /usr/share/seclists/Discovery/Web-Content/common.txt -mc 200"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "the tool's requests appearing in the proxy history next to the browser's, so the whole engagement sits in one place.",
+      "decision": "the tool honours the proxy → keep it on for the rest of the web work. A tool ignores env vars → pass its explicit proxy flag.",
+      "next": "Step 07.",
+      "mistake": "exporting `http_proxy` for an HTTPS target without also exporting `https_proxy`, or expecting a tool that speaks raw sockets to use it.",
+      "evidence": "the proxy history showing the tool's traffic, and the command with its proxy flag."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "proxy",
+     "tags": [
+      "proxy"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "web-proxies-07",
+     "n": "07",
+     "title": "Save the evidence and clean up",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "# CLI-side evidence is the request/response pair itself\ncurl -sS -i -x http://127.0.0.1:8080 \"http://<TARGET_IP>/item?id=1\" > evidence-request.txt\nunset http_proxy https_proxy\nss -tulnp | grep 8080"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a saved request/response with the finding, the proxy project exported, and the proxy switched off afterwards.",
+      "decision": "evidence captured → write the finding with the request, the response, and the impact. Still testing → re-enable the scope entry and continue.",
+      "next": "reporting, or the next target.",
+      "mistake": "leaving intercept on and wondering why the browser hangs, or leaving the proxy configured while scanning unrelated hosts.",
+      "evidence": "the saved request/response, the exported project, and confirmation the proxy is off."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "proxy",
+     "tags": [
+      "proxy"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "web-proxies-decision-tree",
+   "title": "Decision tree",
+   "rawTitle": "Decision tree",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Finding",
+      "Do this",
+      "Do not"
+     ],
+     "rows": [
+      [
+       "Traffic not in history",
+       "Proxy or port mismatch",
+       "Reinstall the CA first"
+      ],
+      [
+       "HTTPS shows a warning",
+       "CA not trusted in that browser",
+       "Ignore the warning"
+      ],
+      [
+       "Edited request changes response",
+       "Pursue the parameter (Step 03)",
+       "Stop at the observation"
+      ],
+      [
+       "Two IDs differ only in content",
+       "Replay and diff (Step 04)",
+       "Assume it is IDOR yet"
+      ],
+      [
+       "Outlier in a sweep",
+       "Match the bug class",
+       "Dump every response"
+      ],
+      [
+       "Tool ignores the proxy",
+       "Use its explicit flag",
+       "Assume it is unproxyable"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "web-proxies-troubleshooting",
+   "title": "Troubleshooting",
+   "rawTitle": "Troubleshooting",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Symptom",
+      "Cause",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "`connection refused`",
+       "Proxy not running",
+       "Start Burp/ZAP, check the port"
+      ],
+      [
+       "Browser hangs",
+       "Intercept is on",
+       "Forward or turn intercept off"
+      ],
+      [
+       "TLS error on every site",
+       "CA missing",
+       "Import the proxy CA into the browser"
+      ],
+      [
+       "Empty history",
+       "Scope excludes the host",
+       "Add `<TARGET_IP>` to scope"
+      ],
+      [
+       "Intruder hits a wall",
+       "Rate limiting or lockout",
+       "Lower threads, add delay"
+      ],
+      [
+       "`sqlmap` bypasses the proxy",
+       "Env only, no flag",
+       "Add `--proxy=`"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "web-proxies-evidence",
+   "title": "Evidence",
+   "rawTitle": "Evidence",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "The proxy port, scope entry, and trusted CA.",
+      "The original and modified request/response pair.",
+      "The replay diff or Intruder/ffuf result table.",
+      "The tool command with its proxy flag and the matching history entry.",
+      "The exported project or saved request/response file."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "web-proxies-references",
+   "title": "References",
+   "rawTitle": "References",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "`curl --help`, `man curl`.",
+      "Burp Suite documentation:",
+      "OWASP ZAP:",
+      "ffuf:",
+      "sqlmap:"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "web-proxies-verification-note",
+   "title": "Verification note",
+   "rawTitle": "Verification note",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Commands were adapted from the private lotus-vault field notes and checked against the locally installed `curl`, `ffuf`, `sqlmap`, `burpsuite` and `zaproxy` packages. The GUI steps name the Burp and ZAP actions; the CLI equivalents are shown so the page stays usable without a browser. No target was contacted, so every step is **Documented**. Proxy ports, CA paths and tool flags are environment dependent; Step 05 is **Advanced** and generates many requests."
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 7,
+ "commandCount": 7
+}

@@ -1,0 +1,433 @@
+{
+ "slug": "snmp",
+ "title": "SNMP — Complete Command Reference",
+ "navTitle": "",
+ "icon": "📊",
+ "sector": "network",
+ "group": "network",
+ "groupLabel": "Network Services",
+ "kind": "service",
+ "order": 70,
+ "reviewed": "2026-12-05",
+ "tags": [
+  "snmp"
+ ],
+ "description": "SNMP is a read-only inventory protocol with a weak shared secret. One valid community string can hand over hostnames, users, processes, installed software, interfaces and routes — often enough to plan the next move without touching the target. UDP 161 is also the service most often left out of a TCP-only scan.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "snmp-detect-snmp",
+   "title": "Detect SNMP",
+   "rawTitle": "Detect SNMP",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "snmp-01",
+     "n": "01",
+     "title": "Find the agent on UDP 161",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap -sU -p161 --script snmp-info <TARGET_IP>\nsudo nmap -sU -p161,162 -sV <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`161/udp open` and an SNMP version or sysDescr in the script output.",
+      "decision": "open → Step 02. `open|filtered` → send a real query in Step 02; UDP scans are unreliable through firewalls.",
+      "next": "Step 02.",
+      "mistake": "scanning UDP through a SOCKS proxy. SOCKS carries TCP only; run the scan from the pivot.",
+      "evidence": "the nmap UDP result and the responding version."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "snmp",
+     "tags": [
+      "snmp"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "snmp-anonymous-access",
+   "title": "Anonymous access",
+   "rawTitle": "Anonymous access",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "snmp-02",
+     "n": "02",
+     "title": "Guess the community string",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "onesixtyone -c /usr/share/seclists/Discovery/SNMP/snmp.txt <TARGET_IP>\nonesixtyone -c <WORDLIST> <TARGET_IP>\nbraa <COMMUNITY>@<TARGET_IP>:.1.3.6.*"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`[<TARGET_IP>]` lines naming a working community string.",
+      "decision": "a string answers → Step 03. No answer → the agent may only accept a specific source address; try from the pivot.",
+      "next": "Step 03.",
+      "mistake": "trying only `public`. `private`, `internal`, `cisco`, `manager`, and the organisation name are all common.",
+      "evidence": "the working community string (redact it in a shared report) and the responses."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "snmp",
+     "tags": [
+      "snmp"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "snmp-03",
+     "n": "03",
+     "title": "Walk the whole tree",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "snmpwalk -v2c -c <COMMUNITY> <TARGET_IP>\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.1"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a long OID dump rather than a timeout, starting with the system group.",
+      "decision": "data returns → Step 04. Timeout with a string that `onesixtyone` accepted → ACL or SNMPv3-only; try from another host.",
+      "next": "Step 04.",
+      "mistake": "dumping the whole tree into the terminal and losing the useful lines. Redirect to a file and grep it.",
+      "evidence": "the saved walk file and the community string used."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "snmp",
+     "tags": [
+      "snmp"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "snmp-enumerate",
+   "title": "Enumerate",
+   "rawTitle": "Enumerate",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "snmp-04",
+     "n": "04",
+     "title": "Read the system group",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "snmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.1\nsnmpget -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.1.1.0\nsnmpget -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.1.5.0"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`sysDescr` (OS and kernel), `sysName` (hostname), `sysContact`, `sysLocation`, and uptime.",
+      "decision": "the hostname or OS matches a known box → record it and move to Step 05. A version with a public CVE → check it before anything else.",
+      "next": "Step 05.",
+      "mistake": "ignoring `sysContact` and `sysLocation`. They often contain a real name, email, or building that feeds username guessing.",
+      "evidence": "the five system-group values."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "snmp",
+     "tags": [
+      "snmp"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "snmp-05",
+     "n": "05",
+     "title": "Read processes and installed software",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "snmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.25.4.2.1.2\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.25.6.3.1.2\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.25.4.2.1.4"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a database, web server, backup agent, or remote-access tool running as a service; installed packages with versions.",
+      "decision": "an old service with a known exploit → research it. A service running as a privileged account → local escalation target.",
+      "next": "Step 06.",
+      "mistake": "reading only the process names. The command line and installed-version OIDs are where the exploitable detail is.",
+      "evidence": "the process list and the package versions."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "snmp",
+     "tags": [
+      "snmp"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "snmp-06",
+     "n": "06",
+     "title": "Map interfaces, routes, and neighbours",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "snmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.2.2.1.2\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.4.20.1.1\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.4.21.1.1\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.4.22.1.2"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a second NIC on an internal subnet, routes to networks you have not seen, and ARP entries naming live neighbours.",
+      "decision": "an internal subnet appears → that is a pivot target. A neighbour hostname appears → add it to the scan list.",
+      "next": "Step 07 or the Tunneling page.",
+      "mistake": "assuming the target has one interface. Dual-homed servers are exactly why SNMP is worth the query.",
+      "evidence": "the interface, route, and ARP tables."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "snmp",
+     "tags": [
+      "snmp"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "snmp-07",
+     "n": "07",
+     "title": "Read vendor and host OIDs",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "snmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.4.1\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.4.1.77.1.2.25\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.4.1.77.1.4.1.0"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "vendor-specific model and firmware strings, Windows usernames, and share names.",
+      "decision": "usernames appear → use them for spraying (Passwords page). A firmware version appears → search for a default credential or CVE.",
+      "next": "Step 08.",
+      "mistake": "walking the entire `1.3.6.1.4.1` subtree on a large device; it can take minutes. Start with the vendor OID you identified in `sysDescr`.",
+      "evidence": "the vendor string and any user or share names."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "snmp",
+     "tags": [
+      "snmp"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "snmp-08",
+     "n": "08",
+     "title": "Turn SNMP data into access",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nxc smb <TARGET_IP> -u <USERNAME> -p '<PASSWORD>'\nnxc ssh <TARGET_IP> -u <USERNAME> -p '<PASSWORD>'\nsnmpwalk -v2c -c <COMMUNITY> <TARGET_IP> 1.3.6.1.2.1.25.6.3.1.2 | grep -iE \"ssh|vpn|backup|db\""
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a credential or username lifted from `sysContact`, a process command line, or an installed application that also works on SSH/SMB.",
+      "decision": "login works → you have a foothold; move to local enumeration. Nothing works → keep the inventory as reconnaissance and move on.",
+      "next": "the relevant service page.",
+      "mistake": "treating SNMP as read-only and stopping. The inventory is the input to credential reuse, not the end.",
+      "evidence": "the source OID, the credential, and the service it opened."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "snmp",
+     "tags": [
+      "snmp"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "snmp-decision-tree",
+   "title": "Decision tree",
+   "rawTitle": "Decision tree",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Finding",
+      "Do this",
+      "Do not"
+     ],
+     "rows": [
+      [
+       "161/udp open",
+       "Guess a community (Step 02)",
+       "Scan UDP through SOCKS"
+      ],
+      [
+       "A community answers",
+       "Walk the tree (Step 03)",
+       "Stop at `public`"
+      ],
+      [
+       "`sysDescr` returns a version",
+       "Check it for a CVE (Step 04)",
+       "Assume the device is patched"
+      ],
+      [
+       "Process list shows a backup agent",
+       "Look for its config or credentials (Step 05)",
+       "Ignore command-line OIDs"
+      ],
+      [
+       "A second subnet appears",
+       "Pivot (Step 06)",
+       "Keep scanning only the first subnet"
+      ],
+      [
+       "Usernames appear",
+       "Spray carefully (Step 08)",
+       "Lock out the accounts"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "snmp-troubleshooting",
+   "title": "Troubleshooting",
+   "rawTitle": "Troubleshooting",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Symptom",
+      "Cause",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "`Timeout: No Response`",
+       "Wrong community, ACL, or UDP filtered",
+       "Try from the pivot; confirm with `onesixtyone`"
+      ],
+      [
+       "`onesixtyone` finds a string but `snmpwalk` times out",
+       "Source-address ACL",
+       "Run the walk from the same host as the scan"
+      ],
+      [
+       "Only the system group returns",
+       "Agent restricts the view",
+       "Try vendor OIDs; some devices expose little"
+      ],
+      [
+       "UDP scan shows `open",
+       "filtered`",
+       "No response to the probe",
+       "Send a real `snmpget` instead"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "snmp-evidence",
+   "title": "Evidence",
+   "rawTitle": "Evidence",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "The working community string and the host that answered.",
+      "`sysDescr`, `sysName`, `sysContact`, and `sysLocation`.",
+      "The process and package inventory.",
+      "Interface, route, and ARP tables showing a second network.",
+      "Any username or credential and the service it opened."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "snmp-references",
+   "title": "References",
+   "rawTitle": "References",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "`man snmpwalk`, `man onesixtyone`, `man braa`.",
+      "HackTricks, SNMP pentesting:"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "snmp-verification-note",
+   "title": "Verification note",
+   "rawTitle": "Verification note",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Commands were adapted from the private lotus-vault field notes and checked against the local `snmpwalk`, `onesixtyone`, and `braa` help output. No agent was queried, so every step is **Documented**. UDP reachability is environment dependent; a TCP-only pivot cannot carry these queries."
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 8,
+ "commandCount": 8
+}

@@ -1,0 +1,901 @@
+{
+ "id": "4011e51238b5813487d6e445c4d80a9c",
+ "slug": "directory-vhost",
+ "title": "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
+ "navTitle": "",
+ "icon": "🧱",
+ "sector": "recon",
+ "group": "recon",
+ "groupLabel": "Recon & Enumeration",
+ "kind": "workflow",
+ "order": 20,
+ "reviewed": "2026-12-05",
+ "tags": [
+  "http",
+  "fuzzing"
+ ],
+ "description": "find what a web server hides — directories and files on a host you already know, and other hostnames served by the same IP. These are different questions with different tools; mixing them wastes the most time of any enumeration step.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "directory-vhost-two-different-questions",
+   "title": "Two different questions",
+   "rawTitle": "Two different questions",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Question",
+      "Technique",
+      "Signal",
+      "Tools"
+     ],
+     "rows": [
+      [
+       "What paths exist on **this** host?",
+       "path fuzzing: `http://IP/FUZZ`",
+       "different status/size per path",
+       "ffuf, gobuster dir, feroxbuster"
+      ],
+      [
+       "Which **hostnames** does this IP serve?",
+       "`Host: FUZZ.<DOMAIN>` header",
+       "response differs from the default vhost",
+       "ffuf, gobuster vhost"
+      ],
+      [
+       "Which names exist in **DNS**?",
+       "resolve `FUZZ.<DOMAIN>`",
+       "an A record appears",
+       "gobuster dns, dnsx, ffuf"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "**Subdomain vs vhost.** DNS enumeration asks the resolver, \"does this name exist?\" Vhost enumeration asks the web server, \"do you serve a different site for this `Host:` header?\" A name can be a working vhost with **no** DNS record, and a DNS name can point at a server that only shows its default page. On the exam, always run **both** when you see a domain."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "directory-vhost-setup-and-baseline",
+   "title": "Setup and baseline",
+   "rawTitle": "A. Setup and baseline",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "directory-vhost-01",
+     "n": "01",
+     "title": "Pick a wordlist",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ls /usr/share/seclists/Discovery/Web-Content/raft-medium-directories.txt\nls /usr/share/seclists/Discovery/Web-Content/raft-small-words.txt\nls /usr/share/wordlists/dirb/common.txt"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "the expected line counts (raft-medium-directories ≈ 30k, raft-small-words ≈ 43k, dirb common ≈ 4.6k).",
+      "decision": "first pass → `dirb/common.txt` (fast). Solid pass → `raft-medium-directories.txt`. Vhosts → `raft-small-words.txt` or a subdomain list.",
+      "next": "Step 02.",
+      "mistake": "starting a 30k-word scan before a 4.6k one. The first pass finds the obvious app; the big list is for when it does not.",
+      "evidence": "the wordlist path and line count."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "directory-vhost-02",
+     "n": "02",
+     "title": "Baseline the server",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "curl -sI http://<TARGET_IP>/\ncurl -s http://<TARGET_IP>/robots.txt\ncurl -s -o /dev/null -w \"%{http_code} %{size_download}\\n\" http://<TARGET_IP>/thisdoesnotexist-<RANDOM>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "server header, redirects, `robots.txt` entries, and the **404 size** — the number you will filter on.",
+      "decision": "a 404 returns a custom page with a stable size → add `-fs `. A wildcard returns 200 for everything → Step 15.",
+      "next": "Step 03.",
+      "mistake": "skipping the baseline and then filtering by status code alone. Custom 404 pages commonly return 200.",
+      "evidence": "the 404 status and size."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "directory-vhost-directory-enumeration",
+   "title": "Directory enumeration",
+   "rawTitle": "B. Directory enumeration",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "directory-vhost-03",
+     "n": "03",
+     "title": "ffuf (fast, flexible)",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ffuf -u http://<TARGET_IP>/FUZZ -w <WORDLIST> -mc 200,204,301,302,307,401,403 -ac"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "hits with a size different from the baseline, and `301` redirects that reveal a directory.",
+      "decision": "a directory appears → re-run with `FUZZ` inside it (`-u http://<TARGET_IP>/found/FUZZ`). A file appears → fetch it. Nothing → Step 04 with a bigger list.",
+      "next": "Step 06 for extensions, Step 09 for authenticated paths.",
+      "mistake": "leaving `-ac` off a wildcard server — every word becomes a hit and the output is useless.",
+      "evidence": "the ffuf output with the matched sizes."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "directory-vhost-04",
+     "n": "04",
+     "title": "gobuster dir",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "gobuster dir -u http://<TARGET_IP> -w <WORDLIST> -x php,txt,html -t 30"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`Status: 200 [Size:...]` lines and `Found` redirects.",
+      "decision": "gobuster is faster and quieter than ffuf for a plain directory pass; keep it for the first sweep, ffuf for filtering tricks.",
+      "next": "Step 06.",
+      "mistake": "forgetting `-x` — without extensions you miss `index.php`, `config.txt`, `backup.html`.",
+      "evidence": "the gobuster summary and hits."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "directory-vhost-05",
+     "n": "05",
+     "title": "feroxbuster (recursive, resumable)",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "feroxbuster -u http://<TARGET_IP> -w <WORDLIST> -x php,html,txt -o <OUTPUT_FILE>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a tree of found directories, automatically recursed, and a written report at `<OUTPUT_FILE>`.",
+      "decision": "a deep app (many nested dirs) → feroxbuster saves the most time. Shallow app → gobuster is enough.",
+      "next": "review the output file for `200`/`301` entries.",
+      "mistake": "letting recursion run unbounded on a large app. Add `--depth 2` and `-t 30` to stay in control.",
+      "evidence": "the `<OUTPUT_FILE>` contents."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "directory-vhost-06",
+     "n": "06",
+     "title": "Extensions and recursion",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ffuf -u http://<TARGET_IP>/FUZZ -w <WORDLIST> -e .php,.txt,.html,.bak -t 40\nffuf -u http://<TARGET_IP>/FUZZ -w <WORDLIST> -recursion -recursion-depth 2\ngobuster dir -u http://<TARGET_IP> -w <WORDLIST> -x php,aspx,jsp,html,txt\nferoxbuster -u http://<TARGET_IP> -w <WORDLIST> --depth 2 -x php,html"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "source backups (<code>.bak, <code>.old, `~`), config files (<code>.env, <code>.git/HEAD), and admin panels.",
+      "decision": "the stack is known (PHP, [ASP.NET](http://ASP.NET), Java) → match the extension list to it instead of guessing all.",
+      "next": "Step 07 if the output is noisy.",
+      "mistake": "adding extensions to **every** word, which multiplies requests by the number of extensions. Use a file-oriented list instead.",
+      "evidence": "the hits per extension."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "directory-vhost-06a",
+     "n": "06a",
+     "title": "HTTPS with a self-signed certificate",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "gobuster dir -k -u https://<TARGET_IP> -w <WORDLIST> -x php,txt,html\nffuf -u https://<TARGET_IP>/FUZZ -w <WORDLIST> -k -ac\nferoxbuster -u https://<TARGET_IP> -w <WORDLIST> -k"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "the same hits over TLS that you saw over HTTP.",
+      "decision": "TLS fails entirely → the service may use SNI (Step 16) or a non-standard port; confirm with `curl -k` first.",
+      "next": "Step 07.",
+      "mistake": "letting the scanner abort on certificate errors. Labs almost always use self-signed certificates — `-k` is the normal case, not an exception.",
+      "evidence": "the HTTPS hit list."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "directory-vhost-07",
+     "n": "07",
+     "title": "Remove false positives",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ffuf -u http://<TARGET_IP>/FUZZ -w <WORDLIST> -fs <BASELINE_SIZE>\nffuf -u http://<TARGET_IP>/FUZZ -w <WORDLIST> -fc 404,429\ngobuster dir -u http://<TARGET_IP> -w <WORDLIST> -b \"\""
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a short, readable hit list.",
+      "decision": "many identical sizes → filter by size (`-fs`). Many different 404s → filter by code. gobuster hides 404 by default; `-b \"\"` shows every code.",
+      "next": "triage with the table in Section D.",
+      "mistake": "filtering too aggressively and hiding the real hit. Always keep one unfiltered run for comparison.",
+      "evidence": "the filter used and the resulting hits."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "directory-vhost-08",
+     "n": "08",
+     "title": "`-mc all` and the 403/500 problem",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ffuf -u http://<TARGET_IP>/FUZZ -w <WORDLIST> -mc all -ac\nffuf -u http://<TARGET_IP>/FUZZ -w <WORDLIST> -mc all -fs <BASELINE_SIZE>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "",
+      "decision": "",
+      "next": "Section D for 403 bypass attempts.",
+      "mistake": "adding `-mc all` and drowning in 10,000 hits. Pair it with `-ac` or a size filter, every time.",
+      "evidence": "the exact matcher/filter used."
+     },
+     "nextStep": "",
+     "notes": "**What it actually does:** ffuf's default matcher is `200-299,301,302,307,401,403,405,500` — **403 and 500 already appear by default**. `-mc all` does not \"unhide\" them; it adds the codes outside that list (`300, 304, 400, 402, 406, 409, 418, 429, 503`…).\n**When it matters:** the app answers `429` when it rate-limits you (a WAF telling you it noticed), `503` when a backend is down but the path exists, or `304` on conditional requests. Those are invisible without `-mc all`.\n**For 403/500 specifically:** the fix is **not** the status code, it is the **baseline**. Compare `-fs` against a known-missing path, or filter the false-positive class with `-fc 403,500` and inspect what remains.",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "directory-vhost-09",
+     "n": "09",
+     "title": "Authenticated and header-based fuzzing",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ffuf -u http://<TARGET_IP>/FUZZ -w <WORDLIST> -b \"SESSION=<COOKIE_VALUE>\" -ac\nffuf -u http://<TARGET_IP>/FUZZ -w <WORDLIST> -H \"Authorization: Bearer <TOKEN>\" -ac"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "paths that only exist for a logged-in user — admin panels, API routes, user data.",
+      "decision": "you have a cookie → always re-run the discovery pass authenticated. The unauthenticated result is only half the map.",
+      "next": "Step 10 for parameters.",
+      "mistake": "forgetting that the cookie value expires mid-scan; re-login and restart, or the whole run is noise.",
+      "evidence": "the authenticated hit list."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "directory-vhost-10",
+     "n": "10",
+     "title": "Parameter and POST fuzzing",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ffuf -u \"http://<TARGET_IP>/login.php?FUZZ=test\" -w <WORDLIST> -fs <BASELINE_SIZE>\nffuf -u http://<TARGET_IP>/login.php -X POST -d \"username=admin&password=FUZZ\" -w <WORDLIST> -fc 200"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a parameter name that changes the response, or a login that returns a different status/length on success.",
+      "decision": "a hidden parameter appears → test it for injection. A login differential appears → brute force with the Passwords page.",
+      "next": "the relevant vulnerability page.",
+      "mistake": "assuming a 302 is failure. `-fc 200` filters the *failure* page when failure returns 200 — verify both directions first.",
+      "evidence": "the request and the differing response."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "directory-vhost-11",
+     "n": "11",
+     "title": "API and JSON endpoints",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ffuf -u http://<TARGET_IP>/api/FUZZ -w <WORDLIST> -mc all -ac\nffuf -u http://<TARGET_IP>/api/FUZZ -w <WORDLIST> -X POST -H \"Content-Type: application/json\" -d '{}' -mc all -ac"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`200` with JSON, `401`/`403` on real routes, `405` meaning the route exists but needs another method.",
+      "decision": "`405` → re-run with `-X POST`/`-X PUT`. `401` → the route exists; find a token.",
+      "next": "inspect the schema, then test the parameters.",
+      "mistake": "treating `404` JSON as \"no API\". Many frameworks return 404 with a JSON body for unknown routes — compare bodies, not just codes.",
+      "evidence": "the routes and their responses."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "directory-vhost-virtual-host-and-subdomain-enumeration",
+   "title": "Virtual host and subdomain enumeration",
+   "rawTitle": "C. Virtual host and subdomain enumeration",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "directory-vhost-12",
+     "n": "12",
+     "title": "Virtual hosts with ffuf",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "curl -s -o /dev/null -w \"%{size_download}\\n\" -H \"Host: doesnotexist.<DOMAIN>\" http://<TARGET_IP>/\nffuf -u http://<TARGET_IP>/ -H \"Host: FUZZ.<DOMAIN>\" -w <WORDLIST> -fs <DEFAULT_VHOST_SIZE>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "hosts whose response size differs from the default vhost.",
+      "decision": "a hit → add `<DOMAIN> <TARGET_IP>` to `/etc/hosts` and browse that hostname directly. No hits → Step 14 (DNS names may still exist).",
+      "next": "enumerate the new host from Step 03.",
+      "mistake": "omitting `-fs`. A default vhost answers **every** Host header with 200 and a fixed size; without the filter you get 43,000 \"hits\".",
+      "evidence": "the baseline size and the differing hosts."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "directory-vhost-13",
+     "n": "13",
+     "title": "Virtual hosts with gobuster",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "gobuster vhost -u http://<DOMAIN> -w <WORDLIST> --append-domain"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`Found: dev.<DOMAIN> Status: 200 [Size:...]`.",
+      "decision": "gobuster auto-filters the baseline wildcard, which makes it the quicker first vhost pass; confirm hits with Step 12.",
+      "next": "browse the found host.",
+      "mistake": "pointing `-u` at an IP while using `--append-domain` — the Host header becomes `word.<IP>` and nothing matches. Use the domain.",
+      "evidence": "the found vhosts and their sizes."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "directory-vhost-14",
+     "n": "14",
+     "title": "DNS subdomain enumeration",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "gobuster dns -d <DOMAIN> -w <WORDLIST> -r <DOMAIN_CONTROLLER_IP>\nffuf -u http://FUZZ.<DOMAIN>/ -w <WORDLIST> -fc 404"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "names that resolve, and names that resolve **and** serve content.",
+      "decision": "a name resolves → add it to `/etc/hosts`, then run Step 03 against it. A name resolves but shows the default page → still note it; it may be a different app on another port.",
+      "next": "re-run directory enumeration per host.",
+      "mistake": "using an internet resolver for an internal domain (`-r 8.8.8.8`). Point `-r` at the internal DNS server (often the DC).",
+      "evidence": "the resolved names and their IPs."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "directory-vhost-15",
+     "n": "15",
+     "title": "Wildcards (DNS and vhost)",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "dig +short anything.<DOMAIN> @<DOMAIN_CONTROLLER_IP>\ncurl -s -o /dev/null -w \"%{http_code} %{size_download}\\n\" -H \"Host: anything.<DOMAIN>\" http://<TARGET_IP>/"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a wildcard A record, or a fixed-size 200 for any Host.",
+      "decision": "wildcard DNS → filter known IPs; wildcard vhost → always filter by size. Note the wildcard in your report — it explains why brute force \"found\" thousands of hosts.",
+      "next": "Step 12 with the measured size.",
+      "mistake": "reporting the wildcard as a discovery. It is a server configuration, not a host.",
+      "evidence": "the wildcard response and the filter that neutralised it."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "directory-vhost-16",
+     "n": "16",
+     "title": "HTTPS and SNI vhosts",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "ffuf -u https://<TARGET_IP>/ -H \"Host: FUZZ.<DOMAIN>\" -w <WORDLIST> -k -fs <DEFAULT_VHOST_SIZE>\ncurl -k --resolve <DOMAIN>:443:<TARGET_IP> https://<DOMAIN>/"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a certificate or page that differs per hostname.",
+      "decision": "the vhost is selected by **SNI**, not the Host header → use `--resolve` with curl, or `ffuf` with a URL containing the hostname and a hosts-file entry.",
+      "next": "browse the SNI-selected site.",
+      "mistake": "sending `Host:` over HTTPS without SNI and concluding the vhost does not exist. Modern servers frequently split on SNI.",
+      "evidence": "the certificate CN/SAN and the page."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "http",
+     "tags": [
+      "http",
+      "fuzzing"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "directory-vhost-reading-the-results",
+   "title": "Reading the results",
+   "rawTitle": "D. Reading the results",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Code",
+      "Meaning",
+      "Next action"
+     ],
+     "rows": [
+      [
+       "200",
+       "exists",
+       "fetch it, read the app"
+      ],
+      [
+       "204",
+       "exists, empty body",
+       "note it; check other methods"
+      ],
+      [
+       "301 / 302",
+       "redirect",
+       "follow it; the target directory is the real hit"
+      ],
+      [
+       "307 / 308",
+       "redirect, method preserved",
+       "same, but POST bodies survive"
+      ],
+      [
+       "401",
+       "auth required",
+       "try default creds, then the credential you hold"
+      ],
+      [
+       "403",
+       "exists, forbidden",
+       "bypass attempts below; also try the path with `/` and with an extension"
+      ],
+      [
+       "405",
+       "route exists, wrong method",
+       "re-run with `-X POST`/`-X PUT`"
+      ],
+      [
+       "429",
+       "rate limited",
+       "slow down (`-rate 10`, `-t 5`) — the WAF is watching"
+      ],
+      [
+       "500",
+       "server error, often exists",
+       "compare size with baseline; test inputs"
+      ],
+      [
+       "503",
+       "backend unavailable",
+       "path may exist; retry later"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "**403 bypass attempts (Documented):**"
+    },
+    {
+     "type": "code",
+     "lang": "bash",
+     "code": "curl -s -H \"X-Original-URL: /admin\" http://<TARGET_IP>/\ncurl -s --path-as-is http://<TARGET_IP>/admin/..;/\ncurl -s http://<TARGET_IP>/admin%2f\ncurl -s http://<TARGET_IP>/ADMIN/"
+    },
+    {
+     "type": "p",
+     "text": "**Look for:** a 200 where the direct request was 403. **Common mistake:** spending 20 minutes on 403 bypasses before checking whether the same content is reachable at another vhost or port."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "directory-vhost-decision-tree",
+   "title": "Decision tree",
+   "rawTitle": "E. Decision tree",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Situation",
+      "Do this",
+      "Do **not**"
+     ],
+     "rows": [
+      [
+       "Fresh web server, no paths known",
+       "Step 03 with dirb/common",
+       "Start with a 30k list"
+      ],
+      [
+       "ffuf returns everything",
+       "Baseline (Step 02) + `-fs`",
+       "Add `-mc all`"
+      ],
+      [
+       "Only 403/500 responses",
+       "Size baseline + `-fc` (Step 08)",
+       "Assume the paths are fake"
+      ],
+      [
+       "Deep application",
+       "feroxbuster recursion (Step 05)",
+       "Scan by hand"
+      ],
+      [
+       "A domain is in scope",
+       "Both vhost (Step 12) **and** DNS (Step 14)",
+       "Pick one and stop"
+      ],
+      [
+       "Every Host header returns 200",
+       "Wildcard filter (Step 15)",
+       "Report thousands of hosts"
+      ],
+      [
+       "HTTPS vhosts behave oddly",
+       "SNI check (Step 16)",
+       "Blame the tool"
+      ],
+      [
+       "Found a hostname",
+       "Add to `/etc/hosts`, restart at Step 03",
+       "Only screenshot the name"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "directory-vhost-troubleshooting",
+   "title": "Troubleshooting",
+   "rawTitle": "F. Troubleshooting",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Symptom",
+      "Cause",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "ffuf: `all words match`",
+       "Wildcard / custom 404",
+       "`-ac` or `-fs`"
+      ],
+      [
+       "gobuster: `the server returns a status code that matches the provided options for non existing urls`",
+       "Wildcard",
+       "`--wildcard` or switch to ffuf"
+      ],
+      [
+       "feroxbuster: thousands of hits",
+       "Wildcard, auto-filter failed",
+       "`-w` smaller list, `--filter-size`"
+      ],
+      [
+       "Vhost scan finds nothing",
+       "Wrong base domain or IP",
+       "`-u http://<DOMAIN>` • `--append-domain`"
+      ],
+      [
+       "DNS scan finds nothing",
+       "Wrong resolver",
+       "`-r <DOMAIN_CONTROLLER_IP>`"
+      ],
+      [
+       "Tool extremely slow",
+       "Through a pivot / many threads",
+       "Lower `-t`, raise `--timeout`"
+      ],
+      [
+       "429 everywhere",
+       "Rate limit / WAF",
+       "`-rate 5`, randomise `-H User-Agent`"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "**Pivoting variant.** All three tools are TCP-only and work through a proxy, but proxychains serialises connections — reduce concurrency and expect minutes, not seconds:"
+    },
+    {
+     "type": "code",
+     "lang": "bash",
+     "code": "proxychains4 ffuf -u http://<TARGET_IP>/FUZZ -w <WORDLIST> -t 5 -timeout 20 -ac\nproxychains4 gobuster dir -u http://<TARGET_IP> -w <WORDLIST> -t 5\nproxychains4 feroxbuster -u http://<TARGET_IP> -w <WORDLIST> -t 5"
+    },
+    {
+     "type": "p",
+     "text": "Alternatively run the scan **from** the pivot host (upload the wordlist, use `curl` loops) and pull the results back. If the target is only reachable through a SOCKS proxy and DNS is internal, add the hostname to `/etc/hosts` on Kali pointing at the target IP."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "directory-vhost-evidence-to-preserve",
+   "title": "Evidence to preserve",
+   "rawTitle": "G. Evidence to preserve",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "The exact command, wordlist path, and filter used.",
+      "The baseline 404 status and size.",
+      "The hit list, and for each hit the status, size, and a `curl -sI` of the path.",
+      "Vhost results **with** the default-vhost size they were compared against.",
+      "A note of any wildcard found, so the numbers are explainable later."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "directory-vhost-references",
+   "title": "References",
+   "rawTitle": "I. References",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "ffuf: [https://github.com/ffuf/ffuf](https://github.com/ffuf/ffuf)",
+      "gobuster: [https://github.com/OJ/gobuster](https://github.com/OJ/gobuster)",
+      "feroxbuster: [https://github.com/epi052/feroxbuster](https://github.com/epi052/feroxbuster)",
+      "SecLists: [https://github.com/danielmiessler/SecLists](https://github.com/danielmiessler/SecLists)"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "directory-vhost-verification-note",
+   "title": "Verification note",
+   "rawTitle": "J. Verification note",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "`ffuf`, `gobuster` 3.8.2 and `feroxbuster` 2.13.1 are installed on this host; their flags (`-mc`, `-ac`, `-fs`, `-fc`, `-e`, `--append-domain`) were checked against their help output, so those commands are **Syntax Checked**. `dnsx` is not installed, so this page uses `gobuster dns` instead. 403-bypass requests, SNI behaviour and JSON API fuzzing were not executed against a live target and are marked **Documented**. No step is **Lab Tested**."
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 17,
+ "commandCount": 17
+}

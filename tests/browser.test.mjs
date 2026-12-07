@@ -34,6 +34,16 @@ async function typeQuery(t, value) {
   await wait(220); // 140 ms debounce + render margin
 }
 
+// Search builds its full-text index from lazily fetched page bodies, so the
+// first query in a fresh browser is asynchronous. Wait for the results header
+// instead of assuming a fixed render delay.
+async function waitForResults(t) {
+  await t.waitForFunction(() => {
+    const h1 = document.querySelector("#content h1");
+    return !!h1 && /Results for/.test(h1.textContent);
+  }, { timeout: 20000 });
+}
+
 before(async () => {
   if (!CHROME) return;
   server = spawn("python3", ["-m", "http.server", String(PORT)], { cwd: ROOT, stdio: "ignore" });
@@ -737,6 +747,7 @@ test("advanced search facets compose and drive the query box", { skip }, async (
   const t = await browser.newPage();
   await t.goto(BASE, { waitUntil: "networkidle0" });
   await typeQuery(t, "tool:nmap");
+  await waitForResults(t);
   assert.match(await t.$eval("h1", e => e.textContent), /Results for/);
   assert.equal(await t.$eval("#facet-tool", e => e.value), "nmap");
   assert.ok(await t.$$eval(".search-hit", els => els.length) > 0);
@@ -754,6 +765,7 @@ test("exact command search navigates directly to the step", { skip }, async () =
   const t = await browser.newPage();
   await t.goto(BASE, { waitUntil: "networkidle0" });
   await typeQuery(t, 'cmd:"nmap -sCV -p139,445 <TARGET_IP>"');
+  await waitForResults(t);
   const hits = await t.$$eval(".search-hit", els => els.map(e => e.innerText));
   assert.ok(hits.length >= 1);
   assert.match(hits[0], /Confirm SMB and grab the version/);
@@ -1082,6 +1094,7 @@ test("searching exits guided mode instead of mixing two views", { skip }, async 
   await t.click("#guideToggle");
   await t.waitForSelector("#guideNext");
   await typeQuery(t, "tool:nmap");
+  await waitForResults(t);
   await wait(120);
   assert.equal(await t.evaluate(() => !!document.getElementById("guideNext")), false);
   assert.match(await t.$eval("h1", e => e.textContent), /Results for/);

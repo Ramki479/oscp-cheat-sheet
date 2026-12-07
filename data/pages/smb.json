@@ -1,0 +1,1040 @@
+{
+ "id": "4011e51238b581bbadcbe10d66d5ce31",
+ "slug": "smb",
+ "title": "SMB — Complete Command Reference",
+ "navTitle": "",
+ "icon": "📁",
+ "sector": "network",
+ "group": "network",
+ "groupLabel": "Network Services",
+ "kind": "service",
+ "order": 30,
+ "reviewed": "2026-12-05",
+ "tags": [
+  "smb"
+ ],
+ "description": "take SMB from \"port 445 is open\" to \"I have read every share this account can reach, and I know whether signing matters\" — on one page.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "smb-priority-status-legend",
+   "title": "Priority & status legend",
+   "rawTitle": "Priority & status legend",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "**Priority:** Core / Conditional / Advanced. **Status:** **Lab Tested** = executed against an authorised lab target · **Simulated** = exercised with simulated output or fixtures · **Syntax Checked** = flags checked against the installed tool here · **Environment Dependent** = needs a specific tool, version or host configuration · **Documented** = standard technique, not run here."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-prerequisites-and-execution-location",
+   "title": "Prerequisites and execution location",
+   "rawTitle": "Prerequisites and execution location",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "**Runs on:** Kali Linux.",
+      "**Needs:** `smbclient`, `smbmap`, `nxc` (all installed here); `impacket-smbclient` for the Impacket variant.",
+      "**Scope note:** null/guest sessions and share browsing are enumeration. Writing, deleting or relaying is **not** — confirm it is authorised first."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-pivoting-variant-internal-hosts-only",
+   "title": "Pivoting variant — internal hosts only",
+   "rawTitle": "Pivoting variant — internal hosts only",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "If the target is reachable only through a pivot, prepend `proxychains4` and keep the rest unchanged: `proxychains4 nxc smb <TARGET_IP> -u <USERNAME> -p <PASSWORD> --shares`. `smbclient` and `rpcclient` also traverse a SOCKS proxy, but every file download goes through it — copy single files instead of mirroring. If SMB stalls through SOCKS, forward the port instead: `ssh -L 4455:<TARGET_IP>:445 <USERNAME>@<PIVOT_HOST>`, then `smbclient -p 4455 -L //127.0.0.1/`."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-detect-smb",
+   "title": "Detect SMB",
+   "rawTitle": "A. Detect SMB",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "smb-01",
+     "n": "01",
+     "title": "Confirm SMB and grab the version",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -sCV -p139,445 <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`microsoft-ds` on 445, `netbios-ssn` on 139, and a `VERSION` string with the host/domain.",
+      "decision": "open → Step 02. 445 closed but 139 open → older stack; still worth enumerating.",
+      "next": "Step 02.",
+      "mistake": "stopping at \"445 open\" without a version — the version decides whether SMBv1 or a known CVE is even relevant.",
+      "evidence": "the port table and version string."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "smb-02",
+     "n": "02",
+     "title": "NSE SMB baseline",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -p139,445 --script smb-os-discovery,smb-security-mode,smb2-security-mode,smb-enum-shares,smb-enum-users <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "hostname, domain, OS build, `message_signing` state, share list, account list.",
+      "decision": "shares listed → Step 05. `signing: disabled` → read section I before acting on it.",
+      "next": "Step 05 (null session).",
+      "mistake": "`smb-enum-users` needs a null session; an empty result usually means null sessions are off, not that there are no users.",
+      "evidence": "the OS/domain block and the share list."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-version-dialect-and-signing",
+   "title": "Version, dialect and signing",
+   "rawTitle": "B. Version, dialect and signing",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "smb-03",
+     "n": "03",
+     "title": "Read the dialect and signing requirements",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -p445 --script smb2-security-mode,smb2-capabilities <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`SMB2/3 message signing enabled but not required` vs `required`.",
+      "decision": "\"enabled but not required\" = signing is optional → relay is *possible* in principle. \"required\" → relay to this host will fail.",
+      "next": "section I.",
+      "mistake": "equating \"signing not required\" with \"relay will work\". Feasibility still depends on a coerced authentication and on the relayed identity having access.",
+      "evidence": "the exact signing line — quote it in the report."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "smb-04",
+     "n": "04",
+     "title": "Force a protocol version when negotiation fails",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "smbclient -L //<TARGET_IP>/ -N -m SMB3\nsmbclient -L //<TARGET_IP>/ -N --option='client min protocol=SMB2'"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a share listing instead of `protocol negotiation failed`.",
+      "decision": "SMB1-only host → `-m NT1` (lab only; SMB1 is a red flag worth reporting).",
+      "next": "Step 05.",
+      "mistake": "assuming a negotiation failure means the host is unreachable — it usually means the dialect is mismatched.",
+      "evidence": "the dialect you had to force."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-anonymous-and-guest-access",
+   "title": "Anonymous and guest access",
+   "rawTitle": "C. Anonymous and guest access",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "smb-05",
+     "n": "05",
+     "title": "Null session share listing",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "smbclient -N -L //<TARGET_IP>/"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a `Sharename Type Comment` table including `IPC$`, `C$`, `ADMIN$`.",
+      "decision": "`NT_STATUS_ACCESS_DENIED` → null sessions are disabled: move to credentialed enumeration. Listing works → Step 06.",
+      "next": "Step 06 (permissions) then Step 07.",
+      "mistake": "`-L` is the list flag and is case-sensitive; `-l` does not exist.",
+      "evidence": "the share table."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "smb-06",
+     "n": "06",
+     "title": "Permission map as null/guest",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "smbmap -H <TARGET_IP> -u '' -p ''\nsmbmap -H <TARGET_IP> -u guest -p ''"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a `Disk`/`Permissions` table with `READ ONLY`, `READ, WRITE`, or `NO ACCESS`.",
+      "decision": "any `READ` → Step 08. `READ, WRITE` → note it; uploading is a separate, authorised decision.",
+      "next": "Step 08.",
+      "mistake": "empty `-u ''` is a null attempt, not a guest login — try both. `NO ACCESS` on `C$` for a low-priv account is normal.",
+      "evidence": "the per-share permission table."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "smb-07",
+     "n": "07",
+     "title": "NetExec null/guest pass",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nxc smb <TARGET_IP> -u '' -p '' --shares"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`SMB` banner with host/domain, then share lines with `READ`/`WRITE`.",
+      "decision": "`[+]` with guest → same path as Step 06. `STATUS_ACCESS_DENIED` → no anonymous access.",
+      "next": "Step 12 once you have credentials.",
+      "mistake": "NetExec is noisy in logs; it is fine in a lab, but it is not a stealth tool.",
+      "evidence": "the banner is a quick source of hostname/domain strings."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-enumerate-shares",
+   "title": "Enumerate shares",
+   "rawTitle": "D. Enumerate shares",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "smb-08",
+     "n": "08",
+     "title": "Recursive directory listing",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "smbmap -H <TARGET_IP> -u <USERNAME> -p <PASSWORD> -r <SHARE_NAME> --dir-only"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "an indented tree — backup folders, `IT`, `Finance`, user home directories, `*.bak`, `*.config`, scripts.",
+      "decision": "a directory looks interesting → Step 09 to pull it, or Step 11 to grab one file.",
+      "next": "Step 09.",
+      "mistake": "**capital ****`-R`**** is not a valid smbmap flag.** The recursive flag is lowercase `-r`. `-R` fails with `unrecognized arguments: -R` (verified with `smbmap -h`; some course material prints it in uppercase).",
+      "evidence": "the tree, saved with `-g` if you want a grep-able output file."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "smb-09",
+     "n": "09",
+     "title": "List a specific subdirectory",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "smbmap -H <TARGET_IP> -u <USERNAME> -p <PASSWORD> -r '<SHARE_NAME>/<SUBDIR>'"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "file names, sizes, dates; recently modified files are usually the intended lead.",
+      "decision": "readable files → Step 10 or 11. `NO ACCESS` on a subdirectory → try the parent or another account.",
+      "next": "Step 10 (bulk) or Step 11 (single file).",
+      "mistake": "quoting the path — spaces in share or directory names break the argument without single quotes.",
+      "evidence": "the listing with timestamps."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-access-and-explore-shares",
+   "title": "Access and explore shares",
+   "rawTitle": "E. Access and explore shares",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "smb-10",
+     "n": "10",
+     "title": "Interactive smbclient session",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "smbclient -N //<TARGET_IP>/<SHARE_NAME>\nsmbclient -U '<DOMAIN>/<USERNAME>%<PASSWORD>' //<TARGET_IP>/<SHARE_NAME>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`smb: \\>` prompt, or `NT_STATUS_ACCESS_DENIED` / `NT_STATUS_BAD_NETWORK_NAME`.",
+      "decision": "prompt appears → `ls`, `cd`, `recurse ON`, `prompt OFF`, `mget *`. Access denied → wrong account or wrong share name (case-insensitive but must exist).",
+      "next": "Step 11.",
+      "mistake": "using `//<TARGET_IP><SHARE_NAME>` — smbclient wants forward slashes in the UNC path.",
+      "evidence": "a transcript of the listing you relied on."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "smb-11",
+     "n": "11",
+     "title": "Non-interactive bulk download",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "mkdir -p <OUTPUT_DIR> && cd <OUTPUT_DIR>\nsmbclient -N //<TARGET_IP>/<SHARE_NAME> -c 'recurse ON; prompt OFF; mget *'"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`getting file \\path\\file` lines, then files on disk.",
+      "decision": "transfer errors on long paths → download subdirectories one at a time with `cd`/`mget`.",
+      "next": "Step 13 (inspect locally).",
+      "mistake": "running it from your home directory — you lose track of which box the files came from. Run inside `<OUTPUT_DIR>`.",
+      "evidence": "the mirrored tree itself."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "smb-12",
+     "n": "12",
+     "title": "Download one specific file",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "smbmap -H <TARGET_IP> -u <USERNAME> -p <PASSWORD> --download '<SHARE_NAME>/<PATH>/<FILE>'\nsmbclient -U '<DOMAIN>/<USERNAME>%<PASSWORD>' //<TARGET_IP>/<SHARE_NAME> -c 'get <FILE> <OUTPUT_FILE>'"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "the file appearing locally at the target path, or a `file not found` error.",
+      "decision": "success → Step 13. Failure on a path that was listed → quote the path exactly; spaces need quoting.",
+      "next": "Step 13.",
+      "mistake": "downloading to a name that already exists — you silently overwrite earlier evidence.",
+      "evidence": "the file plus its source path."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "smb-13",
+     "n": "13",
+     "title": "Inspect what you pulled",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "find <OUTPUT_DIR> -type f -exec file {} +\ngrep -RIn -E 'pass|pwd|secret|token|key|connectionString' <OUTPUT_DIR>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "config files, <code>.kdbx, <code>.pfx, scripts with hardcoded credentials, database backups, `unattend.xml`, <code>.ssh directories.",
+      "decision": "credentials found → validate them carefully (Step 14) and record where they came from. Nothing found → continue enumeration; not every share is the path.",
+      "next": "Step 14.",
+      "mistake": "grepping only for \"password\" — also try `pw`, `sa`, `uid=`, `user id=`, and base64-looking strings.",
+      "evidence": "the file path plus the exact line containing the credential."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-authenticated-enumeration",
+   "title": "Authenticated enumeration",
+   "rawTitle": "F. Authenticated enumeration",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "smb-14",
+     "n": "14",
+     "title": "Validate credentials and enumerate the domain in one pass",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nxc smb <TARGET_IP> -u <USERNAME> -p <PASSWORD> -d <DOMAIN> --shares --users --groups --loggedon-users --pass-pol"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`[+]` auth success, share permissions, user list with `badpwdcount`, group memberships, active sessions, lockout policy.",
+      "decision": "`(Pwn3d!)` → local admin, move to secrets dumping (Advanced). Valid but no admin → harvest more shares and BloodHound data.",
+      "next": "Step 15.",
+      "mistake": "running `--users` before reading `--pass-pol` — you may be two attempts from locking out every account.",
+      "evidence": "the auth line (host + domain + user), the share table, the policy."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "smb-15",
+     "n": "15",
+     "title": "Re-enumerate every share with the new identity",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "smbmap -H <TARGET_IP> -u <USERNAME> -p <PASSWORD> -d <DOMAIN>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "shares that were `NO ACCESS` before and are now readable — this is the single most common \"new credential\" win.",
+      "decision": "new access → back to Step 09/11 with that share.",
+      "next": "Step 09.",
+      "mistake": "assuming your first enumeration was complete. Permissions are per-account; every new credential means re-running the basics.",
+      "evidence": "the before/after permission difference."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "smb-16",
+     "n": "16",
+     "title": "RPC enumeration",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "rpcclient -U \"\" -N <TARGET_IP> -c \"enumdomusers;enumdomgroups;querydominfo\"\nrpcclient -U '<DOMAIN>/<USERNAME>%<PASSWORD>' <TARGET_IP> -c \"enumdomusers\""
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`user:[name] rid:[0x...]`, group lists, domain info.",
+      "decision": "users found → build a username list (never brute force before reading the password policy).",
+      "next": "password policy, then careful spraying.",
+      "mistake": "RID cycling (`impacket-lookupsid`) is noisy and often unnecessary once you have one credential.",
+      "evidence": "the user/group list with RIDs."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-investigate-findings",
+   "title": "Investigate findings",
+   "rawTitle": "G. Investigate findings",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "smb-17",
+     "n": "17",
+     "title": "Follow usernames",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [],
+     "outputs": [],
+     "fields": {
+      "lookFor": "",
+      "decision": "",
+      "next": "",
+      "mistake": "",
+      "evidence": ""
+     },
+     "nextStep": "",
+     "notes": "- Collect every `sAMAccountName` into `<USERLIST>`.\n- Check the password policy before any spraying (`--pass-pol`).\n- Reuse found credentials across SMB, WinRM, RDP and MSSQL — one password often opens two services.\n- A username with no password is still useful: it feeds Kerberos user enumeration and AS-REP roasting.",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "smb-18",
+     "n": "18",
+     "title": "Follow files and backups",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [],
+     "outputs": [],
+     "fields": {
+      "lookFor": "",
+      "decision": "",
+      "next": "",
+      "mistake": "",
+      "evidence": ""
+     },
+     "nextStep": "",
+     "notes": "- `*.bak`, `*.old`, `*.zip`, `*.7z`, `*.vhd`, `*.kdbx` → extract and grep.\n- PowerShell scripts and <code>.bat files often contain service-account credentials.\n- `web.config`/`appsettings.json` → connection strings with SQL credentials.\n- `unattend.xml`, `sysprep.inf` → local admin passwords (sometimes base64).",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "smb-19",
+     "n": "19",
+     "title": "Follow configuration and scripts",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [],
+     "outputs": [],
+     "fields": {
+      "lookFor": "",
+      "decision": "",
+      "next": "",
+      "mistake": "",
+      "evidence": ""
+     },
+     "nextStep": "",
+     "notes": "- A script that maps a drive or calls `net use` reveals credentials and share names.\n- A scheduled task definition reveals a service account.\n- Note the file path: it is evidence and often the answer to \"where did this credential come from?\".",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-signing-relay-feasibility-and-prerequisites",
+   "title": "Signing, relay feasibility and prerequisites",
+   "rawTitle": "H. Signing, relay feasibility and prerequisites",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "smb-20",
+     "n": "20",
+     "title": "Build a relay candidate list",
+     "priority": "Advanced",
+     "priorityRaw": "Advanced",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nxc smb <TARGET_IP>/24 --gen-relay-list <OUTPUT_FILE>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "hosts where signing is not required, one IP per line.",
+      "decision": "domain controllers never appear (they require signing). A non-empty list is a *candidate* list, nothing more.",
+      "next": "only with explicit authorisation: Responder + `ntlmrelayx`.",
+      "mistake": "treating this output as proof of exploitability. Relay needs (1) a host that does not require signing, (2) a coerced or captured authentication, (3) an identity with access to the target.",
+      "evidence": "the candidate list plus the signing evidence from Step 03."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "smb-21",
+     "n": "21",
+     "title": "SMBv1 / MS17-010 check",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Syntax Checked",
+     "statusRaw": "Syntax Checked",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -p445 --script smb-vuln-ms17-010 <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`VULNERABLE` with the CVE-2017-0143 family.",
+      "decision": "vulnerable → confirm patch level and prerequisites before any attempt; this exploit can crash the host.",
+      "next": "validate in a snapshot if the exam allows it.",
+      "mistake": "running EternalBlue against a fragile exam VM and losing the box.",
+      "evidence": "the script output, and the OS build that supports the claim."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-troubleshooting",
+   "title": "Troubleshooting",
+   "rawTitle": "I. Troubleshooting",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Error",
+      "Meaning",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "`NT_STATUS_LOGON_FAILURE`",
+       "Bad credentials, or wrong domain",
+       "Check `-d <DOMAIN>`; try `--local-auth` in NetExec"
+      ],
+      [
+       "`NT_STATUS_ACCESS_DENIED`",
+       "Authenticated but no rights to that share",
+       "Try another share or account; check `smbmap` permissions"
+      ],
+      [
+       "`NT_STATUS_BAD_NETWORK_NAME`",
+       "Share name does not exist",
+       "Re-list shares; watch spaces and `$` suffixes"
+      ],
+      [
+       "`NT_STATUS_IO_TIMEOUT`",
+       "445 filtered",
+       "Try 139 (`-p 139`), or confirm the host is up"
+      ],
+      [
+       "`protocol negotiation failed`",
+       "Dialect mismatch",
+       "`-m SMB2` / `-m SMB3` / `-m NT1`"
+      ],
+      [
+       "`session setup failed: NT_STATUS_MORE_PROCESSING_REQUIRED`",
+       "Kerberos clock skew or unsupported auth",
+       "Sync time (`sudo ntpdate <DC>` / `timedatectl`), or use NTLM"
+      ],
+      [
+       "`smbclient: command not found`",
+       "Package missing",
+       "`sudo apt install smbclient smbmap`"
+      ],
+      [
+       "Works with IP, fails with hostname",
+       "Name resolution",
+       "Add the entry to `/etc/hosts`"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "**Stop condition:** if null, guest and one credential all fail and the share list is empty, SMB is probably not the entry point — move to another service and come back only with a new credential."
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-quick-workflow",
+   "title": "Quick workflow",
+   "rawTitle": "J. Quick workflow",
+   "blocks": [
+    {
+     "type": "ol",
+     "items": [
+      "`nmap -sCV -p139,445` — confirm and version.",
+      "NSE baseline (Step 02) — OS, domain, shares, users.",
+      "`smbclient -N -L //<TARGET_IP>/` — null session.",
+      "`smbmap -H <TARGET_IP> -u '' -p ''` — permissions.",
+      "`smbmap -r <SHARE_NAME> --dir-only` — map the tree (lowercase `-r`).",
+      "Download and inspect (Steps 11-13).",
+      "With credentials: `nxc smb... --shares --users --groups --pass-pol`.",
+      "Re-run Steps 5-6 with the new identity.",
+      "Record signing status and whether relay is *actually* feasible."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-evidence-to-preserve",
+   "title": "Evidence to preserve",
+   "rawTitle": "K. Evidence to preserve",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "The port/version table and the SMB signing line.",
+      "The share table **before and after** each new credential.",
+      "File paths (not just contents) of anything containing credentials.",
+      "The exact command used to retrieve each file, so the path is reproducible."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-secret-discovery-on-shares",
+   "title": "Secret discovery on shares",
+   "rawTitle": "Secret discovery on shares",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "smb-22",
+     "n": "22",
+     "title": "Snaffler for credential-shaped files",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "windows",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "powershell",
+       "code": ".\\Snaffler.exe -s -d <DOMAIN> -o <OUTPUT_FILE>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "prereqs": "`Snaffler.exe` is not installed here; it runs from a Windows host with read access to the shares. No share was scanned for this note.",
+      "lookFor": "files flagged as containing passwords, keys, tokens or configuration snippets.",
+      "decision": "a hit in a script or config → capture the account and try it on SMB/AD; a hit in a share you already own → check whether it is reused elsewhere.",
+      "next": "retrieve the file with `smbclient` (Step 12) and validate the credential.",
+      "mistake": "treating every hit as a credential — Snaffler also flags benign words; read the context before using it.",
+      "evidence": "the Snaffler log with the file path and the match reason."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "smb-23",
+     "n": "23",
+     "title": "Interactive recursive download with smbclient",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "smbclient -U '<DOMAIN>/<USERNAME>%<PASSWORD>' //<TARGET_IP>/<SHARE_NAME>\nsmb: \\> recurse ON\nsmb: \\> prompt OFF\nsmb: \\> mget *"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "the `smb: \\>` prompt followed by each file being retrieved without a confirmation question.",
+      "decision": "need the whole tree → the interactive form above; need a single command for a script → use the `-c 'recurse ON; prompt OFF; mget *'` form from Step 11.",
+      "next": "triage what you pulled (Step 13).",
+      "mistake": "running `mget *` before setting `prompt OFF` — smbclient asks about every file and the transfer stalls.",
+      "evidence": "the session transcript and the downloaded directory listing."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-known-vulnerability-spot-checks",
+   "title": "Known-vulnerability spot checks",
+   "rawTitle": "Known-vulnerability spot checks",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "smb-24",
+     "n": "24",
+     "title": "SMBGhost (CVE-2020-0796)",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "either",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -p445 --script smb-vuln-cve-2020-0796 <TARGET_IP>\nnxc smb <TARGET_IP> -u '' -p '' --shares"
+      },
+      {
+       "lang": "bash",
+       "code": "# on the target as a low-privilege user: local privilege escalation\n.\\cve-2020-0796-lpe.exe\nwhoami"
+      },
+      {
+       "lang": "powershell",
+       "code": "# defensive workaround only, if you administer the host\nSet-ItemProperty -Path \"HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters\" `\n  -Name DisableCompression -Type DWORD -Value 1 -Force"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "prereqs": "Windows 10 1903/1909 or Server 2019 below the March 2020 patch, with SMBv3 compression enabled. The check is read-only; the exploit is kernel memory corruption and is not.",
+      "lookFor": "`VULNERABLE` from the NSE check (or a positive compression response from a Python scanner), an OS build in the affected range, and `NT AUTHORITY\\SYSTEM` after the LPE binary.",
+      "decision": "the script says vulnerable *and* the build matches → test the LPE only in a snapshot. Script missing, erroring or negative → confirm the build by hand and move on rather than guessing.",
+      "next": "[Windows Privilege Escalation](#/p/windows-privesc) to consolidate, or Step 21 to compare with MS17-010.",
+      "mistake": "firing a kernel exploit at a fragile exam VM. SMBGhost corrupts kernel memory, and the wrong build blue-screens the host.",
+      "evidence": "the scanner output, the OS build and version, and the post-exploit `whoami`."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "smb",
+     "tags": [
+      "smb"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-references",
+   "title": "References",
+   "rawTitle": "M. References",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "Samba `smbclient` manual: [https://www.samba.org/samba/docs/current/man-html/smbclient.1.html](https://www.samba.org/samba/docs/current/man-html/smbclient.1.html)",
+      "smbmap usage: [https://github.com/ShawnDEvans/smbmap](https://github.com/ShawnDEvans/smbmap)",
+      "NetExec wiki: [https://www.netexec.wiki/](https://www.netexec.wiki/)",
+      "MS17-010 advisory: [https://learn.microsoft.com/en-us/security-updates/securitybulletins/2017/ms17-010](https://learn.microsoft.com/en-us/security-updates/securitybulletins/2017/ms17-010)",
+      "CVE-2020-0796 (SMBGhost) advisory: [https://msrc.microsoft.com/update-guide/vulnerability/CVE-2020-0796](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2020-0796)"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "smb-verification-note",
+   "title": "Verification note",
+   "rawTitle": "N. Verification note",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Flags were checked against `smbclient --help`, `smbmap -h` and `nxc smb --help` on this machine. The `smbmap -R` defect was reproduced (`unrecognized arguments: -R x`), which is why this page uses lowercase `-r` throughout. No SMB session was opened against a live host for this page, so nothing here is **Lab Tested**."
+    },
+    {
+     "type": "p",
+     "text": "Step 24 was adapted from the private lotus-vault field notes. The `smb-vuln-cve-2020-0796` NSE script is a community addition and is not in the stock Nmap script set on this machine, so the step names it as an optional check and pairs it with the build/compression confirmation. SMBGhost is kernel-level and version specific; no host was scanned or exploited here, so the step is **Documented**."
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 24,
+ "commandCount": 23
+}

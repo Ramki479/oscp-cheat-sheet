@@ -1,8 +1,9 @@
 /* Offline cache: app shell + generated command data. */
 /* Bump VERSION whenever data/*.json or the shell changes, so returning visitors drop the
    old cache. `npm run check:cache` fails CI when a rebuilt dataset ships a stale name. */
-const VERSION = "oscp-cheat-v36";
+const VERSION = "oscp-cheat-v37";
 const CACHE = VERSION;
+const PAGE_CONCURRENCY = 6;
 const SHELL = [
   "./",
   "./index.html",
@@ -14,7 +15,7 @@ const SHELL = [
   "./assets/machines.js",
   "./assets/guide.js",
   "./assets/evidence.js",
-  "./data/commands.json",
+  "./data/index.json",
   "./data/variables.json",
   "./data/tools.json",
   "./data/meta.json",
@@ -22,11 +23,27 @@ const SHELL = [
   "./icons/icon.svg"
 ];
 
+/**
+ * The app fetches one page file per route. Precache them after the shell so a
+ * reader can go fully offline, without putting 60 files on the first render's
+ * critical path. Failures are tolerated: install must succeed on a flaky link.
+ */
+async function precachePages(cache) {
+  const response = await fetch("./data/index.json", { cache: "no-store" });
+  if (!response.ok) return;
+  const index = await response.json();
+  const urls = (index.pages || []).map((page) => `./data/pages/${page.slug}.json`);
+  for (let i = 0; i < urls.length; i += PAGE_CONCURRENCY) {
+    await Promise.allSettled(urls.slice(i, i + PAGE_CONCURRENCY).map((url) => cache.add(url)));
+  }
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE).then(async (cache) => {
       // Cache what we can; one missing optional asset must not break install.
       await Promise.allSettled(SHELL.map((url) => cache.add(url)));
+      await precachePages(cache).catch(() => {});
       self.skipWaiting();
     })
   );

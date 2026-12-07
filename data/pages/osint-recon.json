@@ -1,0 +1,406 @@
+{
+ "slug": "osint-recon",
+ "title": "OSINT & External Footprinting",
+ "navTitle": "",
+ "icon": "🌐",
+ "sector": "recon",
+ "group": "recon",
+ "groupLabel": "Recon & Enumeration",
+ "kind": "workflow",
+ "order": 30,
+ "reviewed": "2026-12-06",
+ "tags": [
+  "osint"
+ ],
+ "description": "external recon is the part of enumeration you can do before touching the target. Registration records, DNS, certificate logs and cloud indexes describe the organisation's real estate without sending a packet to its hosts. The output is a short, de-duplicated list of hosts and people you own the right to test — not a dump of everything with the company's name on it.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "osint-recon-collect-passively",
+   "title": "Collect passively",
+   "rawTitle": "Collect passively",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "osint-recon-01",
+     "n": "01",
+     "title": "Read the registration and DNS records",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "whois <DOMAIN> | grep -Ei \"registrar:|creation date:|expiry|updated date:|name server:\"\ndig <DOMAIN> NS +short\ndig <DOMAIN> MX +short\ndig <DOMAIN> TXT +short\ndig <DOMAIN> SOA +noall +answer\nwhois <TARGET_IP> | grep -Ei \"netrange|cidr|orgname|asnumber\""
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "the registrar and dates, authoritative name servers, mail providers, SPF/verification TXT records, and the netblock owner for the target IP.",
+      "decision": "TXT records name a cloud or SaaS provider → Step 04. The domain uses third-party mail → keep those hosts out of scope.",
+      "next": "Step 02.",
+      "mistake": "treating every MX or TXT host as target infrastructure. Google, Microsoft and Atlassian addresses are third parties.",
+      "evidence": "the registrar, name servers, SPF/verification strings, and the IP netblock owner."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "osint",
+     "tags": [
+      "osint"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "osint-recon-02",
+     "n": "02",
+     "title": "Harvest subdomains from passive sources",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "curl -sS \"https://crt.sh/?q=%25.<DOMAIN>&output=json\" \\\n  | jq -r '.[].name_value' | sed 's/\\*\\.//g' | sort -u > subdomains.txt\nsubfinder -d <DOMAIN> -silent >> subdomains.txt\nsort -u subdomains.txt -o subdomains.txt\nwc -l subdomains.txt"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "new hostnames from certificate transparency and passive DNS — dev, staging, vpn, git, jenkins, internal-looking names.",
+      "decision": "a host resolves → Step 03. Nothing new → try the web archive and search engines in Step 06 before active brute force.",
+      "next": "Step 03.",
+      "mistake": "skipping the wildcard entry `*.domain`. Strip it, or every later lookup confirms a host that does not exist.",
+      "evidence": "the source of each name (crt.sh, subfinder) and the final unique list."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "osint",
+     "tags": [
+      "osint"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "osint-recon-03",
+     "n": "03",
+     "title": "Resolve and separate owned from third-party",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "while read -r h; do host \"$h\" | grep \"has address\"; done < subdomains.txt | sort -u > resolved.txt\nawk '{print $4}' resolved.txt | sort -u > ips.txt\nwhile read -r ip; do echo \"== $ip\"; whois \"$ip\" | grep -Ei \"orgname|netrange\"; done < ips.txt"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "hosts that resolve into the target's own netblock versus a CDN or SaaS provider. The same IP appearing for many names is usually a shared front end.",
+      "decision": "in-scope host → add it to the target list and scan it (Nmap page). Third-party host → record it as out of scope.",
+      "next": "Step 04 for cloud, or the Nmap page for the in-scope hosts.",
+      "mistake": "scanning a CDN edge because a subdomain pointed at it. Confirm the netblock owner first.",
+      "evidence": "the host → IP → owner mapping and the in-scope shortlist."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "osint",
+     "tags": [
+      "osint"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "osint-recon-expand-the-footprint",
+   "title": "Expand the footprint",
+   "rawTitle": "Expand the footprint",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "osint-recon-04",
+     "n": "04",
+     "title": "Look for exposed cloud storage",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "curl -sS \"https://<DOMAIN>/\" \\\n  | grep -Eo \"https?://[A-Za-z0-9.\\-]+(amazonaws\\.com|blob\\.core\\.windows\\.net|storage\\.googleapis\\.com)\" | sort -u\naws s3 ls \"s3://<DOMAIN>-backup\" --no-sign-request\ncurl -sS \"https://<DOMAIN>-backup.s3.amazonaws.com/\" | head"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a bucket name derived from the domain, a public listing, or a `AccessDenied` that still confirms the bucket exists. In a browser, search engines also index public buckets with `site:s3.amazonaws.com \"<DOMAIN>\"`.",
+      "decision": "listing works → record the exposed objects and their sensitivity. `AccessDenied` → the name is taken but private; note it and move on.",
+      "next": "Step 05.",
+      "mistake": "downloading everything in a public bucket. List a few objects, record the exposure, and stop; bulk copying is rarely necessary and easy to mis-handle.",
+      "evidence": "the bucket URL, the listing or denial response, and a sample of exposed object names."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "osint",
+     "tags": [
+      "osint"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "osint-recon-05",
+     "n": "05",
+     "title": "Harvest names and email patterns",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "theHarvester -d <DOMAIN> -b bing,duckduckgo -l 200 -f harvest\ncat harvest.json | jq -r '.emails[]?' | sort -u | head"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a consistent email pattern (`first.last@`, `f.last@`, `first@`) and names that map to usernames. Public profiles confirm the pattern; do not scrape private data.",
+      "decision": "a pattern is clear → generate a small user list (Login Brute Forcing page). No pattern → use the names you found and test both common forms.",
+      "next": "authenticated testing or password spraying, once you have a login surface.",
+      "mistake": "building a huge user list from a guessed pattern and spraying it. A handful of verified names is safer and less noisy.",
+      "evidence": "the source of each name, the inferred pattern, and the resulting user list."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "osint",
+     "tags": [
+      "osint"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "osint-recon-06",
+     "n": "06",
+     "title": "Check archives and indexed pages",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "curl -sS \"http://web.archive.org/cdx/search/cdx?url=<DOMAIN>/*&output=json&collapse=urlkey&limit=200\" \\\n  | jq -r '.[1:][] | .[2]' | sort -u | head -50\ncurl -sS \"https://<DOMAIN>/robots.txt\"\ncurl -sS \"https://<DOMAIN>/.well-known/security.txt\""
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "old admin panels, backup files, API paths and parameters that no longer appear on the live site. Archived JavaScript often keeps endpoints that were later hidden.",
+      "decision": "an old path still resolves → add it to content discovery. It 404s → search the archive snapshot for the response body.",
+      "next": "the Directory & Virtual Host page or the HTTP page.",
+      "mistake": "trusting an archived URL as live. Always re-request it against the current target.",
+      "evidence": "the archive URL and snapshot date, plus the live status of anything you reuse."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "osint",
+     "tags": [
+      "osint"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "osint-recon-07",
+     "n": "07",
+     "title": "Automate the pipeline and record scope",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "mkdir -p recon/<DOMAIN>\nwhois <DOMAIN> > recon/<DOMAIN>/whois.txt\ndig <DOMAIN> ANY > recon/<DOMAIN>/dns.txt\nsubfinder -d <DOMAIN> -silent | sort -u > recon/<DOMAIN>/subdomains.txt\nwhile read -r h; do host \"$h\" | grep \"has address\"; done < recon/<DOMAIN>/subdomains.txt > recon/<DOMAIN>/resolved.txt"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "one directory per domain with raw output, so every later claim can be traced to a command.",
+      "decision": "the in-scope list is stable → move to active scanning. Still finding hosts → repeat the passive sources after a few days; certificate logs update continuously.",
+      "next": "Nmap and the Vulnerability Assessment page.",
+      "mistake": "mixing passive and active results in one file without labels. Keep the raw output and a separate, human-reviewed scope list.",
+      "evidence": "the recon directory, the scope list, and the date each source was queried."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "osint",
+     "tags": [
+      "osint"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "osint-recon-decision-tree",
+   "title": "Decision tree",
+   "rawTitle": "Decision tree",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Finding",
+      "Do this",
+      "Do not"
+     ],
+     "rows": [
+      [
+       "TXT reveals a SaaS provider",
+       "Note it, keep it out of scope (Step 01)",
+       "Scan the provider"
+      ],
+      [
+       "Certificate log shows new hosts",
+       "Resolve and classify (Step 03)",
+       "Scan every name blindly"
+      ],
+      [
+       "Host resolves to a CDN",
+       "Check the netblock owner (Step 03)",
+       "Assume it is the origin"
+      ],
+      [
+       "S3 bucket lists objects",
+       "Record the exposure (Step 04)",
+       "Download the whole bucket"
+      ],
+      [
+       "Email pattern is clear",
+       "Small verified user list (Step 05)",
+       "Spray a guessed pattern"
+      ],
+      [
+       "Archive shows an old path",
+       "Re-request it live (Step 06)",
+       "Report it as current"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "osint-recon-troubleshooting",
+   "title": "Troubleshooting",
+   "rawTitle": "Troubleshooting",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Symptom",
+      "Cause",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "`crt.sh` times out",
+       "Large result or rate limit",
+       "Query the apex without `%25.` and add `&limit=`"
+      ],
+      [
+       "Every subdomain resolves",
+       "Wildcard DNS",
+       "Strip `*.` and test a random name"
+      ],
+      [
+       "`whois` is rate limited",
+       "Too many queries",
+       "Space them out or use the RIR's web form"
+      ],
+      [
+       "`theHarvester` returns nothing",
+       "Source blocked or no index",
+       "Try another `-b` source, check the domain spelling"
+      ],
+      [
+       "Bucket returns `AccessDenied`",
+       "Name exists, private",
+       "Record it and stop"
+      ],
+      [
+       "Archived URL 404s",
+       "Snapshot only",
+       "Read the snapshot body for the old response"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "osint-recon-evidence",
+   "title": "Evidence",
+   "rawTitle": "Evidence",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "WHOIS and DNS output with the query date.",
+      "The subdomain list and each source it came from.",
+      "The host → IP → owner classification, with out-of-scope hosts marked.",
+      "Cloud buckets found and whether they listed, denied or did not exist.",
+      "Names/emails and the inferred pattern, with the source.",
+      "Archive URLs, snapshot dates, and live status."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "osint-recon-references",
+   "title": "References",
+   "rawTitle": "References",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "`whois(1)`, `dig(1)`, `host(1)`.",
+      "crt.sh:",
+      "Subfinder:",
+      "theHarvester:",
+      "Wayback CDX API:"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "osint-recon-verification-note",
+   "title": "Verification note",
+   "rawTitle": "Verification note",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Commands were adapted from the private lotus-vault field notes and checked against the locally installed `whois`, `dig`, `host`, `subfinder`, `theHarvester`, `jq` and `curl`. `amass`, `waybackurls` and the `aws` CLI are not installed here, so the page uses `subfinder`, the Wayback CDX API and a `curl` bucket check, with the `aws s3 ls` line kept as the documented alternative. No target was contacted, so every step is **Documented**. Passive sources can be stale or rate limited; scope classification is environment dependent."
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 7,
+ "commandCount": 7
+}

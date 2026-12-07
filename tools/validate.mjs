@@ -147,6 +147,55 @@ if (!fs.existsSync(toolsFile)) {
   }
 }
 
+/* browser split ------------------------------------------------------- */
+// The app boots from index.json and then fetches data/pages/<slug>.json. If the
+// split drifts from the aggregate dataset, routes 404 or anchors disappear.
+const indexFile = path.join(ROOT, "data", "index.json");
+const pagesDir = path.join(ROOT, "data", "pages");
+if (!fs.existsSync(indexFile)) {
+  fail("data/index.json is missing — run npm run build");
+} else if (!fs.existsSync(pagesDir)) {
+  fail("data/pages/ is missing — run npm run build");
+} else {
+  const index = JSON.parse(fs.readFileSync(indexFile, "utf8"));
+  const indexSlugs = (index.pages || []).map(p => p.slug);
+  const commandSlugs = pages.map(p => p.slug);
+  if (JSON.stringify(indexSlugs) !== JSON.stringify(commandSlugs)) {
+    fail("index.json page order/slugs do not match commands.json");
+  }
+  const allStepIds = steps.map(s => s.id);
+  const indexStepIds = (index.steps || []).map(s => s.id);
+  if (JSON.stringify(indexStepIds) !== JSON.stringify(allStepIds)) {
+    fail("index.json step index does not match the step list");
+  }
+  const anchorIds = new Set((index.anchors || []).map(a => a.id));
+  for (const page of pages) {
+    const file = path.join(pagesDir, `${page.slug}.json`);
+    if (!fs.existsSync(file)) { fail(`missing page file data/pages/${page.slug}.json`); continue; }
+    const split = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (split.slug !== page.slug) fail(`data/pages/${page.slug}.json declares ${split.slug}`);
+    if (!Array.isArray(split.sections) || split.sections.length !== page.sections.length) {
+      fail(`data/pages/${page.slug}.json section count does not match commands.json`);
+    }
+    for (const section of page.sections) {
+      if (!anchorIds.has(section.id)) fail(`index.json has no anchor for section ${section.id}`);
+      for (const alias of section.aliases || []) {
+        if (!anchorIds.has(alias)) fail(`index.json has no anchor for alias ${alias}`);
+      }
+      for (const block of section.blocks) {
+        if (block.type === "step" && !anchorIds.has(block.id)) fail(`index.json has no anchor for step ${block.id}`);
+      }
+    }
+    for (const key of ["title", "sector", "order", "stepCount", "commandCount"]) {
+      if (split[key] !== page[key]) fail(`data/pages/${page.slug}.json ${key} does not match commands.json`);
+    }
+  }
+  const extra = fs.readdirSync(pagesDir).filter(f => f.endsWith(".json") && !commandSlugs.includes(f.replace(/\.json$/, "")));
+  if (extra.length) fail(`stale page files: ${extra.join(", ")}`);
+  if (!Array.isArray(index.templates) || !index.templates.length) fail("index.json has no command templates");
+  if (!Array.isArray(index.vocabulary) || !index.vocabulary.length) fail("index.json has no search vocabulary");
+}
+
 console.log(`sectors: ${sectors.length}`);
 console.log(`pages: ${pages.length}`);
 console.log(`steps: ${steps.length}`);

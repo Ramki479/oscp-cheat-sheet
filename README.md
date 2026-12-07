@@ -125,8 +125,10 @@ browsers. Serve the folder over HTTP. The service worker also requires
   missing, the command is still copied and the toast names the unresolved tokens.
 - **Missing value banners** — unresolved placeholders stay visible under the command and
   are listed by name, so a command is never silently wrong.
-- **Offline** — PWA manifest + service worker. App shell is cache-first; JSON uses
-  stale-while-revalidate. The header badge reports network/offline readiness.
+- **Offline** — PWA manifest + service worker. The shell and `data/index.json` load
+  first, then one page body per route; `data/pages/*.json` loads are cached and the
+  worker precaches the rest in the background. JSON uses stale-while-revalidate. The
+  header badge reports network/offline readiness.
 - **No third-party requests** — fonts, icons and code are all local.
 
 ### Secrets policy
@@ -158,7 +160,10 @@ content/tool-registry.json    curated tool metadata (executable, package, privil
         ▼  tools/parse.mjs     mask <TOKENS> → tables → inline → fences → sections → steps
                              apply stable IDs, extended fields, drop Related pages,
                              Notion links and stale Quick nav lists
-data/commands.json            sectors, pages, sections, steps, commands, fields, tags, services
+data/index.json               boot payload: page metadata, flat step index, anchors,
+                              services, sectors, search facets/vocabulary/templates
+data/pages/<slug>.json        one full page body, fetched when that route is opened
+data/commands.json            internal aggregate for tools and tests — not bundled
 data/variables.json           variable registry (label, example, aliases, sensitive)
 data/tools.json               tool registry resolved against the commands (pages that use it)
 data/meta.json                sector/page counts, source checksums, normalization warnings
@@ -169,7 +174,7 @@ assets/app.js                 DOM/routing/drawer/copy/persistence/service worker
 index.html · assets/app.css   static shell
 sw.js · manifest.webmanifest  offline cache
         │
-        ▼  tools/bundle.mjs  copy shell + data/ (and nothing else) into build/
+        ▼  tools/bundle.mjs  copy shell + browser data (commands.json excluded) into build/
 build/                        deployable site — the publish directory for static hosts
 vercel.json                   cache headers; no build step
 render.yaml                   Render blueprint: build + publish ./build
@@ -193,7 +198,7 @@ troubleshooting and evidence.
 A second, standalone deliverable is generated from the same dataset:
 
 ```
-data/commands.json
+data/commands.json            internal aggregate (data/index.json + data/pages/ feed the app)
         │
         ▼  tools/build-ad-page.mjs   select AD enumeration steps by ID, inline CSS + JS
 ad-enumeration.html           single-file AD enumeration site (discovery only)

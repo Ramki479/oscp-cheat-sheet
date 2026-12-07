@@ -32,11 +32,15 @@ const REQUIRED = [
   "assets/guide.js",
   "assets/evidence.js",
   "icons/icon.svg",
-  "data/commands.json",
+  "data/index.json",
   "data/variables.json",
   "data/meta.json",
   "data/tools.json"
 ];
+
+// commands.json is the aggregate used by tools and tests. The browser boots from
+// index.json and then fetches one file per page, so the aggregate stays internal.
+const DATA_INTERNAL = new Set(["commands.json"]);
 
 // Start clean so a file deleted from the source cannot linger in build/.
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -51,7 +55,19 @@ for (const file of FILES) {
 for (const dir of DIRS) {
   const src = path.join(ROOT, dir);
   if (!fs.existsSync(src)) continue;
-  fs.cpSync(src, path.join(OUT, dir), { recursive: true });
+  fs.cpSync(src, path.join(OUT, dir), {
+    recursive: true,
+    // Only the data directory has an internal-only file; assets keep everything.
+    filter: dir === "data" ? (entry) => !DATA_INTERNAL.has(path.basename(entry)) : undefined
+  });
+}
+
+const pageFiles = fs.existsSync(path.join(OUT, "data", "pages"))
+  ? fs.readdirSync(path.join(OUT, "data", "pages")).filter(f => f.endsWith(".json"))
+  : [];
+if (!pageFiles.length) {
+  console.error("bundle: build/data/pages/ is empty; run `node tools/parse.mjs` first.");
+  process.exit(1);
 }
 
 const missing = REQUIRED.filter((rel) => !fs.existsSync(path.join(OUT, rel)));

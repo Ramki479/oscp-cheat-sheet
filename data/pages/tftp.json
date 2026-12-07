@@ -1,0 +1,338 @@
+{
+ "slug": "tftp",
+ "title": "TFTP — Complete Command Reference",
+ "navTitle": "",
+ "icon": "📦",
+ "sector": "network",
+ "group": "network",
+ "groupLabel": "Network Services",
+ "kind": "service",
+ "order": 130,
+ "reviewed": "2026-12-05",
+ "tags": [
+  "tftp"
+ ],
+ "description": "TFTP is FTP with the safety rails removed: UDP 69, no authentication, no directory listing, and often a writable directory. When it is open you can usually read a device config or boot image by guessing the filename, and sometimes upload a replacement. There is nothing to log in to — the whole protocol is the misconfiguration.",
+ "intro": [],
+ "sections": [
+  {
+   "id": "tftp-detect-tftp",
+   "title": "Detect TFTP",
+   "rawTitle": "Detect TFTP",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "tftp-01",
+     "n": "01",
+     "title": "Probe UDP 69",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "sudo nmap -sU -p69 -sV <TARGET_IP>\nsudo nmap -sU -p69 --script tftp-enum <TARGET_IP>"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "`69/udp open` and filenames returned by `tftp-enum`.",
+      "decision": "open and a filename returns → Step 02. `open|filtered` with no data → send a real read in Step 02; a UDP scan alone is not proof.",
+      "next": "Step 02.",
+      "mistake": "scanning UDP through a SOCKS proxy. SOCKS carries TCP only; run the probe from the pivot.",
+      "evidence": "the nmap UDP result and the filename list."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "tftp",
+     "tags": [
+      "tftp"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "tftp-02",
+     "n": "02",
+     "title": "Read a file you can name",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "tftp <TARGET_IP> -c get config.txt\ntftp <TARGET_IP> -c get running-config\ntftp -m binary <TARGET_IP> -c get firmware.bin\nls -l config.txt running-config firmware.bin"
+      },
+      {
+       "lang": "text",
+       "code": "tftp <TARGET_IP>\nbinary\nget config.txt\nget running-config\nquit"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a file that arrives locally and is non-empty, especially a device configuration or backup.",
+      "decision": "`running-config` or `config.txt` arrives → Step 03. `File not found` → the filename is wrong; go to Step 03 and enumerate.",
+      "next": "Step 03.",
+      "mistake": "leaving the client in ASCII mode for a binary image. Run `binary` (or `-m binary`) or the download is corrupted.",
+      "evidence": "the exact filename, the byte size, and a hash of the file."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "tftp",
+     "tags": [
+      "tftp"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "tftp-anonymous-access",
+   "title": "Anonymous access",
+   "rawTitle": "Anonymous access",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "tftp-03",
+     "n": "03",
+     "title": "Enumerate filenames",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "nmap -sU -p69 --script tftp-enum --script-args tftp-enum.filelist=<WORDLIST> <TARGET_IP>\ntftp <TARGET_IP> -c get <FILE>\ntftp <TARGET_IP> -c get backup.cfg\ntftp <TARGET_IP> -c get startup-config"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "any filename the server accepts. TFTP has no listing, so every hit is a guess that landed.",
+      "decision": "a config or backup returns → Step 04. Nothing returns → the directory may be write-only or the service is a honeypot; test Step 05 carefully.",
+      "next": "Step 04.",
+      "mistake": "assuming a failed `get` means the service is closed. TFTP returns an error packet per filename; only the UDP port state tells you it is listening.",
+      "evidence": "the wordlist used and every filename that returned data."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "tftp",
+     "tags": [
+      "tftp"
+     ]
+    },
+    {
+     "type": "step",
+     "id": "tftp-04",
+     "n": "04",
+     "title": "Harvest the file",
+     "priority": "Core",
+     "priorityRaw": "Core",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "strings config.txt | grep -iE \"pass|secret|community|key|user\"\ngrep -iE \"enable|username|password|snmp-server\" running-config\nfile firmware.bin\nbinwalk firmware.bin"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "an enable password, SNMP community, VPN key, or a firmware image with embedded credentials.",
+      "decision": "a credential appears → validate it on SSH, SMB, or the device's management interface. No credential but firmware → extract it offline.",
+      "next": "the relevant service page or credential reuse.",
+      "mistake": "reading only the first screen of a long config. Pipe it through a search and keep the whole file as evidence.",
+      "evidence": "the filename, the matching line, and the credential (redacted in a shared report)."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "tftp",
+     "tags": [
+      "tftp"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "tftp-exploit",
+   "title": "Exploit",
+   "rawTitle": "Exploit",
+   "blocks": [
+    {
+     "type": "step",
+     "id": "tftp-05",
+     "n": "05",
+     "title": "Test unauthenticated write",
+     "priority": "Conditional",
+     "priorityRaw": "Conditional",
+     "runOn": "kali",
+     "status": "Documented",
+     "statusRaw": "Documented",
+     "commands": [
+      {
+       "lang": "bash",
+       "code": "echo test > shell.txt\ntftp <TARGET_IP> -c put shell.txt\ntftp <TARGET_IP> -c get shell.txt"
+      },
+      {
+       "lang": "text",
+       "code": "tftp <TARGET_IP>\nbinary\nput shell.txt\nget shell.txt\nquit"
+      }
+     ],
+     "outputs": [],
+     "fields": {
+      "lookFor": "a successful `put`, then the same bytes on `get`.",
+      "decision": "write works → record it as an impact finding. On a network device, a writable config path can change the running configuration; get explicit authorisation before touching it.",
+      "next": "evidence capture.",
+      "mistake": "overwriting a live device config as a \"test\". Upload a harmless canary filename and remove it afterwards.",
+      "evidence": "the upload command, the read-back, and the cleanup."
+     },
+     "nextStep": "",
+     "notes": "",
+     "tables": [],
+     "service": "tftp",
+     "tags": [
+      "tftp"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "tftp-decision-tree",
+   "title": "Decision tree",
+   "rawTitle": "Decision tree",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Finding",
+      "Do this",
+      "Do not"
+     ],
+     "rows": [
+      [
+       "69/udp open",
+       "Try a known filename (Step 02)",
+       "Expect a directory listing"
+      ],
+      [
+       "Filename returns data",
+       "Read the config (Step 04)",
+       "Stop at the first file"
+      ],
+      [
+       "`File not found`",
+       "Enumerate names (Step 03)",
+       "Conclude the service is closed"
+      ],
+      [
+       "Write succeeds",
+       "Record impact (Step 05)",
+       "Change a live config without approval"
+      ],
+      [
+       "Credential in a config",
+       "Reuse it (Step 04)",
+       "Leave it unrecorded"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "tftp-troubleshooting",
+   "title": "Troubleshooting",
+   "rawTitle": "Troubleshooting",
+   "blocks": [
+    {
+     "type": "table",
+     "headers": [
+      "Symptom",
+      "Cause",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "`Timeout` on every get",
+       "Wrong filename or filtered UDP",
+       "Confirm the port from the pivot"
+      ],
+      [
+       "Download corrupt",
+       "ASCII mode for a binary",
+       "`binary` / `-m binary`"
+      ],
+      [
+       "`Permission denied` on put",
+       "Directory is read-only",
+       "Record read access and move on"
+      ],
+      [
+       "Works locally, not through a pivot",
+       "SOCKS has no UDP",
+       "Run TFTP from the pivot"
+      ]
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "tftp-evidence",
+   "title": "Evidence",
+   "rawTitle": "Evidence",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "The UDP port state and the filename list.",
+      "Every file retrieved, with size and hash.",
+      "The exact line containing a credential or config weakness.",
+      "For write access: the canary name, the read-back, and the cleanup."
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "tftp-references",
+   "title": "References",
+   "rawTitle": "References",
+   "blocks": [
+    {
+     "type": "ul",
+     "items": [
+      "`man tftp`, `nmap --script-help tftp-enum`.",
+      "RFC 1350, the TFTP protocol:"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "tftp-verification-note",
+   "title": "Verification note",
+   "rawTitle": "Verification note",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Commands were adapted from the private lotus-vault field notes and checked against the locally installed `tftp` client and `nmap` script list. No TFTP server was contacted, so every step is **Documented**. Write access and credential reuse are environment dependent and must be authorised before testing."
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "stepCount": 5,
+ "commandCount": 7
+}
