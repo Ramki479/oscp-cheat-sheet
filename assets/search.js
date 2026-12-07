@@ -60,6 +60,7 @@ const PHASE_BY_SLUG = {
   "post-exploitation": "Lateral movement", "attack-workflow": "Workflow",
   "machine-notes": "Evidence", "exam-checklist": "Evidence",
   "exam-execution": "Reporting", "exam-rules": "Exam rules",
+  "exam-triage": "Exam triage",
   troubleshooting: "Troubleshooting", "tool-reference": "Reference"
 };
 

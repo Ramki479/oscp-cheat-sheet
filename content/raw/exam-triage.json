@@ -1,0 +1,10 @@
+{
+  "slug": "exam-triage",
+  "title": "Exam Triage — Clock, Score Route & Stuck Playbooks",
+  "sector": "start",
+  "order": 35,
+  "icon": "🧠",
+  "kind": "workflow",
+  "tags": ["exam"],
+  "reviewed": "2026-12-07"
+}

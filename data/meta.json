@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-07T05:49:25.575Z",
- "pageCount": 59,
+ "generatedAt": "2026-12-07T05:57:15.672Z",
+ "pageCount": 60,
  "sectorCount": 9,
  "sectors": [
   {
@@ -9,9 +9,9 @@
    "icon": "🧭",
    "order": 10,
    "description": "How to work a box and how to work the exam: the process, the clock, the notes and the evidence you keep.",
-   "pageCount": 6,
-   "stepCount": 23,
-   "commandCount": 18
+   "pageCount": 7,
+   "stepCount": 31,
+   "commandCount": 30
   },
   {
    "id": "recon",
@@ -95,14 +95,15 @@
   }
  ],
  "source": {
-  "pages": 58,
-  "steps": 707,
-  "commands": 816,
-  "rawBytes": 902873,
+  "pages": 59,
+  "steps": 715,
+  "commands": 828,
+  "rawBytes": 916377,
   "checksums": {
    "attack-workflow.html": "bd2c7e63cf9bf827",
    "exam-rules.html": "49c63bc77f4a5741",
    "exam-execution.html": "9b2b908c9c4943b3",
+   "exam-triage.md": "05f882ac4948a880",
    "exam-checklist.html": "216d0fd49daa4d5d",
    "machine-notes.html": "a824b9b69db3bcc2",
    "troubleshooting.html": "0383d0017451184e",

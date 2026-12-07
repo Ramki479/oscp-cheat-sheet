@@ -49,8 +49,8 @@
     "KALI_IP"
    ],
    "description": "",
-   "occurrences": 111,
-   "inCommands": 105
+   "occurrences": 113,
+   "inCommands": 107
   },
   {
    "token": "BASE64_BLOB",
@@ -181,8 +181,8 @@
    "kind": "domain",
    "aliases": [],
    "description": "",
-   "occurrences": 234,
-   "inCommands": 228
+   "occurrences": 239,
+   "inCommands": 233
   },
   {
    "token": "DOMAIN_CONTROLLER_IP",
@@ -193,8 +193,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 92,
-   "inCommands": 90
+   "occurrences": 99,
+   "inCommands": 97
   },
   {
    "token": "DOMAIN_PART1",
@@ -361,8 +361,8 @@
    "kind": "cidr",
    "aliases": [],
    "description": "",
-   "occurrences": 24,
-   "inCommands": 20
+   "occurrences": 25,
+   "inCommands": 21
   },
   {
    "token": "KEYWORD",
@@ -399,8 +399,8 @@
     "LPORT"
    ],
    "description": "",
-   "occurrences": 191,
-   "inCommands": 174
+   "occurrences": 193,
+   "inCommands": 176
   },
   {
    "token": "NEW_PASSWORD",
@@ -449,8 +449,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 47,
-   "inCommands": 43
+   "occurrences": 50,
+   "inCommands": 46
   },
   {
    "token": "PASSWORD",
@@ -461,8 +461,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 207,
-   "inCommands": 203
+   "occurrences": 212,
+   "inCommands": 208
   },
   {
    "token": "PATH",
@@ -499,8 +499,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 1,
-   "inCommands": 1
+   "occurrences": 2,
+   "inCommands": 2
   },
   {
    "token": "RANDOM",
@@ -585,8 +585,8 @@
    "kind": "port",
    "aliases": [],
    "description": "",
-   "occurrences": 44,
-   "inCommands": 36
+   "occurrences": 45,
+   "inCommands": 37
   },
   {
    "token": "SPN",
@@ -693,8 +693,8 @@
    "kind": "ip",
    "aliases": [],
    "description": "",
-   "occurrences": 704,
-   "inCommands": 695
+   "occurrences": 714,
+   "inCommands": 705
   },
   {
    "token": "TARGET_PORT",
@@ -803,8 +803,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 22,
-   "inCommands": 22
+   "occurrences": 25,
+   "inCommands": 25
   },
   {
    "token": "USERNAME",
@@ -817,8 +817,8 @@
     "USER"
    ],
    "description": "",
-   "occurrences": 281,
-   "inCommands": 278
+   "occurrences": 285,
+   "inCommands": 282
   },
   {
    "token": "VENDOR",
@@ -841,8 +841,8 @@
    "kind": "",
    "aliases": [],
    "description": "",
-   "occurrences": 4,
-   "inCommands": 3
+   "occurrences": 5,
+   "inCommands": 4
   },
   {
    "token": "WHAT",
@@ -865,8 +865,8 @@
    "kind": "path",
    "aliases": [],
    "description": "",
-   "occurrences": 67,
-   "inCommands": 67
+   "occurrences": 68,
+   "inCommands": 68
   }
  ]
 }

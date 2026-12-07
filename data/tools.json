@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-07T05:49:25.575Z",
+ "generatedAt": "2026-12-07T05:57:15.672Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -64,6 +64,7 @@
    "compat": "Checked on 7.99. --script names must exist in /usr/share/nmap/scripts.",
    "category": "enumeration",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "Troubleshooting — Complete Command Reference",
     "Nmap — Complete Command Reference",
     "Vulnerability Assessment — Nessus & OpenVAS",
@@ -91,6 +92,8 @@
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "exam-triage-03",
+    "exam-triage-04",
     "troubleshooting-08",
     "nmap-03",
     "nmap-04",
@@ -372,9 +375,11 @@
    "compat": "Legacy MS-RPC commands; many need credentials, a null session rarely answers them now.",
    "category": "smb",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "SMB — Complete Command Reference"
    ],
    "steps": [
+    "exam-triage-07",
     "smb-16"
    ]
   },
@@ -416,6 +421,7 @@
    "compat": "Checked on 1.5.1. CrackMapExec (cme) is deprecated but still installs and takes the same arguments; prefer nxc.",
    "category": "smb",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "SMB — Complete Command Reference",
     "NFS — Complete Command Reference",
     "SNMP — Complete Command Reference",
@@ -435,6 +441,8 @@
     "Credential Hunting — Windows, Linux, Shares & Captures"
    ],
    "steps": [
+    "exam-triage-04",
+    "exam-triage-07",
     "smb-07",
     "smb-14",
     "smb-20",
@@ -536,6 +544,7 @@
    "compat": "Kali and Debian install impacket-<module> wrappers; a source checkout or upstream pip install gives <module>.py. The arguments are identical.",
    "category": "smb",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "NFS — Complete Command Reference",
     "Databases — MySQL, MSSQL & PostgreSQL",
     "RDP — Complete Command Reference",
@@ -550,6 +559,7 @@
     "Windows Privilege Escalation"
    ],
    "steps": [
+    "exam-triage-07",
     "nfs-09",
     "databases-06",
     "rdp-08",
@@ -609,11 +619,13 @@
    "compat": "Needs DNS resolution of the domain and TCP to the DC. Writes a zip the BloodHound UI ingests.",
    "category": "ad",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "Active Directory — Complete Command Reference",
     "BloodHound — Collection and Path Analysis",
     "Windows Privilege Escalation"
    ],
    "steps": [
+    "exam-triage-07",
     "active-directory-05",
     "bloodhound-01",
     "windows-privesc-151"
@@ -704,9 +716,11 @@
    "compat": "Go binary, not a distro package on every build. User enumeration is loud in the DC logs.",
    "category": "ad",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "Active Directory — Complete Command Reference"
    ],
    "steps": [
+    "exam-triage-07",
     "active-directory-12"
    ]
   },
@@ -721,6 +735,7 @@
    "compat": "Rate limits and account lockout are real; check the password policy before spraying.",
    "category": "creds",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "Databases — MySQL, MSSQL & PostgreSQL",
     "RDP — Complete Command Reference",
     "POP3 & IMAP — Complete Command Reference",
@@ -729,6 +744,7 @@
     "Passwords & Hashes — Complete Command Reference"
    ],
    "steps": [
+    "exam-triage-04",
     "databases-05",
     "rdp-03",
     "pop3-imap-06",
@@ -844,6 +860,7 @@
    "compat": "No default timeout: add --max-time on anything that can hang. -I is HEAD and behaves differently from a GET.",
    "category": "web",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "Troubleshooting — Complete Command Reference",
     "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
     "OSINT & External Footprinting",
@@ -872,6 +889,7 @@
     "Credential Hunting — Windows, Linux, Shares & Captures"
    ],
    "steps": [
+    "exam-triage-04",
     "troubleshooting-05",
     "directory-vhost-02",
     "directory-vhost-12",
@@ -1070,6 +1088,7 @@
    "compat": "Checked on 2.1.0-dev. -s hides connection errors and exits 0 with no hits, so do not use it blind.",
    "category": "web",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "Directory & Virtual Host Enumeration — ffuf, Gobuster, Feroxbuster",
     "HTTP & HTTPS — Complete Command Reference",
     "File Upload — Complete Command Reference",
@@ -1077,6 +1096,7 @@
     "Web Proxies — Burp Suite & ZAP"
    ],
    "steps": [
+    "exam-triage-04",
     "directory-vhost-03",
     "directory-vhost-06",
     "directory-vhost-06a",
@@ -1244,6 +1264,7 @@
    "compat": "-o PreferredAuthentications=none is the fast way to list allowed methods.",
    "category": "transfer",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "SSH — Complete Command Reference",
     "NFS — Complete Command Reference",
     "POP3 & IMAP — Complete Command Reference",
@@ -1252,6 +1273,7 @@
     "Cracking Protected Files & Archives"
    ],
    "steps": [
+    "exam-triage-08",
     "ssh-02",
     "ssh-03",
     "ssh-12",
@@ -1473,9 +1495,11 @@
    "compat": "The client must match the server version; run the binary for both sides.",
    "category": "transfer",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "exam-triage-08",
     "tunneling-05",
     "tunneling-06",
     "tunneling-21",
@@ -1517,11 +1541,13 @@
    "compat": "TCP only. Check /etc/proxychains4.conf (not proxychains.conf on Kali) for the socks line.",
    "category": "transfer",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "Troubleshooting — Complete Command Reference",
     "Nmap — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference"
    ],
    "steps": [
+    "exam-triage-08",
     "troubleshooting-08",
     "nmap-25",
     "tunneling-57",
@@ -1676,6 +1702,7 @@
    "compat": "Local copy of Exploit-DB; searchsploit -u updates it. Paths in old exploits are usually wrong for your target.",
    "category": "transfer",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "FTP — Complete Command Reference",
     "SMTP — Complete Command Reference",
     "Common Web Applications — WordPress, Tomcat, Jenkins & More",
@@ -1685,6 +1712,7 @@
     "Windows Privilege Escalation"
    ],
    "steps": [
+    "exam-triage-04",
     "ftp-10",
     "smtp-07",
     "common-apps-05",
@@ -2081,10 +2109,12 @@
    "compat": "Use reg query/save/export; PowerShell's HKLM:\\ paths are a different syntax and do not mix with reg.exe arguments.",
    "category": "windows",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "RDP — Complete Command Reference",
     "Windows Privilege Escalation"
    ],
    "steps": [
+    "exam-triage-06",
     "rdp-05",
     "windows-privesc-11",
     "windows-privesc-110",
@@ -2154,9 +2184,11 @@
    "compat": "Deprecated and absent on recent builds; PowerShell CIM cmdlets replace it.",
    "category": "windows",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "Windows Privilege Escalation"
    ],
    "steps": [
+    "exam-triage-06",
     "windows-privesc-02",
     "windows-privesc-04",
     "windows-privesc-139"
@@ -2198,10 +2230,12 @@
    "compat": "Stores credentials in the user profile; /list shows them, /delete:target removes them.",
    "category": "windows",
    "usedBy": [
+    "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "Windows Privilege Escalation",
     "Credential Hunting — Windows, Linux, Shares & Captures"
    ],
    "steps": [
+    "exam-triage-06",
     "windows-privesc-11",
     "windows-privesc-107",
     "windows-privesc-167",

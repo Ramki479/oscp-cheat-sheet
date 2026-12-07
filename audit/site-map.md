@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-07T05:49:25.575Z from content/sectors.json and the page sidecars.
+Generated 2026-12-07T05:57:15.672Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 59 pages · 707 steps · 816 commands**
+**9 sectors · 60 pages · 715 steps · 828 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -44,6 +44,15 @@ How to work a box and how to work the exam: the process, the clock, the notes an
   - Decision tree
   - Troubleshooting
   - Pre-submission checklist
+  - References
+  - Verification note
+- [Exam Triage — Clock, Score Route & Stuck Playbooks](`#/p/exam-triage`) — workflow · 8 steps · 12 commands
+  - Plan the route (2 steps)
+  - Work the box (2 steps)
+  - Unstick the escalation (4 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
   - References
   - Verification note
 - [OSCP Exam Checklist & Evidence Collection](`#/p/exam-checklist`) — workflow · 0 steps · 0 commands
