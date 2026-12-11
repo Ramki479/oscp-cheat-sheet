@@ -1,0 +1,10 @@
+{
+  "slug": "webdav",
+  "title": "WebDAV — Complete Command Reference",
+  "sector": "network",
+  "order": 190,
+  "icon": "🗂️",
+  "kind": "service",
+  "tags": ["webdav"],
+  "reviewed": "2026-12-11"
+}

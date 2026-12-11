@@ -1,0 +1,10 @@
+{
+  "slug": "ssti",
+  "title": "Server-Side Template Injection — Complete Command Reference",
+  "sector": "web",
+  "order": 55,
+  "icon": "🧬",
+  "kind": "web",
+  "tags": ["ssti"],
+  "reviewed": "2026-12-11"
+}

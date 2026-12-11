@@ -575,6 +575,37 @@ function syncTopbarHeight() {
   if (headerHeight > 0) document.documentElement.style.setProperty("--topbar-h", `${headerHeight}px`);
 }
 
+/** Breadcrumb trail for the header. Purely presentational: links stay in the hash. */
+function syncCrumbs() {
+  const nav = $("#crumbs");
+  if (!nav) return;
+  const route = state.route;
+  const parts = [];
+  if (state.query.trim().length >= 2) {
+    parts.push({ label: "Search" });
+  } else if (route.type === "page") {
+    const page = pageBySlug(route.id);
+    parts.push({ label: sectorFor(page).label }, { label: navLabel(page) });
+  } else if (route.type === "sector") {
+    parts.push({ label: sectorById(route.id)?.label || route.id });
+  } else if (route.type === "service") {
+    parts.push({ label: "Services" }, { label: serviceLabel(route.id) });
+  } else {
+    parts.push({ label: "Handbook" });
+  }
+  if (state.guide.active) parts.push({ label: "Guide" });
+
+  const nodes = [];
+  parts.forEach((part, index) => {
+    if (index) nodes.push(el("span", { class: "crumb-sep", "aria-hidden": "true", text: "/" }));
+    const last = index === parts.length - 1;
+    const attrs = { class: last ? "crumb current" : "crumb", text: part.label };
+    if (last) attrs["aria-current"] = "page";
+    nodes.push(el("span", attrs));
+  });
+  nav.replaceChildren(...nodes);
+}
+
 /* ------------------------------------------------------------------ */
 /* sidebar                                                             */
 /* ------------------------------------------------------------------ */
@@ -731,6 +762,7 @@ function renderMain() {
   };
 
   renderServiceBar();
+  syncCrumbs();
 
   if (syncGuide()) {
     paint(() => renderGuide(main));

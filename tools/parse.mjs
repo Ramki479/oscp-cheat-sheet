@@ -113,6 +113,7 @@ const SERVICES = [
   ["rsync", "Rsync"], ["rservices", "r-services"], ["vnc", "VNC"], ["x11", "X11"],
   ["sqli", "SQL Injection"], ["xss", "XSS"], ["lfi", "File Inclusion"], ["cmdi", "Command Injection"],
   ["upload", "File Upload"], ["idor", "IDOR"], ["xxe", "XXE"], ["apps", "Common Apps"], ["bypass", "Filter Bypass"],
+  ["ssti", "SSTI"], ["massassign", "Mass Assignment"], ["webdav", "WebDAV"], ["ntlm", "NTLM Relay"],
   ["bruteforce", "Login Brute Force"], ["proxy", "Web Proxy"], ["metasploit", "Metasploit"],
   ["osint", "OSINT"], ["vulnscan", "Vulnerability Scan"], ["transfer", "File Transfer"],
   ["payloads", "Payloads"], ["trusts", "AD Trusts"],

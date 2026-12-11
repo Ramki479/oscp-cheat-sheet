@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-07T06:28:02.849Z",
+ "generatedAt": "2026-12-10T19:57:13.169Z",
  "statuses": [
   {
    "id": "Lab Tested",
@@ -85,11 +85,13 @@
     "Rsync — Complete Command Reference",
     "r-services — rlogin, rsh & rexec",
     "VNC & X11 — Complete Command Reference",
+    "WebDAV — Complete Command Reference",
     "HTTP & HTTPS — Complete Command Reference",
     "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Payloads & Web Shells — Bind, Reverse, msfvenom",
     "Active Directory — Complete Command Reference",
-    "Tunneling & Pivoting — Complete Command Reference"
+    "Tunneling & Pivoting — Complete Command Reference",
+    "LLMNR, NBT-NS and NTLM Relay — Complete Command Reference"
    ],
    "steps": [
     "exam-triage-03",
@@ -149,6 +151,7 @@
     "vnc-x11-02",
     "vnc-x11-05",
     "vnc-x11-06",
+    "webdav-01",
     "http-01",
     "common-apps-08",
     "common-apps-12",
@@ -156,7 +159,8 @@
     "active-directory-01",
     "tunneling-34",
     "tunneling-09",
-    "tunneling-72"
+    "tunneling-72",
+    "ntlm-relay-01"
    ]
   },
   {
@@ -333,11 +337,13 @@
    "category": "ad",
    "usedBy": [
     "Active Directory — Complete Command Reference",
-    "AD Trusts — Child, Parent, Forest & Double Hop"
+    "AD Trusts — Child, Parent, Forest & Double Hop",
+    "LLMNR, NBT-NS and NTLM Relay — Complete Command Reference"
    ],
    "steps": [
     "active-directory-06",
-    "ad-trusts-01"
+    "ad-trusts-01",
+    "ntlm-relay-01"
    ]
   },
   {
@@ -438,7 +444,8 @@
     "Windows Privilege Escalation",
     "Passwords & Hashes — Complete Command Reference",
     "Tunneling & Pivoting — Complete Command Reference",
-    "Credential Hunting — Windows, Linux, Shares & Captures"
+    "Credential Hunting — Windows, Linux, Shares & Captures",
+    "LLMNR, NBT-NS and NTLM Relay — Complete Command Reference"
    ],
    "steps": [
     "exam-triage-04",
@@ -490,7 +497,8 @@
     "passwords-11",
     "tunneling-34",
     "tunneling-72",
-    "credential-hunting-06"
+    "credential-hunting-06",
+    "ntlm-relay-01"
    ]
   },
   {
@@ -556,7 +564,8 @@
     "Post-Exploitation & Lateral Movement — NetExec and Impacket",
     "Pass the Ticket & Pass the Certificate",
     "AD Trusts — Child, Parent, Forest & Double Hop",
-    "Windows Privilege Escalation"
+    "Windows Privilege Escalation",
+    "LLMNR, NBT-NS and NTLM Relay — Complete Command Reference"
    ],
    "steps": [
     "exam-triage-07",
@@ -602,7 +611,12 @@
     "windows-privesc-156",
     "windows-privesc-159",
     "windows-privesc-160",
-    "windows-privesc-161"
+    "windows-privesc-161",
+    "ntlm-relay-04",
+    "ntlm-relay-05",
+    "ntlm-relay-06",
+    "ntlm-relay-07",
+    "ntlm-relay-08"
    ]
   },
   {
@@ -871,20 +885,24 @@
     "Debug Ports — Node Inspector & Friends",
     "POP3 & IMAP — Complete Command Reference",
     "Oracle TNS — Complete Command Reference",
+    "WebDAV — Complete Command Reference",
     "HTTP & HTTPS — Complete Command Reference",
     "SQL Injection — Complete Command Reference",
     "Cross-Site Scripting — Complete Command Reference",
     "File Inclusion — LFI, RFI & Wrappers",
     "Command Injection — Complete Command Reference",
+    "Server-Side Template Injection — Complete Command Reference",
     "File Upload — Complete Command Reference",
     "IDOR — Insecure Direct Object References",
     "XXE — XML External Entity Injection",
     "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Security Filters & HTTP Verb Tampering",
+    "Mass Assignment — Complete Command Reference",
     "Login Brute Forcing — Hydra & Medusa",
     "Web Proxies — Burp Suite & ZAP",
     "Shells & File Transfer — Complete Command Reference",
     "File Transfer — Serve, Pull & Verify",
+    "Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam",
     "Tunneling & Pivoting — Complete Command Reference",
     "Credential Hunting — Windows, Linux, Shares & Captures"
    ],
@@ -910,6 +928,11 @@
     "pop3-imap-07",
     "oracle-tns-06",
     "oracle-tns-07",
+    "webdav-01",
+    "webdav-02",
+    "webdav-03",
+    "webdav-04",
+    "webdav-05",
     "http-03",
     "http-04",
     "http-05",
@@ -940,12 +963,20 @@
     "command-injection-04",
     "command-injection-05",
     "command-injection-06",
+    "ssti-01",
+    "ssti-02",
+    "ssti-03",
+    "ssti-04",
+    "ssti-06",
+    "ssti-07",
     "file-upload-01",
     "file-upload-02",
     "file-upload-03",
     "file-upload-04",
     "file-upload-05",
     "file-upload-06",
+    "file-upload-07",
+    "file-upload-08",
     "idor-01",
     "idor-02",
     "idor-03",
@@ -976,6 +1007,12 @@
     "verb-tampering-04",
     "verb-tampering-05",
     "verb-tampering-06",
+    "mass-assignment-01",
+    "mass-assignment-02",
+    "mass-assignment-03",
+    "mass-assignment-04",
+    "mass-assignment-05",
+    "mass-assignment-06",
     "login-bruteforce-01",
     "login-bruteforce-02",
     "login-bruteforce-03",
@@ -989,6 +1026,8 @@
     "shells-08",
     "file-transfer-01",
     "file-transfer-04",
+    "bleeding-edge-24",
+    "bleeding-edge-25",
     "tunneling-01",
     "tunneling-02",
     "tunneling-03",
@@ -1544,7 +1583,8 @@
     "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "Troubleshooting — Complete Command Reference",
     "Nmap — Complete Command Reference",
-    "Tunneling & Pivoting — Complete Command Reference"
+    "Tunneling & Pivoting — Complete Command Reference",
+    "LLMNR, NBT-NS and NTLM Relay — Complete Command Reference"
    ],
    "steps": [
     "exam-triage-08",
@@ -1559,7 +1599,8 @@
     "tunneling-64",
     "tunneling-69",
     "tunneling-71",
-    "tunneling-73"
+    "tunneling-73",
+    "ntlm-relay-08"
    ]
   },
   {
@@ -1578,7 +1619,10 @@
     "Cross-Site Scripting — Complete Command Reference",
     "File Inclusion — LFI, RFI & Wrappers",
     "Command Injection — Complete Command Reference",
+    "Server-Side Template Injection — Complete Command Reference",
+    "File Upload — Complete Command Reference",
     "XXE — XML External Entity Injection",
+    "Exploit Research & Payload Handling — Complete Command Reference",
     "Payloads & Web Shells — Bind, Reverse, msfvenom",
     "Shells & File Transfer — Complete Command Reference",
     "File Transfer — Serve, Pull & Verify",
@@ -1597,7 +1641,10 @@
     "xss-05",
     "file-inclusion-06",
     "command-injection-05",
+    "ssti-07",
+    "file-upload-07",
     "xxe-04",
+    "exploit-research-16",
     "shell-payloads-02",
     "shell-payloads-06",
     "shells-01",
@@ -1614,6 +1661,7 @@
     "bleeding-edge-11",
     "bleeding-edge-14",
     "bleeding-edge-16",
+    "bleeding-edge-24",
     "pass-the-ticket-05",
     "linux-privesc-02",
     "linux-privesc-08",
@@ -1649,6 +1697,7 @@
     "exploit-research-07",
     "exploit-research-08",
     "exploit-research-09",
+    "exploit-research-17",
     "shell-payloads-03",
     "metasploit-04",
     "bleeding-edge-08"
@@ -1705,6 +1754,7 @@
     "Exam Triage — Clock, Score Route & Stuck Playbooks",
     "FTP — Complete Command Reference",
     "SMTP — Complete Command Reference",
+    "File Upload — Complete Command Reference",
     "Common Web Applications — WordPress, Tomcat, Jenkins & More",
     "Exploit Research & Payload Handling — Complete Command Reference",
     "Metasploit Framework — Search, Exploit, Session",
@@ -1715,6 +1765,7 @@
     "exam-triage-04",
     "ftp-10",
     "smtp-07",
+    "file-upload-08",
     "common-apps-05",
     "common-apps-07",
     "exploit-research-01",
@@ -2378,11 +2429,13 @@
    "category": "enumeration",
    "usedBy": [
     "Troubleshooting — Complete Command Reference",
-    "Credential Hunting — Windows, Linux, Shares & Captures"
+    "Credential Hunting — Windows, Linux, Shares & Captures",
+    "LLMNR, NBT-NS and NTLM Relay — Complete Command Reference"
    ],
    "steps": [
     "troubleshooting-06",
-    "credential-hunting-07"
+    "credential-hunting-07",
+    "ntlm-relay-02"
    ]
   },
   {
@@ -2490,10 +2543,15 @@
    "compat": "Must listen on the same broadcast domain as the victims; LLMNR/NBT-NS poisoning is noisy and needs written scope.",
    "category": "creds",
    "usedBy": [
-    "Passwords & Hashes — Complete Command Reference"
+    "Passwords & Hashes — Complete Command Reference",
+    "LLMNR, NBT-NS and NTLM Relay — Complete Command Reference"
    ],
    "steps": [
-    "passwords-13"
+    "passwords-13",
+    "ntlm-relay-02",
+    "ntlm-relay-05",
+    "ntlm-relay-06",
+    "ntlm-relay-07"
    ]
   },
   {

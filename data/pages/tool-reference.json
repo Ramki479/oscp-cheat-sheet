@@ -54,7 +54,7 @@
       [
        "Documented",
        "Standard technique from the source handbook; not executed and not checked against an installed tool.",
-       "428"
+       "461"
       ]
      ]
     },
@@ -196,7 +196,7 @@
        "Kali / Linux",
        "user; root for -sS, -sU, -O and most NSE scripts",
        "Checked on 7.99. --script names must exist in /usr/share/nmap/scripts.",
-       "Exam Triage, Troubleshooting, Nmap, Vulnerability Assessment, FTP, SSH, SMB, DNS, NFS, SMTP, SNMP, Databases, RDP, WinRM, IPMI, TFTP, POP3 & IMAP, Oracle TNS, Rsync, r-services, VNC & X11, HTTP & HTTPS, Common Web Applications, Payloads & Web Shells, Active Directory, Tunneling & Pivoting"
+       "Exam Triage, Troubleshooting, Nmap, Vulnerability Assessment, FTP, SSH, SMB, DNS, NFS, SMTP, SNMP, Databases, RDP, WinRM, IPMI, TFTP, POP3 & IMAP, Oracle TNS, Rsync, r-services, VNC & X11, WebDAV, HTTP & HTTPS, Common Web Applications, Payloads & Web Shells, Active Directory, Tunneling & Pivoting, LLMNR, NBT-NS and NTLM Relay"
       ],
       [
        "**Node.js**",
@@ -322,7 +322,7 @@
        "Kali / Linux",
        "root (or CAP_NET_RAW)",
        "Use -w to capture and read it back with -r; filtering on the interface you actually route through (tun0) avoids empty captures.",
-       "Troubleshooting, Credential Hunting"
+       "Troubleshooting, Credential Hunting, LLMNR, NBT-NS and NTLM Relay"
       ],
       [
        "**telnet**",
@@ -388,7 +388,7 @@
        "Kali / Linux",
        "user; root for psexec, smbserver and ntlmrelayx (ports 445/80)",
        "Kali and Debian install impacket-<module> wrappers; a source checkout or upstream pip install gives <module>.py. The arguments are identical.",
-       "Exam Triage, NFS, Databases, RDP, Shells & File Transfer, File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Post-Exploitation & Lateral Movement, Pass the Ticket & Pass the Certificate, AD Trusts, Windows Privilege Escalation"
+       "Exam Triage, NFS, Databases, RDP, Shells & File Transfer, File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Post-Exploitation & Lateral Movement, Pass the Ticket & Pass the Certificate, AD Trusts, Windows Privilege Escalation, LLMNR, NBT-NS and NTLM Relay"
       ],
       [
        "**NetExec**",
@@ -397,7 +397,7 @@
        "Kali / Linux",
        "user; admin on the target for Pwn3d!",
        "Checked on 1.5.1. CrackMapExec (cme) is deprecated but still installs and takes the same arguments; prefer nxc.",
-       "Exam Triage, SMB, NFS, SNMP, WinRM, POP3 & IMAP, Login Brute Forcing, Shells & File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Post-Exploitation & Lateral Movement, Pass the Ticket & Pass the Certificate, AD Trusts, Windows Privilege Escalation, Passwords & Hashes, Tunneling & Pivoting, Credential Hunting"
+       "Exam Triage, SMB, NFS, SNMP, WinRM, POP3 & IMAP, Login Brute Forcing, Shells & File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Post-Exploitation & Lateral Movement, Pass the Ticket & Pass the Certificate, AD Trusts, Windows Privilege Escalation, Passwords & Hashes, Tunneling & Pivoting, Credential Hunting, LLMNR, NBT-NS and NTLM Relay"
       ],
       [
        "**rpcclient**",
@@ -508,7 +508,7 @@
        "Kali / Linux",
        "user",
        "AD answers LDAP on 389/636/3268; use -x for simple bind.",
-       "Active Directory, AD Trusts"
+       "Active Directory, AD Trusts, LLMNR, NBT-NS and NTLM Relay"
       ],
       [
        "**Neo4j**",
@@ -601,7 +601,7 @@
        "Kali / Linux",
        "user",
        "No default timeout: add --max-time on anything that can hang. -I is HEAD and behaves differently from a GET.",
-       "Exam Triage, Troubleshooting, Directory & Virtual Host Enumeration, OSINT & External Footprinting, Vulnerability Assessment, FTP, DNS, WinRM, Debug Ports, POP3 & IMAP, Oracle TNS, HTTP & HTTPS, SQL Injection, Cross-Site Scripting, File Inclusion, Command Injection, File Upload, IDOR, XXE, Common Web Applications, Security Filters & HTTP Verb Tampering, Login Brute Forcing, Web Proxies, Shells & File Transfer, File Transfer, Tunneling & Pivoting, Credential Hunting"
+       "Exam Triage, Troubleshooting, Directory & Virtual Host Enumeration, OSINT & External Footprinting, Vulnerability Assessment, FTP, DNS, WinRM, Debug Ports, POP3 & IMAP, Oracle TNS, WebDAV, HTTP & HTTPS, SQL Injection, Cross-Site Scripting, File Inclusion, Command Injection, Server-Side Template Injection, File Upload, IDOR, XXE, Common Web Applications, Security Filters & HTTP Verb Tampering, Mass Assignment, Login Brute Forcing, Web Proxies, Shells & File Transfer, File Transfer, Bleeding Edge Vulnerabilities, Tunneling & Pivoting, Credential Hunting"
       ],
       [
        "**feroxbuster**",
@@ -829,7 +829,7 @@
        "Kali / Linux",
        "root for raw sockets and the rogue servers",
        "Must listen on the same broadcast domain as the victims; LLMNR/NBT-NS poisoning is noisy and needs written scope.",
-       "Passwords & Hashes"
+       "Passwords & Hashes, LLMNR, NBT-NS and NTLM Relay"
       ],
       [
        "**SharpChrome**",
@@ -1057,7 +1057,7 @@
        "Kali / Linux",
        "user",
        "TCP only. Check /etc/proxychains4.conf (not proxychains.conf on Kali) for the socks line.",
-       "Exam Triage, Troubleshooting, Nmap, Tunneling & Pivoting"
+       "Exam Triage, Troubleshooting, Nmap, Tunneling & Pivoting, LLMNR, NBT-NS and NTLM Relay"
       ],
       [
        "**Python 3**",
@@ -1066,7 +1066,7 @@
        "Kali / Linux",
        "user",
        "python3 -m http.server is the transfer server; the pty module gives a stable shell.",
-       "SMTP, RDP, Cross-Site Scripting, File Inclusion, Command Injection, XXE, Payloads & Web Shells, Shells & File Transfer, File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Pass the Ticket & Pass the Certificate, Linux Privilege Escalation, Tunneling & Pivoting, Credential Hunting, Password Managers"
+       "SMTP, RDP, Cross-Site Scripting, File Inclusion, Command Injection, Server-Side Template Injection, File Upload, XXE, Exploit Research & Payload Handling, Payloads & Web Shells, Shells & File Transfer, File Transfer, Active Directory, BloodHound, Bleeding Edge Vulnerabilities, Pass the Ticket & Pass the Certificate, Linux Privilege Escalation, Tunneling & Pivoting, Credential Hunting, Password Managers"
       ],
       [
        "**rlwrap**",
@@ -1111,7 +1111,7 @@
        "Kali / Linux",
        "user",
        "Local copy of Exploit-DB; searchsploit -u updates it. Paths in old exploits are usually wrong for your target.",
-       "Exam Triage, FTP, SMTP, Common Web Applications, Exploit Research & Payload Handling, Metasploit Framework, Linux Privilege Escalation, Windows Privilege Escalation"
+       "Exam Triage, FTP, SMTP, File Upload, Common Web Applications, Exploit Research & Payload Handling, Metasploit Framework, Linux Privilege Escalation, Windows Privilege Escalation"
       ],
       [
        "**socat**",

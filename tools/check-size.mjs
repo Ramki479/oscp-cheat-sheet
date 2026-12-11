@@ -22,6 +22,12 @@ const PAGE_WARN = 300 * 1024;
 const PAGE_FAIL = 500 * 1024;
 
 const INITIAL = ["index.json", "variables.json", "tools.json", "meta.json"];
+const FONTS = [
+  "chivo-latin.woff2",
+  "jetbrains-mono-latin.woff2",
+  "newsreader-latin.woff2",
+  "newsreader-italic-latin.woff2"
+];
 
 const bytes = (file) => fs.statSync(file).size;
 const mb = (n) => `${(n / 1024 / 1024).toFixed(2)} MiB`;
@@ -38,6 +44,20 @@ for (const file of INITIAL) {
   initial += size;
   console.log(`check:size — ${file} ${kib(size)}`);
 }
+
+// Fonts are part of the first paint: the preloads fire before the dataset
+// finishes parsing, so they belong in the initial-load number.
+let fontTotal = 0;
+for (const file of FONTS) {
+  const full = path.join(ROOT, "assets", "fonts", file);
+  if (!fs.existsSync(full)) {
+    console.error(`check:size — missing assets/fonts/${file}; run npm run build`);
+    process.exit(1);
+  }
+  fontTotal += bytes(full);
+}
+initial += fontTotal;
+console.log(`check:size — fonts ${kib(fontTotal)} (${FONTS.length} files)`);
 
 let pageTotal = 0;
 let largest = { file: "", size: 0 };

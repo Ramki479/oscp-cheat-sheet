@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-07T06:28:02.849Z",
- "pageCount": 60,
+ "generatedAt": "2026-12-10T19:57:13.169Z",
+ "pageCount": 64,
  "sectorCount": 9,
  "sectors": [
   {
@@ -29,9 +29,9 @@
    "icon": "📡",
    "order": 30,
    "description": "One page per service: detect it, try anonymous access, enumerate it, exploit the misconfiguration and record the result.",
-   "pageCount": 18,
-   "stepCount": 160,
-   "commandCount": 183
+   "pageCount": 19,
+   "stepCount": 165,
+   "commandCount": 191
   },
   {
    "id": "web",
@@ -39,9 +39,9 @@
    "icon": "🕸️",
    "order": 40,
    "description": "The web surface in the order you meet it: directories, logins, injection, file handling and the app that is already installed.",
-   "pageCount": 12,
-   "stepCount": 93,
-   "commandCount": 99
+   "pageCount": 14,
+   "stepCount": 108,
+   "commandCount": 122
   },
   {
    "id": "exploitation",
@@ -50,8 +50,8 @@
    "order": 50,
    "description": "Turn a vulnerability into a shell: research, frameworks, payloads and getting files onto the target.",
    "pageCount": 5,
-   "stepCount": 50,
-   "commandCount": 60
+   "stepCount": 53,
+   "commandCount": 65
   },
   {
    "id": "ad",
@@ -60,8 +60,8 @@
    "order": 60,
    "description": "Domain enumeration, BloodHound, delegation, ACLs and the paths that lead from a user account to Domain Admin.",
    "pageCount": 6,
-   "stepCount": 102,
-   "commandCount": 117
+   "stepCount": 104,
+   "commandCount": 121
   },
   {
    "id": "privesc",
@@ -71,7 +71,7 @@
    "description": "Local escalation on Linux and Windows: identity, services, credentials, kernel exposure and the proof you need.",
    "pageCount": 2,
    "stepCount": 112,
-   "commandCount": 147
+   "commandCount": 148
   },
   {
    "id": "tradecraft",
@@ -79,9 +79,9 @@
    "icon": "🚇",
    "order": 80,
    "description": "Reuse what you find and move through the network: hashes, passwords, tunnels, port forwards and SOCKS.",
-   "pageCount": 5,
-   "stepCount": 110,
-   "commandCount": 135
+   "pageCount": 6,
+   "stepCount": 118,
+   "commandCount": 148
   },
   {
    "id": "reference",
@@ -95,10 +95,10 @@
   }
  ],
  "source": {
-  "pages": 59,
-  "steps": 715,
-  "commands": 828,
-  "rawBytes": 916377,
+  "pages": 63,
+  "steps": 748,
+  "commands": 882,
+  "rawBytes": 966132,
   "checksums": {
    "attack-workflow.html": "bd2c7e63cf9bf827",
    "exam-rules.html": "49c63bc77f4a5741",
@@ -129,36 +129,40 @@
    "rsync.md": "ff0e5171bfbe3481",
    "r-services.md": "207720becca3115a",
    "vnc-x11.md": "c69392482dcbed83",
+   "webdav.md": "7f1b88bb56bc3f83",
    "http.html": "13edea1d22a87aae",
    "sql-injection.md": "68009d19c926160d",
    "xss.md": "96218dd251571850",
    "file-inclusion.md": "c646d6be3d6deb1c",
    "command-injection.md": "ac732fc1703d1a14",
-   "file-upload.md": "9b94ebecae8bac53",
+   "ssti.md": "4ae5607726c2dd99",
+   "file-upload.md": "479092dbc0f5e053",
    "idor.md": "85cd31fa68ffa93c",
    "xxe.md": "8345f5e46b58f492",
    "common-apps.md": "d891923d4b8289a8",
    "verb-tampering.md": "6fe5cfa0d93a0cba",
+   "mass-assignment.md": "7fa871a00f60ed56",
    "login-bruteforce.md": "0c592213ba4d42c5",
    "web-proxies.md": "782de2b49f96f99b",
-   "exploit-research.html": "256514b7d7457ba7",
+   "exploit-research.html": "ddc17d7651d7766d",
    "shell-payloads.md": "da37c1c46eaac3bc",
    "shells.html": "e27f88621ec1374a",
    "metasploit.md": "1c35b370b87974e3",
    "file-transfer.md": "7b5acf8a1c50daa0",
    "active-directory.html": "49ede3bb088db36d",
    "bloodhound.html": "69c019b145cabbb4",
-   "bleeding-edge.html": "c145a7c74f45b3ae",
+   "bleeding-edge.html": "0164615d56160306",
    "post-exploitation.html": "6b59ccafd5c6dac4",
    "pass-the-ticket.md": "c66bf6b5ffbf1bd2",
    "ad-trusts.md": "82c79726187b2cd6",
    "linux-privesc.html": "e0a7a2cf556dbe20",
-   "windows-privesc.html": "459b611df2e5ba26",
+   "windows-privesc.html": "554620bbd2ae3cfb",
    "passwords.html": "2d82a11bae0c6a6b",
    "tunneling.html": "ecf2e3e81816fc37",
    "cracking-files.md": "a0adb750c5690ac5",
    "credential-hunting.md": "fd84a2c3436263d6",
-   "password-managers.md": "09d26e8d7edf84ba"
+   "password-managers.md": "09d26e8d7edf84ba",
+   "ntlm-relay.md": "a98b796a09e454c0"
   }
  },
  "statuses": [

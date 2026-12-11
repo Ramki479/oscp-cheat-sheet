@@ -123,8 +123,8 @@ test("layout: split header, fixed sidebar and centered content container", { ski
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width };
     };
     const css = (sel, prop) => getComputedStyle(document.querySelector(sel))[prop];
-    const chipTops = [...new Set([...document.querySelectorAll(".section-chip")]
-      .map(c => Math.round(c.getBoundingClientRect().top)))];
+    const chipLefts = [...new Set([...document.querySelectorAll(".section-chip")]
+      .map(c => Math.round(c.getBoundingClientRect().left)))];
     return {
       justify: css(".topbar-row", "justifyContent"),
       brand: rect(".brand"),
@@ -141,7 +141,10 @@ test("layout: split header, fixed sidebar and centered content container", { ski
       content: rect(".content-container"),
       contentMax: css(".content-container", "maxWidth"),
       contentPad: css(".content-container", "padding"),
-      chipRows: chipTops.length
+      header: rect(".page-head"),
+      nav: rect(".section-nav"),
+      navPosition: css(".section-nav", "position"),
+      chipColumns: chipLefts.length
     };
   });
 
@@ -154,7 +157,9 @@ test("layout: split header, fixed sidebar and centered content container", { ski
   assert.equal(layout.panelGrow, "1");
   assert.equal(layout.contentMax, "1200px");
   assert.equal(layout.contentPad, "32px");
-  assert.ok(layout.chipRows > 1, "section chips did not wrap");
+  assert.ok(layout.chipColumns === 1, "section chips should stack in one rail column");
+  assert.equal(layout.navPosition, "sticky");
+  assert.ok(layout.nav.left >= layout.header.right, "section rail is not beside the document column");
   assert.equal(Math.round(layout.serviceBar.width), Math.round(layout.panel.width));
   assert.ok(layout.serviceBar.top >= layout.topbar.bottom - 1, "service bar is not below the header");
   assert.equal(layout.serviceBarPosition, "sticky");
@@ -425,15 +430,15 @@ test("SSH page shows the ordered decision workflow and key-connect step", { skip
   await sshPage.close();
 });
 
-test("Bleeding Edge page renders 23 ordered steps and non-copyable output", { skip }, async () => {
+test("Bleeding Edge page renders 25 ordered steps and non-copyable output", { skip }, async () => {
   const bePage = await browser.newPage();
   await bePage.goto(`${BASE}#/p/bleeding-edge`, { waitUntil: "networkidle0" });
   await bePage.waitForSelector("#bleeding-edge-nopac-samaccountname-spoofing");
 
   const ids = await bePage.$$eval(".step", els => els.map(e => e.id));
-  assert.equal(ids.length, 23);
+  assert.equal(ids.length, 25);
   assert.deepEqual(ids.slice(0, 3), ["bleeding-edge-01", "bleeding-edge-02", "bleeding-edge-03"]);
-  assert.deepEqual(ids.slice(-3), ["bleeding-edge-21", "bleeding-edge-22", "bleeding-edge-23"]);
+  assert.deepEqual(ids.slice(-3), ["bleeding-edge-23", "bleeding-edge-24", "bleeding-edge-25"]);
 
   const outputs = await bePage.$$eval(".output-block", els => els.map(e => ({
     lang: e.querySelector(".lang")?.textContent.trim(),
@@ -1284,7 +1289,7 @@ test("search suggestions can be selected with ArrowDown and Enter", { skip }, as
   await wait(80);
   assert.equal(await t.$eval(".suggest-item.active", e => e.textContent), "tool:nmap");
   await t.keyboard.press("Enter");
-  await wait(200);
+  await waitForResults(t);
   assert.equal(await t.$eval("#search", e => e.value), "tool:nmap");
   assert.match(await t.$eval("h1", e => e.textContent), /Results for/);
   await t.close();

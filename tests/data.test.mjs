@@ -191,12 +191,12 @@ test("Bleeding Edge page preserves order, terminals and verbatim commands", () =
   const page = pages.find(p => p.slug === "bleeding-edge");
   assert.ok(page);
   assert.equal(page.group, "ad");
-  assert.equal(page.stepCount, 23);
-  assert.equal(page.commandCount, 31);
+  assert.equal(page.stepCount, 25);
+  assert.equal(page.commandCount, 35);
 
   const beSteps = page.sections.flatMap(s => s.blocks.filter(b => b.type === "step"));
-  assert.deepEqual(beSteps.map(s => s.id), Array.from({ length: 23 }, (_, i) => `bleeding-edge-${String(i + 1).padStart(2, "0")}`));
-  assert.deepEqual(beSteps.map(s => s.n), Array.from({ length: 23 }, (_, i) => String(i + 1).padStart(2, "0")));
+  assert.deepEqual(beSteps.map(s => s.id), Array.from({ length: 25 }, (_, i) => `bleeding-edge-${String(i + 1).padStart(2, "0")}`));
+  assert.deepEqual(beSteps.map(s => s.n), Array.from({ length: 25 }, (_, i) => String(i + 1).padStart(2, "0")));
 
   // Execution context: the Windows-only Rubeus/Mimikatz branch and the
   // either-host coercion alternatives are marked as such.
@@ -256,7 +256,7 @@ test("Bleeding Edge alternatives stay off the primary chain", () => {
   for (const n of ["15", "20", "21", "22", "23"]) {
     assert.match(title(n), /^Alternative:/, `step ${n} should be an alternative branch`);
   }
-  for (const n of ["13", "14", "16", "17", "18", "19"]) {
+  for (const n of ["13", "14", "16", "17", "18", "19", "24", "25"]) {
     assert.doesNotMatch(title(n), /^Alternative:/, `step ${n} is on the primary path`);
   }
   const index = (n) => beSteps.findIndex(s => s.n === n);

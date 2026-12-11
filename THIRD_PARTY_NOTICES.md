@@ -19,6 +19,15 @@ written specifically for this cheat sheet; it is not a reproduction of that
 repository or of any commercial training material. Vault-derived commands are
 recorded with the commit used at import time in each page's verification note.
 
+## Fonts
+
+The site self-hosts three typefaces so it works offline and from disk:
+**JetBrains Mono** (© The JetBrains Mono Project Authors), **Chivo**
+(© The Chivo Project Authors) and **Newsreader** (© The Newsreader Project
+Authors). All three are licensed under the SIL Open Font License, Version 1.1;
+the full licence text and copyright lines are in `assets/fonts/OFL.txt`. The
+bundled files are latin-subset WOFF2 builds obtained from Google Fonts.
+
 ## Linked sources
 
 Where a page points at HackTricks, NVD, a vendor advisory, or a project

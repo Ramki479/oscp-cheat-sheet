@@ -1,0 +1,11 @@
+{
+  "slug": "ntlm-relay",
+  "title": "LLMNR, NBT-NS and NTLM Relay — Complete Command Reference",
+  "navTitle": "NTLM Relay",
+  "sector": "tradecraft",
+  "order": 60,
+  "icon": "🪞",
+  "kind": "workflow",
+  "tags": ["ntlm"],
+  "reviewed": "2026-12-11"
+}

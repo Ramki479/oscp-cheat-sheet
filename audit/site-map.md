@@ -1,8 +1,8 @@
 # Site map
 
-Generated 2026-12-07T06:28:02.849Z from content/sectors.json and the page sidecars.
+Generated 2026-12-10T19:57:13.169Z from content/sectors.json and the page sidecars.
 
-**9 sectors · 60 pages · 715 steps · 828 commands**
+**9 sectors · 64 pages · 748 steps · 882 commands**
 
 ## 🧭 Start & Method — `#/g/start`
 
@@ -353,6 +353,13 @@ One page per service: detect it, try anonymous access, enumerate it, exploit the
   - Evidence
   - References
   - Verification note
+- [WebDAV — Complete Command Reference](`#/p/webdav`) — service · 5 steps · 8 commands
+  - Detect WebDAV (5 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 
 ## 🕸️ Web Attacks — `#/g/web`
 
@@ -410,10 +417,19 @@ The web surface in the order you meet it: directories, logins, injection, file h
   - Evidence
   - References
   - Verification note
-- [File Upload — Complete Command Reference](`#/p/file-upload`) — web · 6 steps · 6 commands
+- [Server-Side Template Injection — Complete Command Reference](`#/p/ssti`) — web · 7 steps · 12 commands
+  - Detect template injection (3 steps)
+  - Exploit by engine (4 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
+- [File Upload — Complete Command Reference](`#/p/file-upload`) — web · 8 steps · 10 commands
   - Detect the upload surface (1 steps)
   - Baseline (1 steps)
   - Exploit (4 steps)
+  - Exploit the image pipeline (2 steps)
   - Decision tree
   - Troubleshooting
   - Evidence
@@ -457,6 +473,13 @@ The web surface in the order you meet it: directories, logins, injection, file h
   - Evidence
   - References
   - Verification note
+- [Mass Assignment — Complete Command Reference](`#/p/mass-assignment`) — web · 6 steps · 7 commands
+  - Detect mass assignment (6 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 - [Login Brute Forcing — Hydra & Medusa](`#/p/login-bruteforce`) — web · 6 steps · 6 commands
   - Detect the login surface (3 steps)
   - Attack the login (3 steps)
@@ -479,12 +502,12 @@ The web surface in the order you meet it: directories, logins, injection, file h
 
 Turn a vulnerability into a shell: research, frameworks, payloads and getting files onto the target.
 
-- [Exploit Research & Payload Handling — Complete Command Reference](`#/p/exploit-research`) — workflow · 14 steps · 12 commands
+- [Exploit Research & Payload Handling — Complete Command Reference](`#/p/exploit-research`) — workflow · 17 steps · 17 commands
   - Exam constraints first
   - Find the exploit (4 steps)
   - Generate a payload (5 steps)
   - Catch the shell (3 steps)
-  - Compile and adapt (2 steps)
+  - Compile and adapt (5 steps)
   - Decision tree
   - Troubleshooting
   - Evidence to preserve
@@ -560,11 +583,12 @@ Domain enumeration, BloodHound, delegation, ACLs and the paths that lead from a 
   - Evidence to preserve
   - References
   - Verification note
-- [Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam](`#/p/bleeding-edge`) — ad · 23 steps · 31 commands
+- [Bleeding Edge Vulnerabilities — NoPac, PrintNightmare & PetitPotam](`#/p/bleeding-edge`) — ad · 25 steps · 35 commands
   - Scope, risk and conventions
   - NoPac — SamAccountName spoofing (5 steps)
   - PrintNightmare — spooler RCE (7 steps)
   - PetitPotam — coercion to AD CS (11 steps)
+  - 4a. Text4Shell — Commons Text interpolation (CVE-2022-42889) (2 steps)
   - Mitigations
   - Cleanup and reporting
   - Verification note
@@ -618,7 +642,7 @@ Local escalation on Linux and Windows: identity, services, credentials, kernel e
   - Evidence to preserve
   - References
   - Verification note
-- [Windows Privilege Escalation](`#/p/windows-privesc`) — privesc · 88 steps · 119 commands
+- [Windows Privilege Escalation](`#/p/windows-privesc`) — privesc · 88 steps · 120 commands
   - Start here — workflow, decision tree and finding helper · UI
   - Confirm the shell and context (6 steps)
   - Automated enumeration (7 steps)
@@ -692,6 +716,14 @@ Reuse what you find and move through the network: hashes, passwords, tunnels, po
   - Evidence
   - References
   - Verification note
+- [LLMNR, NBT-NS and NTLM Relay — Complete Command Reference](`#/p/ntlm-relay`) — workflow · 8 steps · 13 commands
+  - Detect the conditions (3 steps)
+  - Poison and relay (5 steps)
+  - Decision tree
+  - Troubleshooting
+  - Evidence
+  - References
+  - Verification note
 
 ## 📚 Reference — `#/g/reference`
 
@@ -744,6 +776,10 @@ Generated lookup material that stays in sync with the commands: tools, packages,
 - XXE — `#/s/xxe`
 - Common Apps — `#/s/apps`
 - Filter Bypass — `#/s/bypass`
+- SSTI — `#/s/ssti`
+- Mass Assignment — `#/s/massassign`
+- WebDAV — `#/s/webdav`
+- NTLM Relay — `#/s/ntlm`
 - Login Brute Force — `#/s/bruteforce`
 - Web Proxy — `#/s/proxy`
 - Metasploit — `#/s/metasploit`
