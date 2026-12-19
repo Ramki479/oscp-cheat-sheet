@@ -2411,7 +2411,7 @@ function useMachineHost() {
   if (!machine?.host) { toast("Add a host or IP to this machine first"); return; }
   const result = validateValue("host", machine.host);
   if (!result.valid || !result.value) { toast("Machine host is not a valid target value"); return; }
-  state.values.TARGET_IP = result.value;
+  setSharedVariable("TARGET_IP", result.value);
   syncPinned();
   updateAllRendered();
   afterValueChange({ token: "TARGET_IP", sensitive: false });

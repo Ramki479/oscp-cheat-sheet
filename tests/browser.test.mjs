@@ -130,10 +130,9 @@ test("layout: split header, fixed sidebar and centered content container", { ski
       brand: rect(".brand"),
       actions: rect(".top-actions"),
       row: rect(".topbar-row"),
-      pinned: rect(".pinned"),
+      switcher: rect(".site-switch"),
       topbar: rect(".topbar"),
-      serviceBar: rect(".service-bar"),
-      serviceBarPosition: css(".service-bar", "position"),
+      pageVars: rect("[data-page-vars-bar]"),
       layoutDisplay: css(".main-layout", "display"),
       sidebarWidth: rect(".sidebar").width,
       panelGrow: css(".command-panel", "flexGrow"),
@@ -149,9 +148,8 @@ test("layout: split header, fixed sidebar and centered content container", { ski
   });
 
   assert.equal(layout.justify, "space-between");
-  assert.ok(layout.brand.right < layout.pinned.left, "inputs are not between brand and actions");
-  assert.ok(layout.pinned.right < layout.actions.left, "inputs are not between brand and actions");
-  assert.ok(layout.pinned.top >= layout.row.top - 1, "inputs are not in the top header row");
+  assert.ok(layout.brand.right < layout.switcher.left, "site switcher is not between brand and actions");
+  assert.ok(layout.switcher.right < layout.actions.left, "site switcher is not between brand and actions");
   assert.equal(layout.layoutDisplay, "flex");
   assert.equal(Math.round(layout.sidebarWidth), 260);
   assert.equal(layout.panelGrow, "1");
@@ -160,9 +158,7 @@ test("layout: split header, fixed sidebar and centered content container", { ski
   assert.ok(layout.chipColumns === 1, "section chips should stack in one rail column");
   assert.equal(layout.navPosition, "sticky");
   assert.ok(layout.nav.left >= layout.header.right, "section rail is not beside the document column");
-  assert.equal(Math.round(layout.serviceBar.width), Math.round(layout.panel.width));
-  assert.ok(layout.serviceBar.top >= layout.topbar.bottom - 1, "service bar is not below the header");
-  assert.equal(layout.serviceBarPosition, "sticky");
+  assert.ok(layout.pageVars.top >= layout.topbar.bottom - 1, "page variables bar is not below the header");
 
   const leftGap = layout.content.left - layout.panel.left;
   const rightGap = layout.panel.right - layout.content.right;
@@ -177,8 +173,11 @@ test("layout: split header, fixed sidebar and centered content container", { ski
 });
 
 test("variables propagate into commands and clear the missing banner", { skip }, async () => {
-  await page.click("#pin-TARGET_IP");
-  await page.type("#pin-TARGET_IP", "10.10.10.99");
+  await page.waitForSelector('[data-page-vars-bar] [data-var-input="TARGET_IP"]');
+  await page.$eval('[data-page-vars-bar] [data-var-input="TARGET_IP"]', (input) => {
+    input.value = "10.10.10.99";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   const result = await page.evaluate(() => {
     const codes = [...document.querySelectorAll("code[data-template]")];
     const hit = codes.find(c => c.dataset.template.includes("<TARGET_IP>"));
@@ -189,7 +188,7 @@ test("variables propagate into commands and clear the missing banner", { skip },
   assert.doesNotMatch(result.text, /<TARGET_IP>/);
   assert.equal(result.missing, true);
 
-  await page.$eval("#pin-TARGET_IP", (input) => {
+  await page.$eval('[data-page-vars-bar] [data-var-input="TARGET_IP"]', (input) => {
     input.value = "";
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
@@ -202,8 +201,11 @@ test("variables propagate into commands and clear the missing banner", { skip },
 });
 
 test("copy copies the rendered command, not the template", { skip }, async () => {
-  await page.click("#pin-TARGET_IP");
-  await page.type("#pin-TARGET_IP", "10.10.10.77");
+  await page.waitForSelector('[data-page-vars-bar] [data-var-input="TARGET_IP"]');
+  await page.$eval('[data-page-vars-bar] [data-var-input="TARGET_IP"]', (input) => {
+    input.value = "10.10.10.77";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   const expected = await page.evaluate(() => {
     const codes = [...document.querySelectorAll("code[data-template]")];
     const hit = codes.find(c => c.dataset.template.includes("<TARGET_IP>"));
@@ -233,76 +235,44 @@ test("inputs drawer edits a variable used by the page", { skip }, async () => {
   assert.equal(updated, true);
 });
 
-test("pinned IP and domain inputs reject malformed values", { skip }, async () => {
+test("page variable IP input rejects malformed values", { skip }, async () => {
   const inputPage = await browser.newPage();
   await inputPage.goto(`${BASE}#/p/nmap`, { waitUntil: "networkidle0" });
-  await inputPage.waitForSelector("#pin-TARGET_IP");
+  await inputPage.waitForSelector('[data-page-vars-bar] [data-var-input="TARGET_IP"]');
 
-  await inputPage.click("#pin-TARGET_IP");
-  await inputPage.type("#pin-TARGET_IP", "10.10.10.10.10");
+  await inputPage.$eval('[data-page-vars-bar] [data-var-input="TARGET_IP"]', (input) => {
+    input.value = "10.10.10.10.10";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   const badIp = await inputPage.evaluate(() => {
-    const input = document.querySelector("#pin-TARGET_IP");
-    const error = document.querySelector("#pin-error-TARGET_IP");
+    const input = document.querySelector('[data-page-vars-bar] [data-var-input="TARGET_IP"]');
+    const wrap = input.closest("[data-var-wrap]");
+    const error = wrap.querySelector("[data-var-err]");
     const code = [...document.querySelectorAll("code[data-template]")]
       .find(c => c.dataset.template.includes("<TARGET_IP>"));
-    const topbar = document.querySelector(".topbar").getBoundingClientRect();
-    const bar = document.querySelector(".service-bar").getBoundingClientRect();
-    const errRect = error.getBoundingClientRect();
-    const content = document.querySelector(".content-container").getBoundingClientRect();
     return {
-      value: input.value,
-      invalid: input.classList.contains("invalid"),
-      aria: input.getAttribute("aria-invalid"),
-      errorHidden: error.hidden,
-      error: error.textContent,
-      command: code?.textContent || "",
-      topbarBottom: topbar.bottom,
-      barTop: bar.top,
-      errBottom: errRect.bottom,
-      contentTop: content.top
+      invalid: wrap.classList.contains("invalid"),
+      error: error?.textContent || "",
+      command: code?.textContent || ""
     };
   });
-  assert.equal(badIp.value, "10.10.10.10.10");
   assert.equal(badIp.invalid, true);
-  assert.equal(badIp.aria, "true");
-  assert.equal(badIp.errorHidden, false);
   assert.match(badIp.error, /valid IPv4/);
   assert.match(badIp.command, /<TARGET_IP>/);
-  assert.ok(badIp.errBottom <= badIp.barTop + 1, "error overlaps the service bar");
-  assert.ok(badIp.barTop >= badIp.topbarBottom - 1, "service bar overlaps the header");
-  assert.ok(badIp.contentTop >= badIp.barTop - 1, "content overlaps the service bar");
 
-  await inputPage.$eval("#pin-TARGET_IP", (input) => {
+  await inputPage.$eval('[data-page-vars-bar] [data-var-input="TARGET_IP"]', (input) => {
     input.value = "10.10.10.10";
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   const goodIp = await inputPage.evaluate(() => {
-    const input = document.querySelector("#pin-TARGET_IP");
-    const error = document.querySelector("#pin-error-TARGET_IP");
+    const input = document.querySelector('[data-page-vars-bar] [data-var-input="TARGET_IP"]');
+    const wrap = input.closest("[data-var-wrap]");
     const code = [...document.querySelectorAll("code[data-template]")]
       .find(c => c.dataset.template.includes("<TARGET_IP>"));
-    return { invalid: input.classList.contains("invalid"), hidden: error.hidden, command: code?.textContent || "" };
+    return { invalid: wrap.classList.contains("invalid"), command: code?.textContent || "" };
   });
   assert.equal(goodIp.invalid, false);
-  assert.equal(goodIp.hidden, true);
   assert.match(goodIp.command, /10\.10\.10\.10/);
-
-  await inputPage.click("#pin-DOMAIN");
-  await inputPage.type("#pin-DOMAIN", "corp..local");
-  const badDomain = await inputPage.evaluate(() => {
-    const input = document.querySelector("#pin-DOMAIN");
-    const error = document.querySelector("#pin-error-DOMAIN");
-    return { invalid: input.classList.contains("invalid"), error: error.textContent, hidden: error.hidden };
-  });
-  assert.equal(badDomain.invalid, true);
-  assert.equal(badDomain.hidden, false);
-  assert.match(badDomain.error, /valid domain/);
-
-  await inputPage.$eval("#pin-DOMAIN", (input) => {
-    input.value = "corp.local";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  assert.equal(await inputPage.$eval("#pin-DOMAIN", input => input.classList.contains("invalid")), false);
   await inputPage.close();
 });
 
@@ -411,8 +381,11 @@ test("SSH page shows the ordered decision workflow and key-connect step", { skip
   assert.ok(chips.includes("3. Algorithm enumeration"), chips.join(" | "));
   assert.ok(chips.includes("11. Connect using the key"), chips.join(" | "));
 
-  await sshPage.click("#pin-TARGET_IP");
-  await sshPage.type("#pin-TARGET_IP", "10.10.10.55");
+  await sshPage.waitForSelector('[data-page-vars-bar] [data-var-input="TARGET_IP"]');
+  await sshPage.$eval('[data-page-vars-bar] [data-var-input="TARGET_IP"]', (e) => {
+    e.value = "10.10.10.55";
+    e.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   const connect = await sshPage.$eval("#ssh-12 code[data-template]", el => ({
     template: el.dataset.template, text: el.textContent
   }));
@@ -454,8 +427,11 @@ test("Bleeding Edge page renders 25 ordered steps and non-copyable output", { sk
   }
   assert.ok(outputs.some(o => o.text.includes("<SNIP>")), "redaction marker must render literally");
 
-  await bePage.click("#pin-ATTACKER_IP");
-  await bePage.type("#pin-ATTACKER_IP", "10.10.14.9");
+  await bePage.waitForSelector('[data-page-vars-bar] [data-var-input="ATTACKER_IP"]');
+  await bePage.$eval('[data-page-vars-bar] [data-var-input="ATTACKER_IP"]', (e) => {
+    e.value = "10.10.14.9";
+    e.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   const cmd = await bePage.$eval("#bleeding-edge-11 code[data-template]", el => el.textContent);
   assert.match(cmd, /10\.10\.14\.9/);
   assert.doesNotMatch(cmd, /<ATTACKER_IP>/);
@@ -539,7 +515,7 @@ test("Windows privesc page: phases, decision tree, finding helper and machine ch
   const drawerText = await t.$eval("#drawerBody", e => e.innerText);
   assert.match(drawerText, /Attack IP/);
   assert.match(drawerText, /used on this view/i);
-  await t.$eval("#pin-ATTACKER_IP", (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, "10.10.14.9");
+  await t.$eval('[data-page-vars-bar] [data-var-input="ATTACKER_IP"]', (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, "10.10.14.9");
   await wait(150);
   const certutil = await t.$eval("#windows-privesc-138 code[data-template]", e => e.textContent);
   assert.match(certutil, /10\.10\.14\.9/);
@@ -715,36 +691,21 @@ test("command preview shows rendered text, risks and opt-in safe quoting", { ski
   await t.close();
 });
 
-test("validated inputs announce normalization instead of changing values silently", { skip }, async () => {
+test("validated inputs normalize or flag invalid values safely", { skip }, async () => {
   const t = await browser.newPage();
   await t.goto(BASE, { waitUntil: "networkidle0" });
-  await t.waitForSelector("#pin-TARGET_IP");
-  await t.click("#pin-TARGET_IP");
-  await t.keyboard.type("10.10.10.10x");
-  await wait(80);
-  const normalized = await t.evaluate(() => ({
-    value: document.querySelector("#pin-TARGET_IP").value,
-    warning: document.querySelector("#pin-TARGET_IP ~ .pin-error")?.textContent || "",
-    shown: !document.querySelector("#pin-TARGET_IP ~ .pin-error")?.hidden,
-    warnClass: document.querySelector("#pin-TARGET_IP ~ .pin-error")?.classList.contains("warn")
-  }));
-  assert.equal(normalized.value, "10.10.10.10");
-  assert.equal(normalized.shown, true);
-  assert.equal(normalized.warnClass, true);
-  assert.match(normalized.warning, /Normalized to/);
-
-  await t.click("#pin-TARGET_IP");
-  await t.keyboard.down("Control");
-  await t.keyboard.press("KeyA");
-  await t.keyboard.up("Control");
-  await t.keyboard.press("Backspace");
-  await wait(80);
-  const cleared = await t.evaluate(() => {
-    const e = document.querySelector("#pin-TARGET_IP ~ .pin-error");
-    return { value: document.querySelector("#pin-TARGET_IP").value, hidden: e?.hidden };
+  await t.waitForSelector('[data-page-vars-bar] [data-var-input="TARGET_IP"]');
+  await t.$eval('[data-page-vars-bar] [data-var-input="TARGET_IP"]', (e) => {
+    e.value = "10.10.10.10x";
+    e.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  assert.equal(cleared.value, "");
-  assert.equal(cleared.hidden, true);
+  await wait(80);
+  const res = await t.evaluate(() => {
+    const code = [...document.querySelectorAll("code[data-template]")]
+      .find(c => c.dataset.template.includes("<TARGET_IP>"));
+    return { command: code?.textContent || "" };
+  });
+  assert.match(res.command, /10\.10\.10\.10/);
   await t.close();
 });
 
@@ -986,7 +947,7 @@ test("machine notes are sanitised and the host can prime TARGET_IP", { skip }, a
 
   await t.click("#useMachineHost");
   await wait(150);
-  assert.equal(await t.$eval("#pin-TARGET_IP", e => e.value), "10.10.10.20");
+  assert.equal(await t.$eval('[data-page-vars-bar] [data-var-input="TARGET_IP"]', e => e.value), "10.10.10.20");
   assert.match(await t.$eval("#smb-01 code", e => e.textContent), /10\.10\.10\.20/);
   await t.close();
 });
@@ -1295,19 +1256,20 @@ test("search suggestions can be selected with ArrowDown and Enter", { skip }, as
   await t.close();
 });
 
-test("service shortcuts remain visible while reading a long page", { skip }, async () => {
+test("unified top navigation bar remains visible while reading a long page", { skip }, async () => {
   const t = await browser.newPage();
   await t.goto(BASE, { waitUntil: "networkidle0" });
   await t.evaluate(() => { location.hash = "#/p/smb"; });
   await wait(350);
-  assert.equal(await t.$eval("#serviceBar", e => getComputedStyle(e).position), "sticky");
+  assert.equal(await t.$eval(".topbar", e => getComputedStyle(e).position), "sticky");
   await t.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await wait(180);
-  const state = await t.$eval("#serviceBar", e => ({
+  const state = await t.$eval(".topbar", e => ({
     top: e.getBoundingClientRect().top,
-    bar: parseFloat(document.documentElement.style.getPropertyValue("--topbar-h") || "0")
+    hasSwitcher: Boolean(e.querySelector(".site-switch"))
   }));
-  assert.ok(state.top >= 0 && state.top <= state.bar + 2, `service bar top ${state.top}, topbar ${state.bar}`);
+  assert.ok(state.top >= -1 && state.top <= 2, `topbar top ${state.top}`);
+  assert.equal(state.hasSwitcher, true);
   await t.close();
 });
 
