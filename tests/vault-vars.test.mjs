@@ -236,3 +236,17 @@ test("supports dynamic multi-IP AD targets with 1-click switching and numbered t
   assert.equal(second.activeTargetId, null);
   assert.equal(second.values.TARGET_IP, undefined);
 });
+
+test("SMB Direct page tokenizes hardcoded demo creds and CIDR subnets safely", () => {
+  const pagesDir = path.join(ROOT, "vault", "data", "pages");
+  const file = fs.readdirSync(pagesDir).find((f) => f.includes("03-smb-direct-445"));
+  assert.ok(file, "SMB Direct page should exist");
+  const page = JSON.parse(fs.readFileSync(path.join(pagesDir, file), "utf8"));
+  for (const tok of ["TARGET_IP", "SUBNET", "USERNAME", "PASSWORD"]) {
+    assert.ok(page.tokens.includes(tok), `missing token ${tok} in SMB Direct`);
+  }
+  const codeText = page.blocks.filter((b) => b.type === "code").map((b) => b.code).join("\n");
+  assert.ok(codeText.includes("impacket-psexec <USERNAME>:'<PASSWORD>'@<TARGET_IP>"));
+  assert.ok(codeText.includes("crackmapexec smb <SUBNET> -u <USERNAME> -p '<PASSWORD>'"));
+  assert.equal(/<TARGET_IP>\/24/.test(codeText), false);
+});

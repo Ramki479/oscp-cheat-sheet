@@ -146,7 +146,56 @@ const PLACEHOLDER_RULES = [
   [/<(?:hash|ntlm_hash|nthash)>/gi, "<NTHASH>"],
   [/<(?:subnet|cidr|target_subnet)>/gi, "<SUBNET>"],
   [/<(?:host|hostname)>/gi, "<HOSTNAME>"],
-  [/<(?:machine|box|target_name|title)>/gi, "<TARGET_NAME>"]
+  [/<(?:machine|box|target_name|title)>/gi, "<TARGET_NAME>"],
+
+  // 6. Collapse any remaining non-.0 lab CIDRs like 10.10.10.1/24 or <TARGET_IP>/24 -> <SUBNET>
+  [/\b(?:10\.(?:129|10)\.\d{1,3}\.\d{1,3}|172\.16\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})\/(?:8|16|23|24|25|26|27|28|29|30)\b/g, "<SUBNET>"],
+  [/<TARGET_IP>\/(?:8|16|23|24|25|26|27|28|29|30)\b/g, "<SUBNET>"]
+];
+
+// Explicit allowlists for hardcoded HTB/OSCP demo credentials.
+// Intentionally excludes root, ubuntu, anonymous, guest, sa, wordlists, URLs, payloads & ports.
+const DEMO_USERS = [
+  "Administrator", "administrator", "user", "username", "Username", "testuser",
+  "bjayde", "forend", "bwilliamson", "mendres", "bob", "Bob", "fiona",
+  "backup_admin", "Cry0l1t3", "cry0l1t3", "wwhite", "julio", "ceil", "mike", "prtgadm1"
+];
+const DEMO_PASSES = [
+  "Password123!", "password123", "password", "P@55w0rd!", "P455w0rD!",
+  "Texas123!@#", "Company01!", "Klmcargo2", "Inlanefreight2025!", "March2022!",
+  "BackupSecure2023!", "package5shores_topher1", "Pwn3d_by_PRTG!"
+];
+
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const DEMO_USER_ALT = DEMO_USERS.map(escRe).join("|");
+const DEMO_PASS_ALT = DEMO_PASSES.map(escRe).join("|");
+
+const CRED_RULES = [
+  // user:'pass'@<TARGET_IP|DC_IP|DOMAIN> or user:pass@<TARGET_IP|DC_IP|DOMAIN>
+  [
+    new RegExp(`(^|[\\s/])(${DEMO_USER_ALT}):(['"]?)(?:${DEMO_PASS_ALT})\\3@(<(?:TARGET_IP|DC_IP|DOMAIN)>)`, "g"),
+    (_, prefix, _u, q, host) => `${prefix}<USERNAME>:${q}<PASSWORD>${q}@${host}`
+  ],
+  // Keep `sa` literal for MSSQL, only tokenize its demo password
+  [
+    new RegExp(`(^|[\\s/])(sa):(['"]?)(?:${DEMO_PASS_ALT})\\3@(<(?:TARGET_IP|DC_IP|DOMAIN)>)`, "g"),
+    (_, prefix, sa, q, host) => `${prefix}${sa}:${q}<PASSWORD>${q}@${host}`
+  ],
+  // user@<TARGET_IP|DC_IP|DOMAIN> (no password)
+  [
+    new RegExp(`(^|[\\s/'"])(${DEMO_USER_ALT})@(<(?:TARGET_IP|DC_IP|DOMAIN)>)`, "g"),
+    (_, prefix, _u, host) => `${prefix}<USERNAME>@${host}`
+  ],
+  // -u <demo_user> / --user <demo_user> / /user:<demo_user>
+  [
+    new RegExp(`(\\s(?:-u|--user)\\s+|/user:)(['"]?)(?:${DEMO_USER_ALT})\\2(?=[\\s'";|&)]|$)`, "g"),
+    (_, prefix, q) => `${prefix}${q}<USERNAME>${q}`
+  ],
+  // -p <demo_pass> / --pass <demo_pass> / --password <demo_pass> / /password:<demo_pass>
+  [
+    new RegExp(`(\\s(?:-p|--pass|--password)\\s+|/password:)(['"]?)(?:${DEMO_PASS_ALT})\\2(?=[\\s'";|&)]|$)`, "g"),
+    (_, prefix, q) => `${prefix}${q}<PASSWORD>${q}`
+  ]
 ];
 
 function tokenizeCommand(code) {
@@ -157,6 +206,13 @@ function tokenizeCommand(code) {
       if (match === token) return match;
       replacements += 1;
       return token;
+    });
+  }
+  for (const [re, replacer] of CRED_RULES) {
+    out = out.replace(re, (...args) => {
+      const next = replacer(...args);
+      if (next !== args[0]) replacements += 1;
+      return next;
     });
   }
   return { code: out, replacements };

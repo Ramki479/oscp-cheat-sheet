@@ -1020,7 +1020,7 @@
    "aliases": [
     "PASS"
    ],
-   "occurrences": 58
+   "occurrences": 81
   },
   {
    "token": "PASTE_BASE64_FROM_REVSHELLS",
@@ -1386,7 +1386,7 @@
     "CIDR"
    ],
    "sensitive": false,
-   "occurrences": 41
+   "occurrences": 45
   },
   {
    "token": "TARGET",
@@ -1661,7 +1661,7 @@
    "aliases": [
     "USER"
    ],
-   "occurrences": 67
+   "occurrences": 107
   },
   {
    "token": "VAL",
