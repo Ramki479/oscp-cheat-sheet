@@ -1279,7 +1279,8 @@ function renderGuide(main) {
     el("div", { class: "page-meta" },
       el("span", { text: `${progress.done} done` }),
       el("span", { text: `${progress.remaining} remaining` })
-    )
+    ),
+    el("div", { class: "view-actions", dataset: { viewActions: "1" } })
   ));
 
   const bar = el("div", { class: "guide-progress", role: "progressbar",
