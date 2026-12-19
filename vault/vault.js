@@ -1089,26 +1089,27 @@ function renderNote(page) {
   }
 
   const h2s = page.blocks.filter((b) => b.type === "heading" && b.level === 2);
-  if (h2s.length > 1) {
-    const chips = el("div", { class: "vault-chips" });
-    for (const h of h2s) {
-      chips.appendChild(
-        el("a", {
-          href: `#/n/${page.slug}`,
-          class: "vault-chip",
-          text: h.text,
-          onclick: (e) => {
-            e.preventDefault();
-            const target = document.getElementById(h.id);
-            if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-          }
-        })
-      );
-    }
-    head.appendChild(chips);
-  }
-
   content.appendChild(head);
+
+  if (h2s.length > 0) {
+    const nav = el("nav", { class: "section-nav", "aria-label": "On this page" });
+    h2s.forEach((h, idx) => {
+      const chip = el(
+        "button",
+        {
+          type: "button",
+          class: `section-chip${idx === 0 ? " active" : ""}`,
+          title: `Jump to ${h.text}`,
+          "data-section": h.id,
+          onclick: () => scrollToVaultSection(h.id, chip)
+        },
+        h.text
+      );
+      if (idx === 0) chip.setAttribute("aria-current", "location");
+      nav.appendChild(chip);
+    });
+    content.appendChild(nav);
+  }
 
   for (const b of page.blocks) {
     switch (b.type) {
@@ -1180,6 +1181,64 @@ function renderNote(page) {
   }
 
   updateLiveBindings();
+  setupSectionScrollSpy(h2s);
+}
+
+let sectionObserver = null;
+function scrollToVaultSection(id, chip) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  const topbar = $("#topbar");
+  const tabsBar = $("#tabsBar");
+  const tabsH = tabsBar && !tabsBar.hidden ? tabsBar.getBoundingClientRect().height : 0;
+  const offset = (topbar?.getBoundingClientRect().height || 0) + tabsH + 14;
+  const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
+
+  target.classList.remove("target-flash");
+  void target.offsetWidth;
+  target.classList.add("target-flash");
+  clearTimeout(target._flashTimer);
+  target._flashTimer = setTimeout(() => target.classList.remove("target-flash"), 1900);
+
+  document.querySelectorAll(".section-nav .section-chip.active").forEach((c) => {
+    c.classList.remove("active");
+    c.removeAttribute("aria-current");
+  });
+  const activeChip = chip || document.querySelector(`.section-nav .section-chip[data-section="${id}"]`);
+  if (activeChip) {
+    activeChip.classList.add("active");
+    activeChip.setAttribute("aria-current", "location");
+  }
+}
+
+function setupSectionScrollSpy(h2s) {
+  if (sectionObserver) {
+    sectionObserver.disconnect();
+    sectionObserver = null;
+  }
+  if (!h2s?.length || !("IntersectionObserver" in window)) return;
+  sectionObserver = new IntersectionObserver(
+    (entries) => {
+      const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (!visible.length) return;
+      const id = visible[0].target.id;
+      const chip = document.querySelector(`.section-nav .section-chip[data-section="${id}"]`);
+      if (!chip) return;
+      document.querySelectorAll(".section-nav .section-chip.active").forEach((c) => {
+        c.classList.remove("active");
+        c.removeAttribute("aria-current");
+      });
+      chip.classList.add("active");
+      chip.setAttribute("aria-current", "location");
+    },
+    { rootMargin: "-110px 0px -65% 0px", threshold: 0 }
+  );
+  for (const h of h2s) {
+    const elNode = document.getElementById(h.id);
+    if (elNode) sectionObserver.observe(elNode);
+  }
 }
 
 function renderDrawer() {
@@ -1521,6 +1580,7 @@ function renderTabsBar() {
   if (activeEl?.scrollIntoView) {
     activeEl.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
   }
+  syncTopbarHeight();
 }
 
 function syncTopbarHeight() {
@@ -1528,6 +1588,9 @@ function syncTopbarHeight() {
   if (!topbar) return;
   const h = Math.ceil(topbar.getBoundingClientRect().height);
   if (h > 0) document.documentElement.style.setProperty("--topbar-h", `${h}px`);
+  const tabsBar = $("#tabsBar");
+  const th = tabsBar && !tabsBar.hidden ? Math.ceil(tabsBar.getBoundingClientRect().height) : 0;
+  document.documentElement.style.setProperty("--tabs-h", `${th}px`);
 }
 
 function currentRoute() {

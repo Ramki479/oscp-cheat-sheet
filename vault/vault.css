@@ -1317,3 +1317,11 @@
   color: var(--red);
   border-color: rgba(255, 122, 122, 0.45);
 }
+
+/* --- Right-side "On this page" rail offset (accounts for topbar + recent tabs bar) --- */
+@media (min-width: 1120px) {
+  .content-container:has(> .section-nav) > .section-nav {
+    top: calc(var(--topbar-h, 54px) + var(--tabs-h, 0px) + 18px);
+    max-height: calc(100vh - var(--topbar-h, 54px) - var(--tabs-h, 0px) - 36px);
+  }
+}
