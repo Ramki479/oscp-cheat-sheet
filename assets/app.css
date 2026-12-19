@@ -1791,3 +1791,40 @@ kbd {
     margin-left: auto;
   }
 }
+
+/* --- Razor-sharp Page Variables Grid Alignment (v51) --- */
+.pv-grid,
+.vault-pv-grid {
+  align-items: start;
+}
+.pv-field label,
+.vault-pv-field label {
+  flex-wrap: nowrap;
+  min-height: 18px;
+  gap: 6px;
+}
+.pv-field label > span:first-child,
+.vault-pv-field label > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pv-field label code,
+.vault-pv-field label code,
+.pv-badge-secret,
+.pv-badge-auto,
+.vault-pv-badge-secret,
+.vault-pv-badge-auto {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.pv-field input,
+.vault-pv-field input,
+.pv-ip-combo {
+  height: 32px;
+  box-sizing: border-box;
+}
+.pv-ip-combo input {
+  height: 100%;
+}

@@ -1325,3 +1325,33 @@
     max-height: calc(100vh - var(--topbar-h, 54px) - var(--tabs-h, 0px) - 36px);
   }
 }
+
+/* --- Razor-sharp Page Variables Grid Alignment (v51) --- */
+.vault-pv-grid {
+  align-items: start;
+}
+.vault-pv-field label {
+  flex-wrap: nowrap;
+  min-height: 18px;
+  gap: 6px;
+}
+.vault-pv-field label > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vault-pv-field label code,
+.vault-pv-badge-secret,
+.vault-pv-badge-auto {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.vault-pv-field input,
+.pv-ip-combo {
+  height: 32px;
+  box-sizing: border-box;
+}
+.pv-ip-combo input {
+  height: 100%;
+}
