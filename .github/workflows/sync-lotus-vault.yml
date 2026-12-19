@@ -23,14 +23,21 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Verify LOTUS_VAULT_TOKEN secret for private repo
+        env:
+          HAS_TOKEN: ${{ secrets.LOTUS_VAULT_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::error::Missing LOTUS_VAULT_TOKEN secret. Create a fine-grained PAT with Contents: Read-only access to Maddy0057/lotus-vault and add it under Settings -> Secrets and variables -> Actions -> LOTUS_VAULT_TOKEN."
+            exit 1
+          fi
+
       - name: Checkout Maddy0057/lotus-vault
         uses: actions/checkout@v4
         with:
           repository: Maddy0057/lotus-vault
           path: _lotus_vault
-          # If lotus-vault is private, add a PAT secret named LOTUS_VAULT_TOKEN
-          # (with read access to Maddy0057/lotus-vault) in repo Settings -> Secrets.
-          token: ${{ secrets.LOTUS_VAULT_TOKEN || github.token }}
+          token: ${{ secrets.LOTUS_VAULT_TOKEN }}
 
       - name: Re-import Lotus Vault Markdown notes into vault/data/
         run: node tools/import-vault.mjs --source ./_lotus_vault/vault --out vault/data
