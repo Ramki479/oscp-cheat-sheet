@@ -11,6 +11,7 @@
   "scripts": {
     "build": "node tools/parse.mjs && node tools/build-ad-page.mjs && node tools/site-map.mjs && node tools/sync-stats.mjs && node tools/check-size.mjs && node tools/bundle.mjs",
     "build:ad": "node tools/build-ad-page.mjs",
+    "build:vault": "node tools/import-vault.mjs",
     "validate": "node tools/validate.mjs && node tools/sync-stats.mjs --check",
     "check:cache": "node tools/check-cache-version.mjs",
     "check:size": "node tools/check-size.mjs",

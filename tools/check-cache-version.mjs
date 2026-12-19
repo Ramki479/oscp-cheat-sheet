@@ -37,6 +37,7 @@ const TRACKED = [
   "assets/fonts/newsreader-italic-latin.woff2",
   "assets/app.js",
   "assets/engine.js",
+  "assets/vars-store.js",
   "assets/search.js",
   "assets/manage.js",
   "assets/machines.js",

@@ -1,0 +1,1727 @@
+{
+ "variables": [
+  {
+   "token": "ADMIN_NTLM_HASH",
+   "label": "Admin Ntlm Hash",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "AES256_KEY",
+   "label": "AES256 Kerberos key",
+   "group": "credentials",
+   "example": "b21c99fc068e3ab2ca789bccbef67de43791fd911c6e15ead25641a8fda3fe60",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "APP",
+   "label": "Application directory",
+   "group": "paths",
+   "example": "Vulnerable App",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "AS_REP_KEY",
+   "label": "As Rep Key",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "ASREP_KEY",
+   "label": "AS-REP encryption key",
+   "group": "credentials",
+   "example": "70f805f9c91ca91836b670447facb099b4b2b7cd5b762386b3369aa16d912275",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "ATTACK01_IP",
+   "label": "Attack01 Ip",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "ATTACKER_IP",
+   "label": "Attack IP",
+   "group": "network",
+   "example": "10.10.14.5",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [
+    "LHOST",
+    "ATTACK_IP",
+    "KALI_IP"
+   ],
+   "occurrences": 116
+  },
+  {
+   "token": "AUTH_PASSWORD",
+   "label": "Auth Password",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "B64_PHP",
+   "label": "B64 Php",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "BASE",
+   "label": "Base",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "BASE64",
+   "label": "Base64",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "BASE64_BLOB",
+   "label": "Base64 blob",
+   "group": "other",
+   "example": "...",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "BASE64_CERT",
+   "label": "Base64 Cert",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "BASE64_CERT_BLOB",
+   "label": "Base64 Cert Blob",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "BASE64_ENCODED_STRING",
+   "label": "Base64 Encoded String",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "BASE64_PAYLOAD",
+   "label": "Base64 Payload",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "BASE64_STRING",
+   "label": "Base64 String",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "BASELINE_SIZE",
+   "label": "Baseline response size",
+   "group": "other",
+   "example": "1234",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "BINARY",
+   "label": "Binary",
+   "group": "paths",
+   "example": "payload.exe",
+   "sensitive": false,
+   "kind": "path",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "BLOB",
+   "label": "Blob",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "CA",
+   "label": "Ca",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "CA_HOSTNAME",
+   "label": "CA hostname",
+   "group": "other",
+   "example": "ca01",
+   "sensitive": false,
+   "kind": "host",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "CA_NAME",
+   "label": "CA name",
+   "group": "other",
+   "example": "corp-CA",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "CA_SERVER",
+   "label": "Ca Server",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "CA_SERVER_IP",
+   "label": "Ca Server Ip",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "CIDR",
+   "label": "Cidr",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 5
+  },
+  {
+   "token": "CLSID",
+   "label": "Clsid",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "CMD",
+   "label": "Cmd",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "COMMAND",
+   "label": "Command",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "COMMUNITY",
+   "label": "SNMP community string",
+   "group": "credentials",
+   "example": "public",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "COMPUTER_NTLM_HASH",
+   "label": "Computer Ntlm Hash",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "COOKIE_VALUE",
+   "label": "Cookie value",
+   "group": "other",
+   "example": "session=...",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "CR",
+   "label": "Cr",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "CRACKED_PASS",
+   "label": "Cracked Pass",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "DATABASE",
+   "label": "Database name",
+   "group": "other",
+   "example": "appdb",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "DC",
+   "label": "Dc",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 9
+  },
+  {
+   "token": "DC_HOSTNAME",
+   "label": "DC hostname",
+   "group": "other",
+   "example": "dc01",
+   "sensitive": false,
+   "kind": "host",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "DC_IP",
+   "label": "DC IP",
+   "group": "network",
+   "example": "10.129.2.10",
+   "kind": "ip",
+   "aliases": [],
+   "sensitive": false,
+   "occurrences": 28
+  },
+  {
+   "token": "DC_NTLM_HASH",
+   "label": "Dc Ntlm Hash",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "DEFAULT_PAGE_SIZE",
+   "label": "Default Page Size",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "DEFAULT_VHOST_SIZE",
+   "label": "Default vhost size",
+   "group": "other",
+   "example": "1234",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "DOCTYPE",
+   "label": "Doctype",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "DOMAIN",
+   "label": "Domain",
+   "group": "network",
+   "example": "corp.local",
+   "sensitive": false,
+   "kind": "domain",
+   "aliases": [
+    "FQDN"
+   ],
+   "occurrences": 162
+  },
+  {
+   "token": "DOMAIN_CONTROLLER_IP",
+   "label": "Domain controller IP",
+   "group": "network",
+   "example": "10.10.10.5",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "DOMAIN_PART1",
+   "label": "Domain (first part)",
+   "group": "network",
+   "example": "corp",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "DOMAIN_PART2",
+   "label": "Domain (TLD)",
+   "group": "network",
+   "example": "local",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "DOMAIN_SID",
+   "label": "Domain SID",
+   "group": "other",
+   "example": "S-1-5-21-1004336348-1177238915-682003330",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "DST",
+   "label": "Dst",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "EDB_ID",
+   "label": "Exploit-DB ID",
+   "group": "other",
+   "example": "50383",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "ENGAGEMENT",
+   "label": "Engagement workspace",
+   "group": "other",
+   "example": "acme",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "ESC1_TEMPLATE_NAME",
+   "label": "Esc1 Template Name",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "EXTERNAL_IP",
+   "label": "External Ip",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "EXTRA_SID",
+   "label": "SID to inject",
+   "group": "other",
+   "example": "S-1-5-21-3623811015-3361044348-30300820-519",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "EXTRACTED_NTLM_HASH",
+   "label": "Extracted Ntlm Hash",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "FILE",
+   "label": "File",
+   "group": "paths",
+   "example": "shell.php",
+   "sensitive": false,
+   "kind": "path",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "FOREIGN_DOMAIN",
+   "label": "Foreign Domain",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "domain",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "FUZZ",
+   "label": "Fuzz",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "GPO_NAME",
+   "label": "Group Policy Object",
+   "group": "other",
+   "example": "Workstation Baseline",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "GROUP",
+   "label": "Group",
+   "group": "other",
+   "example": "Domain Admins",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "GUID",
+   "label": "Guid",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "HASH_FILE",
+   "label": "Hash file",
+   "group": "paths",
+   "example": "hashes.txt",
+   "sensitive": false,
+   "kind": "path",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "HOST",
+   "label": "Host",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "HOSTNAME",
+   "label": "Hostname",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "HTTP_PORT",
+   "label": "HTTP port",
+   "group": "network",
+   "example": "8080",
+   "sensitive": false,
+   "kind": "port",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "ID",
+   "label": "Id",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 7
+  },
+  {
+   "token": "INPUT",
+   "label": "Input",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "INTERFACE",
+   "label": "Interface",
+   "group": "network",
+   "example": "tun0",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "INTERNAL_IP",
+   "label": "Internal target IP",
+   "group": "network",
+   "example": "172.16.1.20",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "INTERNAL_SUBNET",
+   "label": "Internal subnet (CIDR)",
+   "group": "network",
+   "example": "172.16.1.0/24",
+   "sensitive": false,
+   "kind": "cidr",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "INTERNAL_TARGET_IP",
+   "label": "Internal Target Ip",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "IP",
+   "label": "Ip",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 73
+  },
+  {
+   "token": "IP1",
+   "label": "Ip1",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "IP2",
+   "label": "Ip2",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "JUMPBOX",
+   "label": "Jumpbox",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "KEY",
+   "label": "Key",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "KEY_FILE",
+   "label": "Key file",
+   "group": "paths",
+   "example": "id_rsa",
+   "sensitive": false,
+   "kind": "path",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "KEYWORD",
+   "label": "Keyword",
+   "group": "other",
+   "example": "password",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "KRBTGT_HASH",
+   "label": "Krbtgt Hash",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "KRBTGT_NTLM_HASH",
+   "label": "Krbtgt Ntlm Hash",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "LDAP",
+   "label": "Ldap",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "LF",
+   "label": "Lf",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "LISTEN_PORT",
+   "label": "Listen Port",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "port",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "LOCAL_PORT",
+   "label": "Local port",
+   "group": "network",
+   "example": "4444",
+   "sensitive": false,
+   "kind": "port",
+   "aliases": [
+    "LPORT"
+   ],
+   "occurrences": 33
+  },
+  {
+   "token": "LP",
+   "label": "Lp",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "LPORT",
+   "label": "Lport",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 4
+  },
+  {
+   "token": "LSASS_PID",
+   "label": "Lsass Pid",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "METHOD",
+   "label": "Method",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "MS01_IP",
+   "label": "Ms01 Ip",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "NEW_PASSWORD",
+   "label": "New password",
+   "group": "credentials",
+   "example": "P@ssw0rd2026!",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "NS",
+   "label": "Ns",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "NT_HASH",
+   "label": "Nt Hash",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "NTHASH",
+   "label": "NTLM hash",
+   "group": "credentials",
+   "example": "aad3b435b51404eeaad3b435b51404ee:31d6cfe0d16ae931b73c59d7e0c089c0",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [
+    "HASH"
+   ],
+   "occurrences": 34
+  },
+  {
+   "token": "NTLM",
+   "label": "Ntlm",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 6
+  },
+  {
+   "token": "NTLM_HASH",
+   "label": "Ntlm Hash",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "OUR_IP",
+   "label": "Our Ip",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "OUTPUT_DIR",
+   "label": "Output directory",
+   "group": "paths",
+   "example": "/home/kali/loot",
+   "sensitive": false,
+   "kind": "path",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "OUTPUT_FILE",
+   "label": "Output file",
+   "group": "paths",
+   "example": "/home/kali/loot/scan.txt",
+   "sensitive": false,
+   "kind": "path",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "P1",
+   "label": "P1",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "P2",
+   "label": "P2",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "PARAM",
+   "label": "Param",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "PASSWORD",
+   "label": "Password",
+   "group": "credentials",
+   "example": "Password123",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [
+    "PASS"
+   ],
+   "occurrences": 58
+  },
+  {
+   "token": "PASTE_BASE64_FROM_REVSHELLS",
+   "label": "Paste Base64 From Revshells",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "PATH",
+   "label": "Path",
+   "group": "paths",
+   "example": "/var/www/html",
+   "sensitive": false,
+   "kind": "path",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "PHPSESSID",
+   "label": "Phpsessid",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "PID",
+   "label": "Pid",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 7
+  },
+  {
+   "token": "PIVOT",
+   "label": "Pivot",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "PIVOT_INTERNAL_IP",
+   "label": "Pivot Internal Ip",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "PIVOT_IP",
+   "label": "Pivot IP",
+   "group": "network",
+   "example": "10.10.10.50",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [
+    "PIVOT_HOST"
+   ],
+   "occurrences": 1
+  },
+  {
+   "token": "PIVOT1_INTERNAL_IP",
+   "label": "Pivot1 Internal Ip",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "PORT",
+   "label": "Port",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 6
+  },
+  {
+   "token": "PRODUCT",
+   "label": "Product",
+   "group": "other",
+   "example": "Apache",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "RANDOM",
+   "label": "Random value",
+   "group": "other",
+   "example": "1337",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "REMOTE_IP",
+   "label": "Remote Ip",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "REMOTE_PORT",
+   "label": "Remote port",
+   "group": "network",
+   "example": "3389",
+   "sensitive": false,
+   "kind": "port",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "RID",
+   "label": "RID",
+   "group": "other",
+   "example": "500",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 3
+  },
+  {
+   "token": "RIP",
+   "label": "Rip",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "RP",
+   "label": "Rp",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "RPORT",
+   "label": "Rport",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 4
+  },
+  {
+   "token": "SDDL",
+   "label": "Sddl",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "SECRET",
+   "label": "Secret",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "SERVER_URL",
+   "label": "Server Url",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "SERVICE",
+   "label": "Service",
+   "group": "other",
+   "example": "http",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "SERVICE_NAME",
+   "label": "Service name",
+   "group": "other",
+   "example": "spooler",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "SESSION_SECRET",
+   "label": "Session Secret",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "SHARE",
+   "label": "Share",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "SHARE_NAME",
+   "label": "Share name",
+   "group": "paths",
+   "example": "backups",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [
+    "SHARE"
+   ],
+   "occurrences": 4
+  },
+  {
+   "token": "SID",
+   "label": "Sid",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "SIZE",
+   "label": "Size",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "SNIP",
+   "label": "Snip",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "SOCKS_PORT",
+   "label": "Local SOCKS port",
+   "group": "network",
+   "example": "1080",
+   "sensitive": false,
+   "kind": "port",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "SPN",
+   "label": "Service principal name",
+   "group": "other",
+   "example": "MSSQLSvc/db01.corp.local:1433",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "SRV",
+   "label": "Srv",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "STEP",
+   "label": "Step number",
+   "group": "other",
+   "example": "1",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "STOLEN_HEX_TOKEN",
+   "label": "Stolen Hex Token",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "SUBDIR",
+   "label": "Subdirectory",
+   "group": "paths",
+   "example": "admin",
+   "sensitive": false,
+   "kind": "path",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "SUBDOMAIN",
+   "label": "Subdomain",
+   "group": "network",
+   "example": "drive",
+   "sensitive": false,
+   "kind": "host",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "SUBNET",
+   "label": "Subnet / CIDR",
+   "group": "network",
+   "example": "172.16.1.0/24",
+   "kind": "cidr",
+   "aliases": [
+    "CIDR"
+   ],
+   "sensitive": false,
+   "occurrences": 41
+  },
+  {
+   "token": "TARGET",
+   "label": "Target host",
+   "group": "network",
+   "example": "fileserver",
+   "sensitive": false,
+   "kind": "host",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "TARGET_ACCOUNT",
+   "label": "Target account",
+   "group": "credentials",
+   "example": "CORP\\svc_backup",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "TARGET_DOMAIN",
+   "label": "Target Domain",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "domain",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "TARGET_GROUP",
+   "label": "Target group",
+   "group": "credentials",
+   "example": "Domain Admins",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "TARGET_HOST",
+   "label": "Target hostname",
+   "group": "network",
+   "example": "fileserver",
+   "sensitive": false,
+   "kind": "host",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "TARGET_IP",
+   "label": "Target IP",
+   "group": "network",
+   "example": "10.10.10.10",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [
+    "RHOST",
+    "TARGET",
+    "VICTIM_IP"
+   ],
+   "occurrences": 239
+  },
+  {
+   "token": "TARGET_NAME",
+   "label": "Target / Box Title",
+   "group": "other",
+   "example": "nibbles",
+   "kind": "",
+   "aliases": [
+    "BOX",
+    "MACHINE",
+    "TITLE"
+   ],
+   "sensitive": false,
+   "occurrences": 3
+  },
+  {
+   "token": "TARGET_PORT",
+   "label": "Target port",
+   "group": "network",
+   "example": "445",
+   "sensitive": false,
+   "kind": "port",
+   "aliases": [
+    "PORT",
+    "RPORT"
+   ],
+   "occurrences": 10
+  },
+  {
+   "token": "TARGET_SERVICE_PORT",
+   "label": "Target Service Port",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "port",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "TARGET_USER",
+   "label": "Target user",
+   "group": "credentials",
+   "example": "svc_backup",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "TASK",
+   "label": "Scheduled task name",
+   "group": "other",
+   "example": "Updater",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "TEMPLATE",
+   "label": "Certificate template",
+   "group": "other",
+   "example": "UserAuthentication",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "TIER1",
+   "label": "Tier1",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "TIER2",
+   "label": "Tier2",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "TLD",
+   "label": "Top-level domain",
+   "group": "network",
+   "example": "local",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "TOKEN",
+   "label": "Token",
+   "group": "other",
+   "example": "...",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "TOKEN_STRING",
+   "label": "Token String",
+   "group": "other",
+   "example": "",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 3
+  },
+  {
+   "token": "TPORT",
+   "label": "Tport",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "TRUST_DOMAIN",
+   "label": "Trusting domain",
+   "group": "network",
+   "example": "corp.local",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "TRUST_KEY",
+   "label": "Inter-realm trust key",
+   "group": "credentials",
+   "example": "2d2b7e0d9f8e6b6a4c3d2e1f0a9b8c7d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b",
+   "sensitive": true,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "UID",
+   "label": "Uid",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 2
+  },
+  {
+   "token": "URL",
+   "label": "Target URL",
+   "group": "web",
+   "example": "http://10.129.2.48",
+   "kind": "",
+   "aliases": [
+    "TARGET_URL"
+   ],
+   "sensitive": false,
+   "occurrences": 12
+  },
+  {
+   "token": "USER",
+   "label": "User",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "USER_PARAM",
+   "label": "User Param",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "USERLIST",
+   "label": "User list",
+   "group": "paths",
+   "example": "/usr/share/seclists/Usernames/xato-net-10-million-usernames.txt",
+   "sensitive": false,
+   "kind": "path",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "USERNAME",
+   "label": "Username",
+   "group": "credentials",
+   "example": "administrator",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [
+    "USER"
+   ],
+   "occurrences": 67
+  },
+  {
+   "token": "VAL",
+   "label": "Val",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "VENDOR",
+   "label": "Vendor",
+   "group": "other",
+   "example": "Microsoft",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "VERSION",
+   "label": "Version",
+   "group": "other",
+   "example": "2.4.49",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "VPN_IP",
+   "label": "Vpn Ip",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "ip",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "WHAT",
+   "label": "Search string",
+   "group": "other",
+   "example": "password",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 0
+  },
+  {
+   "token": "WORDLIST",
+   "label": "Wordlist",
+   "group": "paths",
+   "example": "/usr/share/seclists/Discovery/Web-Content/common.txt",
+   "sensitive": false,
+   "kind": "path",
+   "aliases": [],
+   "occurrences": 17
+  }
+ ]
+}

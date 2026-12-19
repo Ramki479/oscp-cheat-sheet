@@ -24,20 +24,22 @@
         <span class="brand-name">OSCP-CHEAT-SHEET</span>
       </div>
 
-      <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+      <nav class="site-switch" aria-label="Switch knowledge base">
+        <a class="site-switch-link active" href="#/" aria-current="page">OSCP Sheet</a>
+        <a class="site-switch-link" href="vault/" title="Open HTB CPTS & Lotus Vault (variables stay synced)">HTB Vault</a>
+      </nav>
 
-      <div class="pinned" id="pinnedInputs" aria-label="Primary variables"></div>
+      <div class="search-wrap nav-search-main">
+        <span class="search-icon" aria-hidden="true">/</span>
+        <input id="search" type="search" placeholder="Search commands, steps, notes…" autocomplete="off" spellcheck="false" aria-label="Search commands" aria-controls="searchSuggest" aria-expanded="false">
+        <div class="search-suggest" id="searchSuggest" hidden></div>
+      </div>
 
       <div class="top-actions">
         <button class="btn ghost" id="referenceBtn" type="button" title="Open the reference pages">Reference</button>
-        <div class="search-wrap">
-          <span class="search-icon" aria-hidden="true">/</span>
-          <input id="search" type="search" placeholder="Search commands, steps, notes…" autocomplete="off" spellcheck="false" aria-label="Search commands" aria-controls="searchSuggest" aria-expanded="false">
-          <div class="search-suggest" id="searchSuggest" hidden></div>
-        </div>
         <button class="btn ghost" id="openMachines" aria-haspopup="dialog" aria-controls="quickPanel" title="Per-machine workspace">Machines</button>
         <button class="btn ghost" id="openQuick" aria-haspopup="dialog" aria-expanded="false" aria-controls="quickPanel">Quick</button>
-        <button class="btn" id="openInputs" aria-haspopup="dialog">+ Inputs</button>
+        <button class="btn" id="openInputs" aria-haspopup="dialog" title="Manage shared command variables">Manage Variables</button>
         <span class="net-pill" id="netStatus" title="Network status"><span class="dot"></span><span id="netText">…</span></span>
       </div>
     </div>
@@ -47,7 +49,6 @@
     <div class="scrim" id="scrim" hidden></div>
     <aside class="sidebar" id="sidebar" aria-label="Command pages"></aside>
     <main class="command-panel" id="main" tabindex="-1">
-      <div class="service-bar" id="serviceBar" aria-label="Service shortcuts"></div>
       <div class="content-container" id="content"></div>
     </main>
   </div>
@@ -56,13 +57,22 @@
   <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
     <div class="drawer-head">
       <div>
-        <h2 id="drawerTitle">Inputs</h2>
-        <p class="muted small">Values stay in this tab unless you opt in below.</p>
+        <h2 id="drawerTitle">Manage Variables</h2>
+        <p class="muted small">Non-secret values save automatically and stay shared with HTB Vault. Secrets stay in session memory by default.</p>
       </div>
-      <button class="icon-btn" id="closeInputs" aria-label="Close inputs">✕</button>
+      <button class="icon-btn" id="closeInputs" aria-label="Close manage variables">✕</button>
     </div>
     <div class="drawer-body" id="drawerBody"></div>
   </aside>
+
+  <dialog class="confirm-dialog" id="resetDialog" aria-labelledby="resetDialogTitle">
+    <h3 id="resetDialogTitle">Reset all saved variables?</h3>
+    <p class="muted small">This clears all shared command-variable values from browser storage and session memory (across both OSCP Cheat Sheet and HTB Vault) and restores original placeholders. Unrelated settings, machines, notes, and evidence will not be affected.</p>
+    <div class="confirm-actions">
+      <button class="btn ghost" id="cancelResetBtn" type="button">Cancel</button>
+      <button class="btn ghost danger" id="confirmResetBtn" type="button">Reset Values</button>
+    </div>
+  </dialog>
 
   <div class="drawer-scrim" id="quickScrim" hidden></div>
   <aside class="quick-panel" id="quickPanel" role="dialog" aria-modal="true" aria-labelledby="quickTitle" hidden>

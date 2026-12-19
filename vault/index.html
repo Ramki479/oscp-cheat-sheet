@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0f14">
+  <meta name="description" content="HTB CPTS & Lotus Vault command sheets with live variable substitution for IPs, ports, domains, and target names.">
+  <title>HTB Vault — OSCP Cheat Sheet</title>
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/app.css">
+  <link rel="stylesheet" href="vault.css?v=11">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to notes</a>
+
+  <header class="topbar" id="topbar">
+    <div class="topbar-row vault-topbar-row">
+      <div class="brand">
+        <button class="icon-btn nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+        <span class="brand-mark" aria-hidden="true">🪷</span>
+        <a class="brand-name vault-brand-link" href="#/">HTB-VAULT</a>
+      </div>
+
+      <nav class="site-switch" aria-label="Switch knowledge base">
+        <a class="site-switch-link" href="../" title="Return to main OSCP Cheat Sheet (variables stay synced)">OSCP Sheet</a>
+        <a class="site-switch-link active" href="#/" aria-current="page">HTB Vault</a>
+      </nav>
+
+      <div class="search-wrap nav-search-main">
+        <span class="search-icon" aria-hidden="true">/</span>
+        <input id="search" type="search" placeholder="Search 460+ notes, tools, commands, tags…" autocomplete="off" spellcheck="false" aria-label="Search vault notes">
+      </div>
+
+      <div class="top-actions">
+        <button class="btn" id="openInputs" type="button" aria-haspopup="dialog" title="Manage shared command variables">Manage Variables</button>
+        <span class="net-pill ready" title="Shared local storage active with OSCP Cheat Sheet"><span class="dot"></span><span>Synced</span></span>
+      </div>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <div class="scrim" id="scrim" hidden></div>
+    <aside class="sidebar" id="sidebar" aria-label="Vault modules"></aside>
+    <main class="command-panel" id="main" tabindex="-1">
+      <div class="vault-tabbar" id="tabsBar" role="tablist" aria-label="Recently opened notes" hidden></div>
+      <div class="content-container" id="content">
+        <div class="empty"><h2>Loading Vault…</h2><p class="muted">Fetching module index.</p></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="drawer-scrim" id="drawerScrim" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+    <div class="drawer-head">
+      <div>
+        <h2 id="drawerTitle">Manage Variables</h2>
+        <p class="muted small">Non-secret values save automatically in this browser. Secrets stay in session memory by default.</p>
+      </div>
+      <button class="icon-btn" id="closeInputs" type="button" aria-label="Close manage variables">✕</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <dialog class="vault-confirm-dialog" id="resetDialog" aria-labelledby="resetDialogTitle">
+    <h3 id="resetDialogTitle">Reset all saved variables?</h3>
+    <p class="muted small">This clears all saved command-variable values from browser storage and session memory and restores original placeholders across every page. Unrelated website settings will not be affected.</p>
+    <div class="vault-confirm-actions">
+      <button class="btn ghost" id="cancelResetBtn" type="button">Cancel</button>
+      <button class="btn vault-btn-danger" id="confirmResetBtn" type="button">Reset Values</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="vault.js?v=11"></script>
+</body>
+</html>

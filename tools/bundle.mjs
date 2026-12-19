@@ -16,7 +16,7 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const OUT = path.join(ROOT, "build");
 
 const FILES = ["index.html", "manifest.webmanifest", "sw.js", "ad-enumeration.html"];
-const DIRS = ["assets", "icons", "data"];
+const DIRS = ["assets", "icons", "data", "vault"];
 
 const REQUIRED = [
   "index.html",
@@ -30,6 +30,7 @@ const REQUIRED = [
   "assets/fonts/newsreader-italic-latin.woff2",
   "assets/app.js",
   "assets/engine.js",
+  "assets/vars-store.js",
   "assets/search.js",
   "assets/manage.js",
   "assets/machines.js",

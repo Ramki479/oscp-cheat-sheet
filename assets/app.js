@@ -24,6 +24,10 @@ import {
   EVIDENCE_TYPES, EVIDENCE_LIMITS, makeEvidenceId, normaliseEvidence,
   normaliseEvidenceState, addEvidenceRecord, evidenceForScope, evidenceCounts
 } from "./evidence.js";
+import {
+  VARS_STORAGE_KEY, TARGETS_STORAGE_KEY, SECRETS_OPT_IN_KEY,
+  createVarsStore, detectPlaceholders, resolveSegments, sortTokensForDisplay
+} from "./vars-store.js";
 
 const state = {
   pages: [], services: [], sectors: [], groups: {}, variables: [], tools: [], meta: null,
@@ -42,6 +46,8 @@ const state = {
   searchPromise: null,
   renderSeq: 0,
   values: {},
+  varsStore: null,
+  pageVarsCollapsed: false,
   custom: [],
   remember: false,
   recentSearches: [],
@@ -215,9 +221,16 @@ async function boot() {
   }
 
   state.aliasIndex = buildAliasIndex(state.variables);
+  state.varsStore = createVarsStore({ variables: state.variables });
+  state.values = state.varsStore.values;
   // The full search index is built from page bodies on first search. Search
   // metadata (facets, vocabulary, templates) already came from index.json.
   loadPersisted();
+  // Register any saved custom variables inside the shared store
+  for (const c of state.custom) {
+    if (c?.token) state.varsStore.addCustom(c.token);
+  }
+  state.aliasIndex = state.varsStore.aliasIndex;
   state.route = parseHash();
   if (!routeExists(state.route)) state.route = { type: "service", id: "smb" };
   if (!state.navReady) {
@@ -511,6 +524,7 @@ function bindFieldValidation(input, error, token, onValue) {
 
 function renderPinned() {
   const wrap = $("#pinnedInputs");
+  if (!wrap) return;
   wrap.replaceChildren();
   for (const token of PINNED_VARIABLES) {
     const meta = state.variables.find(v => v.token === token) || { token, label: token, example: "" };
@@ -521,13 +535,13 @@ function renderPinned() {
       autocomplete: "off",
       spellcheck: "false",
       placeholder: meta.example || "",
-      "aria-label": meta.label
+      "aria-label": meta.label,
+      dataset: { varInput: token }
     });
-    input.value = state.values[token] || "";
+    input.value = state.varsStore ? (state.varsStore.rawInputs[token] ?? state.varsStore.values[token] ?? "") : (state.values[token] || "");
     const error = el("span", { class: "pin-error", id: `pin-error-${token}`, hidden: "hidden" });
     bindFieldValidation(input, error, meta.token, value => {
-      state.values[token] = value;
-      afterValueChange(meta);
+      setSharedVariable(token, value, input);
     });
     wrap.append(el("label", { class: "pin", for: `pin-${token}` },
       el("span", { class: "pin-label", text: meta.label }),
@@ -688,22 +702,20 @@ function toggleSector(id) {
 /* ------------------------------------------------------------------ */
 
 function renderServiceBar() {
+  // Service banner intentionally removed. Keep Guide & active machine badge
+  // refreshed cleanly inside the page/service header actions row.
   const bar = $("#serviceBar");
-  const activeId = state.route.type === "service" ? state.route.id : null;
-  const canGuide = state.route.type === "page" || state.route.type === "service";
-  const guideBtn = el("button", {
-    class: `btn ghost small guide-toggle${state.guide.active ? " active" : ""}`,
-    type: "button", id: "guideToggle",
-    title: state.guide.active ? "Leave guided mode" : "Walk this view one step at a time",
-    onclick: () => state.guide.active ? exitGuide() : startGuide()
-  }, state.guide.active ? "Exit guide" : "Guide");
-
-  bar.replaceChildren(
-    el("span", { class: "service-bar-label", text: "Services" }),
-    serviceChips(activeId),
-    ...(canGuide ? [guideBtn] : []),
-    machineChip()
-  );
+  if (bar) bar.replaceChildren();
+  document.querySelectorAll("[data-view-actions]").forEach(host => {
+    const canGuide = state.route.type === "page" || state.route.type === "service";
+    const guideBtn = el("button", {
+      class: `btn ghost small guide-toggle${state.guide.active ? " active" : ""}`,
+      type: "button", id: "guideToggle",
+      title: state.guide.active ? "Leave guided mode" : "Walk this view one step at a time",
+      onclick: () => state.guide.active ? exitGuide() : startGuide()
+    }, state.guide.active ? "Exit guide" : "Guide");
+    host.replaceChildren(...(canGuide ? [guideBtn] : []), machineChip());
+  });
 }
 
 function renderLoadError(main, label, error) {
@@ -716,6 +728,7 @@ function renderLoadError(main, label, error) {
 
 function finishRender(main) {
   main.append(renderFooter());
+  renderServiceBar();
   renderSidebarActive();
   updateAllRendered();
   syncStepControls();
@@ -919,7 +932,8 @@ function pageHeader(page, { serviceView = false } = {}) {
       el("span", { text: `${page.stepCount} steps` }),
       el("span", { text: `${page.commandCount} commands` }),
       el("span", { class: "muted", text: page.slug })
-    )
+    ),
+    el("div", { class: "view-actions", dataset: { viewActions: "1" } })
   );
 }
 
@@ -1035,6 +1049,9 @@ function renderPage(main, slug) {
   const page = pageBySlug(slug) || state.pages[0];
   main.append(pageHeader(page));
 
+  const pvBar = renderPageVarsBar();
+  if (pvBar) main.append(pvBar);
+
   // Render with the active filters first so the chip row and the sections on
   // screen never disagree about which sections still exist.
   const rendered = page.sections.map(section => ({
@@ -1102,8 +1119,12 @@ function renderService(main, serviceId) {
     el("div", { class: "page-meta" },
       el("span", { text: `${totalSteps} steps` }),
       el("span", { text: `${pageCount} source page${pageCount === 1 ? "" : "s"}` })
-    )
+    ),
+    el("div", { class: "view-actions", dataset: { viewActions: "1" } })
   ));
+
+  const pvBar = renderPageVarsBar();
+  if (pvBar) main.append(pvBar);
 
   const filteredGroups = groups.map(({ page, groups: pageGroups }) => ({
     page,
@@ -1602,9 +1623,9 @@ function renderTable(table) {
 
 function codeBlock(lang, code, stepId = null) {
   const shell = lang || "bash";
-  const codeEl = el("code", { dataset: { template: code } });
-  codeEl.textContent = applyVariables(code, state.values, state.aliasIndex).text;
+  const codeEl = el("code", { dataset: { template: code, highlight: "1" } });
   const missing = el("div", { class: "missing", hidden: "hidden" });
+  const statusWrap = el("span", { class: "code-var-pills" });
   const preview = el("div", { class: "cmd-preview", hidden: "hidden", dataset: { template: code, lang: shell } });
   const copy = el("button", {
     class: "copy-btn", type: "button",
@@ -1618,6 +1639,7 @@ function codeBlock(lang, code, stepId = null) {
   return el("div", { class: "code-block" },
     el("div", { class: "code-head" },
       el("span", { class: "lang", text: shell }),
+      statusWrap,
       previewBtn,
       copy
     ),
@@ -1636,7 +1658,7 @@ function togglePreview(button, panel, template, lang) {
 
 function renderPreview(panel, template, lang) {
   const safe = state.previewSafe;
-  const result = renderCommand(template, state.values, {
+  const result = renderCommand(template, effectiveVarValues(), {
     lang, aliasIndex: state.aliasIndex, escape: safe
   });
   const check = el("input", { type: "checkbox" });
@@ -1678,7 +1700,7 @@ function outputBlock(block) {
 }
 
 async function copyText(template, missingEl, meta = {}) {
-  const { text, missing } = applyVariables(template, state.values, state.aliasIndex);
+  const { text, missing } = resolveSegments(template, effectiveVarValues(), state.aliasIndex);
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -2643,18 +2665,469 @@ function renderEvidenceTab() {
 /* variables + drawer                                                  */
 /* ------------------------------------------------------------------ */
 
+function effectiveVarValues() {
+  return state.varsStore ? state.varsStore.effectiveValues() : state.values;
+}
+
+function setSharedVariable(token, rawValue, sourceEl = null) {
+  if (!state.varsStore) {
+    state.values[token] = rawValue;
+    updateAllRendered();
+    return;
+  }
+  state.varsStore.set(token, rawValue);
+  syncVarInputs(token, sourceEl);
+  if (token === "TARGET_IP") syncVarInputs("SUBNET", sourceEl);
+  updateAllRendered();
+}
+
+function syncVarInputs(token, sourceEl = null) {
+  if (!state.varsStore) return;
+  const store = state.varsStore;
+  const val = store.rawInputs[token] ?? store.values[token] ?? "";
+  const errMsg = store.invalid[token] || "";
+  const eff = store.effectiveValues();
+  const isSet = Boolean(store.values[token] || (token === "SUBNET" && eff.SUBNET));
+
+  document.querySelectorAll(`[data-var-input="${token}"]`).forEach(inp => {
+    if (inp !== sourceEl && document.activeElement !== inp && inp.value !== val) {
+      inp.value = val;
+    }
+    const wrap = inp.closest("[data-var-wrap]");
+    if (wrap) {
+      wrap.classList.toggle("invalid", Boolean(errMsg));
+      wrap.classList.toggle("is-set", !errMsg && isSet);
+      wrap.classList.toggle("is-miss", !errMsg && !isSet);
+      const errEl = wrap.querySelector("[data-var-err]");
+      if (errEl) errEl.textContent = errMsg;
+    }
+  });
+}
+
+function openResetDialog() {
+  const dlg = $("#resetDialog");
+  if (dlg?.showModal) dlg.showModal();
+  else if (window.confirm("Reset all saved command-variable values across OSCP Cheat Sheet and HTB Vault? Unrelated settings will not be affected.")) {
+    performReset();
+  }
+}
+
+function performReset() {
+  if (state.varsStore) {
+    state.varsStore.resetAll();
+  } else {
+    state.values = {};
+    clearValues();
+  }
+  renderPinned();
+  document.querySelectorAll("[data-var-input]").forEach(inp => {
+    inp.value = "";
+    const wrap = inp.closest("[data-var-wrap]");
+    if (wrap) {
+      wrap.classList.remove("invalid", "is-set");
+      wrap.classList.add("is-miss");
+      const errEl = wrap.querySelector("[data-var-err]");
+      if (errEl) errEl.textContent = "";
+    }
+  });
+  updateAllRendered();
+  document.querySelectorAll("[data-pv-grid]").forEach(renderInlineTargetFields);
+  if (!$("#drawer").hidden) renderDrawer();
+  toast("All shared variable values reset");
+}
+
 function usedTokens() {
   const blocks = state.route.type === "service"
     ? serviceGroups(state.pages, state.route.id).flatMap(g => g.groups.flatMap(x => x.steps))
     : (pageBySlug(state.route.id)?.sections.flatMap(s => s.blocks) || []);
   const tokens = tokensFromBlocks(blocks);
+  for (const b of blocks) {
+    for (const c of b?.commands || []) {
+      for (const t of detectPlaceholders(c.code, state.aliasIndex)) tokens.add(t);
+    }
+    for (const f of Object.values(b?.fields || {})) {
+      for (const t of detectPlaceholders(f, state.aliasIndex)) tokens.add(t);
+    }
+  }
   // A command may use an alias such as <KALI_IP>; surface its canonical input
-  // so the drawer offers the field the user actually needs to fill.
+  // so the page bar and drawer offer the field the user actually needs to fill.
   for (const token of [...tokens]) {
     const canonical = state.aliasIndex?.[token];
-    if (canonical) tokens.add(canonical);
+    if (canonical) {
+      tokens.delete(token);
+      tokens.add(canonical);
+    }
   }
   return tokens;
+}
+
+const ROLE_PRESETS = ["DC01", "MS01", "MS02", "WS01", "WEB"];
+
+function closeAllIpPopovers() {
+  document.querySelectorAll(".pv-ip-popover").forEach(p => { p.hidden = true; });
+  document.querySelectorAll(".pv-ip-dd-btn").forEach(b => {
+    b.classList.remove("open");
+    b.setAttribute("aria-expanded", "false");
+  });
+}
+
+function updateIpDdBadge() {
+  const store = state.varsStore;
+  if (!store) return;
+  const count = store.targets.length;
+  const active = store.targets.find(t => t.id === store.activeTargetId);
+  document.querySelectorAll("[data-ip-dd-btn]").forEach(btn => {
+    btn.textContent = count > 0 ? `▾ ${count}` : "▾";
+    btn.title = count > 0 ? `Switch between ${count} saved IPs (Alt+1..${Math.min(count, 9)})` : "View saved IPs";
+  });
+  document.querySelectorAll("[data-ip-role-tag]").forEach(tag => {
+    if (active?.label && !/^IP \d+$/.test(active.label)) {
+      tag.textContent = active.label;
+      tag.hidden = false;
+    } else {
+      tag.hidden = true;
+    }
+  });
+}
+
+function renderIpPopoverList(popover, ddBtn, targetInput, editingId = null) {
+  const store = state.varsStore;
+  if (!store || !popover) return;
+  popover.replaceChildren();
+
+  popover.append(el("div", { class: "pv-ip-pop-head" },
+    el("span", { text: `Saved IPs (${store.targets.length})` }),
+    el("span", { text: store.targets.length ? "Click row to switch" : "" })
+  ));
+
+  const list = el("div", { class: "pv-ip-list" });
+  if (!store.targets.length) {
+    list.append(el("div", { class: "pv-ip-hint", text: "No saved IPs yet. Click + to add your first host." }));
+  } else {
+    store.targets.forEach((t, idx) => {
+      const isActive = store.activeTargetId === t.id;
+      const num = idx + 1;
+      const row = el("div", { class: `pv-ip-row${isActive ? " active" : ""}` });
+
+      if (editingId === t.id) {
+        const editInp = el("input", {
+          type: "text",
+          class: "pv-ip-row-edit-inp",
+          value: t.label,
+          placeholder: `IP ${num}`,
+          "aria-label": `Rename IP ${num}`,
+          spellcheck: "false"
+        });
+        editInp.value = t.label;
+        const commit = () => {
+          store.updateTarget(t.id, { label: editInp.value.trim() || `IP ${num}` });
+          updateIpDdBadge();
+          renderIpPopoverList(popover, ddBtn, targetInput, null);
+        };
+        editInp.addEventListener("keydown", e => {
+          e.stopPropagation();
+          if (e.key === "Enter") { e.preventDefault(); commit(); }
+          else if (e.key === "Escape") { e.preventDefault(); renderIpPopoverList(popover, ddBtn, targetInput, null); }
+        });
+        editInp.addEventListener("blur", commit);
+
+        row.append(
+          el("span", { class: "pv-ip-dot", text: isActive ? "●" : "○" }),
+          editInp,
+          el("span", { class: `pv-ip-row-val${t.ip ? "" : " empty"}`, text: t.ip || "(empty)" })
+        );
+        list.append(row);
+        setTimeout(() => { editInp.focus(); editInp.select(); }, 0);
+        return;
+      }
+
+      // Full-width clickable main button so clicking anywhere selects this IP cleanly
+      const mainBtn = el("button", {
+        type: "button",
+        class: "pv-ip-row-main",
+        title: isActive ? `${t.label || `IP ${num}`} is active` : `Switch active <TARGET_IP> to ${t.ip || t.label}`,
+        onclick: () => {
+          store.selectTarget(t.id);
+          syncVarInputs("TARGET_IP");
+          syncVarInputs("SUBNET");
+          updateAllRendered();
+          updateIpDdBadge();
+          closeAllIpPopovers();
+          toast(`Active IP: ${t.label || `IP ${num}`}${t.ip ? ` (${t.ip})` : ""}`);
+        }
+      },
+        el("span", { class: "pv-ip-dot", text: isActive ? "●" : "○" }),
+        el("span", { class: "pv-ip-row-badge", text: t.label || `IP ${num}` }),
+        el("span", { class: `pv-ip-row-val${t.ip ? "" : " empty"}`, text: t.ip || "(empty)" })
+      );
+
+      const editBtn = el("button", {
+        type: "button",
+        class: "pv-ip-row-icon",
+        text: "✎",
+        title: `Rename ${t.label || `IP ${num}`}`,
+        "aria-label": `Rename ${t.label || `IP ${num}`}`,
+        onclick: e => {
+          e.stopPropagation();
+          renderIpPopoverList(popover, ddBtn, targetInput, t.id);
+        }
+      });
+
+      const delBtn = el("button", {
+        type: "button",
+        class: "pv-ip-row-icon del",
+        text: "✕",
+        title: `Delete ${t.label || `IP ${num}`}`,
+        "aria-label": `Delete ${t.label || `IP ${num}`}`,
+        onclick: e => {
+          e.stopPropagation();
+          store.removeTarget(t.id);
+          syncVarInputs("TARGET_IP");
+          syncVarInputs("SUBNET");
+          updateAllRendered();
+          updateIpDdBadge();
+          renderIpPopoverList(popover, ddBtn, targetInput, null);
+        }
+      });
+
+      row.append(mainBtn, editBtn, delBtn);
+      list.append(row);
+    });
+  }
+  popover.append(list);
+
+  // Quick role label presets for the currently active target
+  if (store.activeTargetId) {
+    const presetRow = el("div", { class: "pv-ip-presets" },
+      el("span", { class: "pv-ip-presets-label", text: "Tag active:" })
+    );
+    for (const role of ROLE_PRESETS) {
+      presetRow.append(el("button", {
+        type: "button",
+        class: "pv-ip-preset",
+        text: role,
+        title: `Label active IP as ${role}`,
+        onclick: e => {
+          e.stopPropagation();
+          store.updateTarget(store.activeTargetId, { label: role });
+          updateIpDdBadge();
+          renderIpPopoverList(popover, ddBtn, targetInput, null);
+        }
+      }));
+    }
+    popover.append(presetRow);
+  }
+
+  popover.append(el("button", {
+    type: "button",
+    class: "pv-ip-add-row",
+    text: "+ Add new IP",
+    onclick: e => {
+      e.stopPropagation();
+      addNewIpSlot(targetInput);
+      closeAllIpPopovers();
+    }
+  }));
+
+  if (store.targets.length > 1) {
+    popover.append(el("div", { class: "pv-ip-hint", text: "Shortcut: Alt+1 … Alt+9 switches IPs" }));
+  }
+}
+
+function addNewIpSlot(targetInput) {
+  const store = state.varsStore;
+  if (!store) return;
+  if (!store.targets.length) {
+    store.addTarget("IP 1", store.values.TARGET_IP || "", { activate: true });
+  }
+  const added = store.addTarget("", "", { activate: true });
+  syncVarInputs("TARGET_IP");
+  syncVarInputs("SUBNET");
+  updateAllRendered();
+  updateIpDdBadge();
+  const inp = targetInput || document.querySelector('[data-var-field="TARGET_IP"] [data-var-input="TARGET_IP"]');
+  if (inp) {
+    inp.value = "";
+    inp.focus();
+  }
+  toast(`Added ${added.label} — type IP now`);
+}
+
+function renderInlineTargetFields() {
+  updateIpDdBadge();
+}
+
+function renderTargetsStrip() {
+  updateIpDdBadge();
+}
+
+function renderPageVarsBar() {
+  const store = state.varsStore;
+  if (!store) return null;
+  const tokens = sortTokensForDisplay([...usedTokens()], store.varMap);
+  if (!tokens.length && !store.targets.length) return null;
+
+  const container = el("section", {
+    class: `page-vars-bar${state.pageVarsCollapsed ? " collapsed" : ""}`,
+    "aria-label": "Page variables",
+    dataset: { pageVarsBar: "1" }
+  });
+
+  const chevron = el("span", { text: state.pageVarsCollapsed ? "▸" : "▾" });
+  const summaryLive = el("span", { class: "pill-live", dataset: { pvLive: "1" } });
+  const summaryMiss = el("span", { class: "pill-miss", dataset: { pvMiss: "1" } });
+
+  const toggleBtn = el("button", {
+    type: "button",
+    class: "pv-toggle",
+    "aria-expanded": String(!state.pageVarsCollapsed),
+    onclick: () => {
+      state.pageVarsCollapsed = !state.pageVarsCollapsed;
+      container.classList.toggle("collapsed", state.pageVarsCollapsed);
+      chevron.textContent = state.pageVarsCollapsed ? "▸" : "▾";
+      toggleBtn.setAttribute("aria-expanded", String(!state.pageVarsCollapsed));
+    }
+  }, chevron, el("span", { text: `Page Variables (${tokens.length})` }), summaryLive, summaryMiss);
+
+  const grid = el("div", { class: "pv-grid", dataset: { pvGrid: "1" } });
+
+  const actions = el("div", { class: "pv-actions" },
+    el("span", { class: "pill-saved-local", text: "Shared & auto-saved" }),
+    el("button", { type: "button", class: "mini-btn", text: "Manage", onclick: () => { closeQuick(); openDrawer(); } }),
+    el("button", { type: "button", class: "mini-btn danger", text: "Reset Values", onclick: openResetDialog })
+  );
+
+  container.append(el("div", { class: "pv-head" }, toggleBtn, actions));
+
+  const eff = store.effectiveValues();
+  for (const token of tokens) {
+    const meta = store.varMap.get(token) || allVariables().find(v => v.token === token) || { token, label: token, example: "" };
+    const isSecret = store.isSensitive(token);
+    const val = store.rawInputs[token] ?? store.values[token] ?? "";
+    const err = store.invalid[token] || "";
+    const isAutoSubnet = token === "SUBNET" && !store.values.SUBNET && Boolean(eff.SUBNET);
+    const isSet = Boolean(store.values[token] || isAutoSubnet);
+
+    const badge = isSecret
+      ? el("span", { class: "pv-badge-secret", text: store.saveSecrets ? "Saved" : "Session" })
+      : isAutoSubnet
+        ? el("span", { class: "pv-badge-auto", text: "Auto /24" })
+        : null;
+
+    const inp = el("input", {
+      type: isSecret ? "password" : "text",
+      inputmode: /_IP$/.test(token) ? "decimal" : "text",
+      value: val,
+      placeholder: isAutoSubnet ? eff.SUBNET : (meta.example || token),
+      autocomplete: "off",
+      spellcheck: "false",
+      "aria-label": `${meta.label || token} (${token})`,
+      dataset: { varInput: token }
+    });
+    inp.value = val;
+    inp.addEventListener("input", () => {
+      if (token === "TARGET_IP" && state.varsStore?.activeTargetId) {
+        state.varsStore.updateTarget(state.varsStore.activeTargetId, { ip: inp.value });
+      }
+      setSharedVariable(token, inp.value, inp);
+      if (token === "TARGET_IP") updateIpDdBadge();
+    });
+    inp.addEventListener("change", () => {
+      if (token === "TARGET_IP" && state.varsStore?.activeTargetId) {
+        state.varsStore.updateTarget(state.varsStore.activeTargetId, { ip: inp.value });
+      }
+      setSharedVariable(token, inp.value, inp);
+      if (token === "TARGET_IP") updateIpDdBadge();
+    });
+
+    if (token === "TARGET_IP") {
+      const activeTarget = store.targets.find(t => t.id === store.activeTargetId);
+      const roleTag = el("span", {
+        class: "pv-ip-role-tag",
+        dataset: { ipRoleTag: "1" },
+        text: activeTarget?.label && !/^IP \d+$/.test(activeTarget.label) ? activeTarget.label : ""
+      });
+      if (!roleTag.textContent) roleTag.hidden = true;
+
+      const popoverEl = el("div", { class: "pv-ip-popover", hidden: "hidden" });
+      const ddBtn = el("button", {
+        type: "button",
+        class: "pv-ip-combo-btn",
+        "aria-expanded": "false",
+        dataset: { ipDdBtn: "1" },
+        text: store.targets.length > 0 ? `▾ ${store.targets.length}` : "▾",
+        title: "Switch between saved IPs",
+        onclick: e => {
+          e.stopPropagation();
+          const opening = popoverEl.hidden;
+          closeAllIpPopovers();
+          if (opening) {
+            renderIpPopoverList(popoverEl, ddBtn, inp, null);
+            popoverEl.hidden = false;
+            ddBtn.classList.add("open");
+            ddBtn.setAttribute("aria-expanded", "true");
+          }
+        }
+      });
+      const addBtn = el("button", {
+        type: "button",
+        class: "pv-ip-combo-btn add",
+        title: "Save current IP and add a new one",
+        "aria-label": "Save current IP and add a new one",
+        text: "+",
+        onclick: e => {
+          e.stopPropagation();
+          closeAllIpPopovers();
+          addNewIpSlot(inp);
+        }
+      });
+
+      grid.append(el("div", {
+        class: `pv-field pv-ip-field${err ? " invalid" : isSet ? " is-set" : " is-miss"}`,
+        dataset: { varWrap: "1", varField: token },
+        title: err || `<${token}>`
+      },
+        el("label", {}, el("span", {}, meta.label || token, roleTag), el("code", { text: `<${token}>` })),
+        el("div", { class: "pv-ip-combo" }, inp, ddBtn, addBtn),
+        el("div", { class: "var-error", dataset: { varErr: "1" }, text: err }),
+        popoverEl
+      ));
+    } else {
+      grid.append(el("div", {
+        class: `pv-field${err ? " invalid" : isSet ? " is-set" : " is-miss"}`,
+        dataset: { varWrap: "1", varField: token },
+        title: err || `<${token}>`
+      },
+        el("label", {}, el("span", { text: meta.label || token }), badge || el("code", { text: `<${token}>` })),
+        inp,
+        el("div", { class: "var-error", dataset: { varErr: "1" }, text: err })
+      ));
+    }
+  }
+  renderInlineTargetFields(grid);
+  container.append(grid);
+  return container;
+}
+
+function updatePageVarsSummary() {
+  const bar = document.querySelector("[data-page-vars-bar]");
+  if (!bar || !state.varsStore) return;
+  const inputs = [...bar.querySelectorAll("[data-var-input]")];
+  const total = inputs.length;
+  const eff = state.varsStore.effectiveValues();
+  const setCount = inputs.filter(inp => Boolean(eff[inp.dataset.varInput])).length;
+  const missCount = total - setCount;
+  const liveEl = bar.querySelector("[data-pv-live]");
+  const missEl = bar.querySelector("[data-pv-miss]");
+  if (liveEl) liveEl.textContent = `${setCount}/${total} set`;
+  if (missEl) {
+    if (missCount > 0) {
+      missEl.textContent = `${missCount} missing`;
+      missEl.hidden = false;
+    } else {
+      missEl.hidden = true;
+    }
+  }
 }
 
 function allVariables() {
@@ -2665,23 +3138,45 @@ function allVariables() {
 
 function afterValueChange(meta) {
   updateAllRendered();
-  if (state.remember && !meta.sensitive) savePersisted();
+  if (state.varsStore && meta?.token) syncVarInputs(meta.token);
 }
 
 function updateAllRendered() {
+  const values = effectiveVarValues();
   for (const node of document.querySelectorAll("[data-template]:not(.cmd-preview)")) {
-    const { text, missing } = applyVariables(node.dataset.template, state.values, state.aliasIndex);
+    const res = resolveSegments(node.dataset.template, values, state.aliasIndex);
     const block = node.closest(".code-block");
-    if (node.dataset.inline === "1") node.replaceChildren(renderInline(text));
-    else node.textContent = text;
+    if (node.dataset.inline === "1") {
+      node.replaceChildren(renderInline(res.text));
+    } else if (node.dataset.highlight === "1") {
+      node.replaceChildren(...res.segments.map(seg => {
+        if (seg.type === "live") {
+          return el("mark", { class: "tok-live", title: `<${seg.token}>`, text: seg.value });
+        }
+        if (seg.type === "miss") {
+          return el("mark", { class: "tok-miss", title: `Set <${seg.token}> in Page Variables or Manage Variables`, text: seg.raw });
+        }
+        return document.createTextNode(seg.value);
+      }));
+    } else {
+      node.textContent = res.text;
+    }
     if (block) {
       const m = block.querySelector(".missing");
-      if (m) showMissing(m, missing);
+      if (m) showMissing(m, res.missing);
+      const pills = block.querySelector(".code-var-pills");
+      if (pills) {
+        const nodes = [];
+        if (res.liveCount > 0) nodes.push(el("span", { class: "pill-live", text: `${res.liveCount} live` }));
+        if (res.missing.length > 0) nodes.push(el("span", { class: "pill-miss", text: `${res.missing.length} unset` }));
+        pills.replaceChildren(...nodes);
+      }
     }
   }
   for (const panel of document.querySelectorAll(".cmd-preview:not([hidden])")) {
     renderPreview(panel, panel.dataset.template, panel.dataset.lang);
   }
+  updatePageVarsSummary();
 }
 
 function openDrawer() {
@@ -2710,10 +3205,70 @@ function closeDrawer() {
 function renderDrawer() {
   const body = $("#drawerBody");
   body.replaceChildren();
+  const store = state.varsStore;
   const used = usedTokens();
   const vars = allVariables();
-  const grouped = { used: [], credentials: [], network: [], paths: [], other: [], custom: [] };
 
+  // 1. Saved & active variables with per-variable Clear
+  const savedKeys = Object.keys(state.values).filter(k => Boolean(state.values[k])).sort();
+  body.append(el("h3", { class: "drawer-group", text: `Saved & active variables (${savedKeys.length})` }));
+  if (!savedKeys.length) {
+    body.append(el("p", { class: "muted small", text: "No variables set yet. Values entered here stay shared with HTB Vault." }));
+  } else {
+    for (const key of savedKeys) {
+      const secret = store ? store.isSensitive(key) : /(PASS|HASH|KEY|SECRET|TOKEN|COOKIE)/.test(key);
+      body.append(el("div", { class: "saved-var-row" },
+        el("div", { class: "saved-var-info" },
+          el("code", { text: `<${key}>` }),
+          el("div", { class: "saved-var-val", text: secret ? "••••••••" : state.values[key] })
+        ),
+        el("button", {
+          type: "button", class: "mini-btn", title: `Clear <${key}>`, text: "Clear",
+          onclick: () => {
+            if (store) store.clearOne(key);
+            else delete state.values[key];
+            syncVarInputs(key);
+            if (key === "TARGET_IP") syncVarInputs("SUBNET");
+            updateAllRendered();
+            renderDrawer();
+          }
+        })
+      ));
+    }
+  }
+
+  // 2. Privacy & Secrets controls
+  const secretKeys = savedKeys.filter(k => store ? store.isSensitive(k) : /(PASS|HASH|KEY|SECRET|TOKEN|COOKIE)/.test(k));
+  const persistSecrets = el("input", { type: "checkbox", id: "persistSecrets" });
+  persistSecrets.checked = Boolean(store?.saveSecrets);
+  persistSecrets.addEventListener("change", () => {
+    if (!store) return;
+    store.setSaveSecrets(persistSecrets.checked);
+    toast(persistSecrets.checked ? "Warning: secrets will persist in localStorage" : "Secrets set to session-only");
+    updateAllRendered();
+    renderDrawer();
+  });
+  body.append(el("h3", { class: "drawer-group", text: "Privacy & Secrets" }));
+  body.append(el("label", { class: "check-row", for: "persistSecrets" }, persistSecrets,
+    el("span", {}, "Persist sensitive values (passwords/hashes) in localStorage",
+      el("em", { class: "muted small block", text: "Off by default. Non-secret values always auto-save." }))));
+  if (secretKeys.length && store) {
+    body.append(el("button", {
+      type: "button", class: "btn ghost small",
+      style: "width:100%;margin:4px 0 8px;color:var(--purple);",
+      text: `Clear Secrets (${secretKeys.length})`,
+      onclick: () => {
+        store.clearSecrets();
+        secretKeys.forEach(k => syncVarInputs(k));
+        updateAllRendered();
+        renderDrawer();
+        toast("Sensitive values cleared");
+      }
+    }));
+  }
+
+  // 3. Editable variable groups
+  const grouped = { used: [], credentials: [], network: [], paths: [], other: [], custom: [] };
   for (const v of vars) {
     if (used.has(v.token)) grouped.used.push(v);
     else if (v.custom || v.group === "custom") grouped.custom.push(v);
@@ -2721,7 +3276,6 @@ function renderDrawer() {
   }
 
   const labels = { used: "Used on this view", credentials: "Credentials", network: "Network", paths: "Files & paths", other: "Other", custom: "Custom" };
-
   for (const [key, list] of Object.entries(grouped)) {
     if (!list.length) continue;
     if (!state.showAllVars && key !== "used" && key !== "custom") continue;
@@ -2742,13 +3296,11 @@ function renderDrawer() {
     state.remember = remember.checked;
     try { localStorage.setItem(LS.remember, state.remember ? "1" : "0"); } catch { /* ignore */ }
     if (state.remember) {
-      savePersisted();
       persistSearchMeta();
       saveManage();
       saveMachines();
       saveEvidence();
     } else {
-      clearValues();
       try { localStorage.removeItem(LS.search); } catch { /* ignore */ }
       try { localStorage.removeItem(LS.manage); } catch { /* ignore */ }
       try { localStorage.removeItem(LS.machine); } catch { /* ignore */ }
@@ -2771,8 +3323,8 @@ function renderDrawer() {
     renderDrawer();
   });
   body.append(el("label", { class: "check-row", for: "remember" }, remember,
-    el("span", {}, "Remember non-secret values on this device",
-      el("em", { class: "muted small block", text: "Passwords and hashes are never stored." }))));
+    el("span", {}, "Remember machines, notes, evidence & history",
+      el("em", { class: "muted small block", text: "Command variables auto-save independently under oscp_shared_vars_v1." }))));
 
   // add custom
   const nameInput = el("input", { type: "text", placeholder: "NEW_VARIABLE", "aria-label": "New variable name", spellcheck: "false" });
@@ -2782,7 +3334,8 @@ function renderDrawer() {
     if (!isValidToken(token)) { toast("Use A-Z, 0-9 and _ (start with a letter)"); return; }
     if (allVariables().some(v => v.token === token)) { toast("That variable exists"); return; }
     state.custom.push({ token, label: token, group: "custom", custom: true, example: "" });
-    state.values[token] = "";
+    if (state.varsStore) state.varsStore.addCustom(token);
+    else state.values[token] = "";
     nameInput.value = "";
     saveCustom();
     renderDrawer();
@@ -2793,19 +3346,12 @@ function renderDrawer() {
   body.append(el("h3", { class: "drawer-group", text: "Add a variable" }),
     el("div", { class: "add-row" }, nameInput, addBtn));
 
-  const clear = el("button", { class: "btn ghost danger", type: "button" }, "Clear all values");
-  clear.addEventListener("click", () => {
-    state.values = {};
-    clearValues();
-    syncPinned();
-    updateAllRendered();
-    renderDrawer();
-    toast("Values cleared");
-  });
+  const clear = el("button", { class: "btn ghost danger", type: "button" }, "Reset All Values");
+  clear.addEventListener("click", openResetDialog);
   body.append(el("div", { class: "drawer-actions" }, clear));
 
   body.append(el("p", { class: "drawer-note" },
-    "Commands are templates. Values are substituted only in this tab; nothing is sent anywhere. Copy uses the rendered command."));
+    "Commands are templates. Non-secret values auto-save locally and stay shared across / and /vault/. Nothing is sent anywhere."));
 }
 
 function variableRow(v) {
@@ -2815,21 +3361,22 @@ function variableRow(v) {
     autocomplete: "off",
     spellcheck: "false",
     placeholder: v.sensitive ? "••••••••" : (v.example || ""),
-    "aria-label": `${v.label} (${v.token})`
+    "aria-label": `${v.label} (${v.token})`,
+    dataset: { varInput: v.token }
   });
-  input.value = state.values[v.token] || "";
+  input.value = state.varsStore ? (state.varsStore.rawInputs[v.token] ?? state.varsStore.values[v.token] ?? "") : (state.values[v.token] || "");
   const error = el("span", { class: "var-error", id: `var-error-${v.token}`, hidden: "hidden" });
   const onValue = value => {
-    state.values[v.token] = value;
+    setSharedVariable(v.token, value, input);
     if (PINNED_VARIABLES.includes(v.token)) syncPinned();
-    afterValueChange(v);
   };
   if (isValidationToken(v.token)) {
     bindFieldValidation(input, error, v.token, onValue);
   } else {
     input.addEventListener("input", () => onValue(input.value));
+    input.addEventListener("change", () => onValue(input.value));
   }
-  const row = el("div", { class: "var-row" },
+  const row = el("div", { class: "var-row", dataset: { varWrap: "1" } },
     el("label", { class: "var-label" },
       el("span", { class: "var-name", text: v.label || v.token }),
       el("code", { class: "var-token", text: `<${v.token}>` })
@@ -2841,7 +3388,8 @@ function variableRow(v) {
       class: "icon-btn tiny", type: "button", title: `Remove ${v.token}`, "aria-label": `Remove ${v.token}`,
       onclick: () => {
         state.custom = state.custom.filter(c => c.token !== v.token);
-        delete state.values[v.token];
+        if (state.varsStore) state.varsStore.clearOne(v.token);
+        else delete state.values[v.token];
         saveCustom();
         renderDrawer();
         updateAllRendered();
@@ -2874,11 +3422,6 @@ function loadPersisted() {
     state.remember = localStorage.getItem(LS.remember) === "1";
     state.custom = JSON.parse(localStorage.getItem(LS.custom) || "[]");
     if (state.remember) {
-      const saved = JSON.parse(localStorage.getItem(LS.values) || "{}");
-      for (const v of state.variables) {
-        if (!v.sensitive && saved[v.token]) state.values[v.token] = saved[v.token];
-      }
-      for (const c of state.custom) if (saved[c.token]) state.values[c.token] = saved[c.token];
       const search = JSON.parse(localStorage.getItem(LS.search) || "{}");
       state.recentSearches = Array.isArray(search.recent) ? search.recent.slice(0, 8) : [];
       state.commandFrequency = search.frequent && typeof search.frequent === "object" && !Array.isArray(search.frequent)
@@ -2908,18 +3451,19 @@ function loadPersisted() {
 }
 
 function savePersisted() {
-  try {
-    localStorage.setItem(LS.remember, "1");
-    const out = {};
-    for (const v of [...state.variables, ...state.custom]) {
-      if (!v.sensitive && state.values[v.token]) out[v.token] = state.values[v.token];
+  // Command variables now auto-save directly via state.varsStore under oscp_shared_vars_v1.
+  if (state.varsStore) {
+    for (const [k, v] of Object.entries(state.values)) {
+      state.varsStore.set(k, v);
     }
-    localStorage.setItem(LS.values, JSON.stringify(out));
-  } catch { /* storage disabled */ }
+  }
 }
 
 function clearValues() {
-  try { localStorage.removeItem(LS.values); } catch { /* ignore */ }
+  if (state.varsStore) state.varsStore.resetAll();
+  else {
+    try { localStorage.removeItem(LS.values); } catch { /* ignore */ }
+  }
 }
 
 function saveNav() {
@@ -3017,6 +3561,31 @@ function bindGlobal() {
   $("#openInputs").addEventListener("click", () => { closeQuick(); openDrawer(); });
   $("#closeInputs").addEventListener("click", closeDrawer);
   $("#drawerScrim").addEventListener("click", closeDrawer);
+  $("#cancelResetBtn")?.addEventListener("click", () => $("#resetDialog")?.close());
+  $("#confirmResetBtn")?.addEventListener("click", () => {
+    $("#resetDialog")?.close();
+    performReset();
+  });
+  window.addEventListener("storage", e => {
+    if (!state.varsStore) return;
+    if (e.key === VARS_STORAGE_KEY || e.key === TARGETS_STORAGE_KEY || e.key === SECRETS_OPT_IN_KEY || e.key === null) {
+      state.varsStore.reloadFromStorage();
+      syncPinned();
+      document.querySelectorAll("[data-var-input]").forEach(inp => syncVarInputs(inp.dataset.varInput));
+      document.querySelectorAll("[data-pv-grid]").forEach(renderInlineTargetFields);
+      updateAllRendered();
+      if (!$("#drawer").hidden) renderDrawer();
+    }
+  });
+  window.addEventListener("pagehide", () => {
+    if (!state.varsStore) return;
+    document.querySelectorAll("[data-var-input]").forEach(inp => {
+      const tok = inp.dataset.varInput;
+      if (tok && inp.value !== (state.varsStore.rawInputs[tok] ?? "")) {
+        state.varsStore.set(tok, inp.value);
+      }
+    });
+  });
   $("#drawer").addEventListener("click", e => { if (e.target.id === "drawer") closeDrawer(); });
   $("#openQuick").addEventListener("click", () => {
     if ($("#quickPanel").hidden) { closeDrawer(); openQuick(); }
@@ -3074,9 +3643,25 @@ function bindGlobal() {
   });
   document.addEventListener("click", e => {
     if (!e.target.closest(".search-wrap")) hideSearchSuggest();
+    if (!e.target.closest(".pv-ip-field")) closeAllIpPopovers();
   });
 
   document.addEventListener("keydown", e => {
+    // Alt+1 .. Alt+9 quick-switch saved AD target IPs
+    if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-9]$/.test(e.key) && state.varsStore?.targets?.length) {
+      const idx = Number(e.key) - 1;
+      const target = state.varsStore.targets[idx];
+      if (target) {
+        e.preventDefault();
+        state.varsStore.selectTarget(target.id);
+        syncVarInputs("TARGET_IP");
+        syncVarInputs("SUBNET");
+        updateAllRendered();
+        updateIpDdBadge();
+        toast(`Active IP: ${target.label || `IP ${idx + 1}`}${target.ip ? ` (${target.ip})` : ""}`);
+      }
+      return;
+    }
     const shortcuts = $("#shortcutsDialog");
     if (shortcuts?.open) {
       if (e.key === "Escape") { e.preventDefault(); closeShortcuts(); }
@@ -3084,6 +3669,7 @@ function bindGlobal() {
       return;
     }
     if (e.key === "Escape") {
+      closeAllIpPopovers();
       hideSearchSuggest();
       if (!$("#quickPanel").hidden) closeQuick();
       else if (!$("#drawer").hidden) closeDrawer();
