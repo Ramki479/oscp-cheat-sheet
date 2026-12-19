@@ -1,0 +1,50 @@
+name: Auto-Sync Lotus Vault Notes
+
+on:
+  schedule:
+    # Runs 30 min after lotus-vault's 12-hour Supabase backup (0 */12 * * *)
+    - cron: "30 */12 * * *"
+  workflow_dispatch:
+    # Allows 1-click manual sync from the GitHub Actions tab
+
+jobs:
+  sync-vault:
+    name: Sync vault/ from Maddy0057/lotus-vault
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout oscp-cheat-sheet
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Checkout Maddy0057/lotus-vault
+        uses: actions/checkout@v4
+        with:
+          repository: Maddy0057/lotus-vault
+          path: _lotus_vault
+          # If lotus-vault is private, add a PAT secret named LOTUS_VAULT_TOKEN
+          # (with read access to Maddy0057/lotus-vault) in repo Settings -> Secrets.
+          token: ${{ secrets.LOTUS_VAULT_TOKEN || github.token }}
+
+      - name: Re-import Lotus Vault Markdown notes into vault/data/
+        run: node tools/import-vault.mjs --source ./_lotus_vault/vault --out vault/data
+
+      - name: Commit and push updated vault/data/ if changed
+        run: |
+          rm -rf _lotus_vault
+          git config user.name "Lotus Vault Sync Bot"
+          git config user.email "sync-bot@lotus-vault.app"
+          git add vault/data/
+          if git diff --staged --quiet; then
+            echo "No new changes from lotus-vault. Everything is up to date."
+          else
+            git commit -m "chore(vault): auto-sync latest notes from lotus-vault"
+            git push
+            echo "Synced latest Lotus Vault notes into oscp-cheat-sheet/vault/data/!"
+          fi
