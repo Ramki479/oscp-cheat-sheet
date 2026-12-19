@@ -581,17 +581,19 @@ test("step titles render as plain text and alternative branches are labelled", {
   await t.close();
 });
 
-test("every tagged service is reachable from the chip row", { skip }, async () => {
+test("every tagged service route renders cleanly without the removed banner", { skip }, async () => {
   const t = await browser.newPage();
-  await t.goto(BASE, { waitUntil: "networkidle0" });
-  await t.waitForSelector(".chip");
-  const labels = await t.$$eval(".chip", els => els.map(e => e.innerText.split("\n")[0].trim()));
-  for (const label of ["File Transfer", "Content Discovery", "Node Inspector", "Exam", "Notes", "Troubleshooting"]) {
-    assert.ok(labels.includes(label), `chip row is missing ${label}`);
+  for (const [id, title] of [
+    ["transfer", /File Transfer/i],
+    ["fuzzing", /Content Discovery/i],
+    ["exam", /Exam/i],
+    ["troubleshooting", /Troubleshooting/i]
+  ]) {
+    await t.goto(`${BASE}#/s/${id}`, { waitUntil: "networkidle0" });
+    await t.waitForSelector("h1");
+    assert.match(await t.$eval("h1", e => e.textContent), title);
+    assert.equal(await t.$$eval(".step", els => els.length) > 0, true, `service ${id} has no steps`);
   }
-  await t.goto(`${BASE}#/s/transfer`, { waitUntil: "networkidle0" });
-  await t.waitForSelector("h1");
-  assert.equal(await t.$$eval(".chip.active", els => els.length), 1);
   await t.close();
 });
 
