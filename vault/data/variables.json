@@ -28,7 +28,17 @@
    "sensitive": false,
    "kind": "",
    "aliases": [],
-   "occurrences": 0
+   "occurrences": 1
+  },
+  {
+   "token": "ARCHIVE",
+   "label": "Archive",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
   },
   {
    "token": "AS_REP_KEY",
@@ -72,7 +82,7 @@
     "ATTACK_IP",
     "KALI_IP"
    ],
-   "occurrences": 116
+   "occurrences": 118
   },
   {
    "token": "AUTH_PASSWORD",
@@ -192,7 +202,7 @@
    "sensitive": false,
    "kind": "path",
    "aliases": [],
-   "occurrences": 0
+   "occurrences": 1
   },
   {
    "token": "BLOB",
@@ -251,6 +261,16 @@
    "example": "",
    "sensitive": false,
    "kind": "ip",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
+   "token": "CALLED_BIN",
+   "label": "Called Bin",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
    "aliases": [],
    "occurrences": 1
   },
@@ -382,7 +402,7 @@
    "kind": "ip",
    "aliases": [],
    "sensitive": false,
-   "occurrences": 28
+   "occurrences": 29
   },
   {
    "token": "DC_NTLM_HASH",
@@ -434,7 +454,7 @@
    "aliases": [
     "FQDN"
    ],
-   "occurrences": 162
+   "occurrences": 164
   },
   {
    "token": "DOMAIN_CONTROLLER_IP",
@@ -764,7 +784,7 @@
    "sensitive": false,
    "kind": "path",
    "aliases": [],
-   "occurrences": 0
+   "occurrences": 1
   },
   {
    "token": "KEYWORD",
@@ -836,7 +856,7 @@
    "aliases": [
     "LPORT"
    ],
-   "occurrences": 33
+   "occurrences": 35
   },
   {
    "token": "LP",
@@ -928,7 +948,7 @@
    "aliases": [
     "HASH"
    ],
-   "occurrences": 34
+   "occurrences": 35
   },
   {
    "token": "NTLM",
@@ -1020,7 +1040,7 @@
    "aliases": [
     "PASS"
    ],
-   "occurrences": 81
+   "occurrences": 82
   },
   {
    "token": "PASTE_BASE64_FROM_REVSHELLS",
@@ -1080,7 +1100,7 @@
    "sensitive": false,
    "kind": "ip",
    "aliases": [],
-   "occurrences": 1
+   "occurrences": 2
   },
   {
    "token": "PIVOT_IP",
@@ -1195,6 +1215,16 @@
    "occurrences": 4
   },
   {
+   "token": "SCRIPT",
+   "label": "Script",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
    "token": "SDDL",
    "label": "Sddl",
    "group": "other",
@@ -1235,6 +1265,16 @@
    "occurrences": 0
   },
   {
+   "token": "SERVICE_DIR",
+   "label": "Service Dir",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
+  },
+  {
    "token": "SERVICE_NAME",
    "label": "Service name",
    "group": "other",
@@ -1242,7 +1282,7 @@
    "sensitive": false,
    "kind": "",
    "aliases": [],
-   "occurrences": 0
+   "occurrences": 1
   },
   {
    "token": "SESSION_SECRET",
@@ -1386,7 +1426,7 @@
     "CIDR"
    ],
    "sensitive": false,
-   "occurrences": 45
+   "occurrences": 46
   },
   {
    "token": "TARGET",
@@ -1450,7 +1490,17 @@
     "TARGET",
     "VICTIM_IP"
    ],
-   "occurrences": 239
+   "occurrences": 241
+  },
+  {
+   "token": "TARGET_IP_2",
+   "label": "Target Ip 2",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
   },
   {
    "token": "TARGET_NAME",
@@ -1477,7 +1527,7 @@
     "PORT",
     "RPORT"
    ],
-   "occurrences": 10
+   "occurrences": 11
   },
   {
    "token": "TARGET_SERVICE_PORT",
@@ -1661,7 +1711,7 @@
    "aliases": [
     "USER"
    ],
-   "occurrences": 107
+   "occurrences": 109
   },
   {
    "token": "VAL",
@@ -1722,6 +1772,16 @@
    "kind": "path",
    "aliases": [],
    "occurrences": 17
+  },
+  {
+   "token": "WRITABLE_CRON_DIR",
+   "label": "Writable Cron Dir",
+   "group": "other",
+   "example": "",
+   "sensitive": false,
+   "kind": "",
+   "aliases": [],
+   "occurrences": 1
   }
  ]
 }
