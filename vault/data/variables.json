@@ -92,7 +92,7 @@
     "ATTACK_IP",
     "KALI_IP"
    ],
-   "occurrences": 119
+   "occurrences": 121
   },
   {
    "token": "AUTH_PASSWORD",
@@ -594,7 +594,7 @@
    "sensitive": false,
    "kind": "path",
    "aliases": [],
-   "occurrences": 1
+   "occurrences": 2
   },
   {
    "token": "FOREIGN_DOMAIN",
@@ -886,7 +886,7 @@
    "aliases": [
     "LPORT"
    ],
-   "occurrences": 36
+   "occurrences": 38
   },
   {
    "token": "LP",
@@ -1070,7 +1070,7 @@
    "aliases": [
     "PASS"
    ],
-   "occurrences": 84
+   "occurrences": 86
   },
   {
    "token": "PASTE_BASE64_FROM_REVSHELLS",
@@ -1130,7 +1130,7 @@
    "sensitive": false,
    "kind": "ip",
    "aliases": [],
-   "occurrences": 2
+   "occurrences": 3
   },
   {
    "token": "PIVOT_IP",
@@ -1456,7 +1456,7 @@
     "CIDR"
    ],
    "sensitive": false,
-   "occurrences": 46
+   "occurrences": 47
   },
   {
    "token": "TARGET",
@@ -1530,7 +1530,7 @@
     "TARGET",
     "VICTIM_IP"
    ],
-   "occurrences": 242
+   "occurrences": 244
   },
   {
    "token": "TARGET_IP_2",
@@ -1540,7 +1540,7 @@
    "sensitive": false,
    "kind": "",
    "aliases": [],
-   "occurrences": 1
+   "occurrences": 2
   },
   {
    "token": "TARGET_NAME",
@@ -1751,7 +1751,7 @@
    "aliases": [
     "USER"
    ],
-   "occurrences": 110
+   "occurrences": 112
   },
   {
    "token": "VAL",
